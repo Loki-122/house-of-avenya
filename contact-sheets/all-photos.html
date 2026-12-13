@@ -1,0 +1,1776 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>All 107 Photos - Visual Inspection</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #1a1a1a; color: #f5efe3; padding: 20px; }
+    .header { position: sticky; top: 0; background: #1a1a1a; padding: 16px 0; margin-bottom: 20px; border-bottom: 2px solid #c9a86b; z-index: 100; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; }
+    h1 { font-size: 1.5rem; color: #f5efe3; }
+    .stats { display: flex; gap: 24px; font-size: 0.875rem; color: #c9a86b; }
+    .controls { display: flex; gap: 12px; flex-wrap: wrap; }
+    button { padding: 10px 20px; background: #c9a86b; color: #2d1b15; border: none; border-radius: 4px; font-weight: 600; cursor: pointer; font-size: 0.875rem; }
+    button:hover { background: #e0c48a; }
+    button.secondary { background: #3d3d3d; color: #f5efe3; }
+    button.secondary:hover { background: #555; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+    .card { background: #2d1b15; border-radius: 8px; overflow: hidden; border: 1px solid #3d3d3d; transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s; }
+    .card:hover { transform: translateY(-4px); box-shadow: 0 8px 24px rgba(0,0,0,0.4); border-color: #c9a86b; }
+    .card.flagged { border-color: #c45d3b; box-shadow: 0 0 0 2px #c45d3b; }
+    .card.assigned { border-color: #2f5d50; }
+    .thumb { width: 100%; height: 450px; object-fit: cover; display: block; background: #1a1a1a; }
+    .info { padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+    .filename { font-family: monospace; font-size: 0.8rem; color: #c9a86b; }
+    .shoot { font-size: 0.7rem; text-transform: uppercase; color: #8b6f47; }
+    .group-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .group-input { flex: 1; min-width: 120px; padding: 6px 10px; background: #1a1a1a; border: 1px solid #3d3d3d; border-radius: 4px; color: #f5efe3; font-size: 0.8rem; font-family: monospace; }
+    .group-input:focus { outline: none; border-color: #c9a86b; }
+    .group-input.assigned { border-color: #2f5d50; background: #1a2a25; }
+    .flag-checkbox { display: flex; align-items: center; gap: 6px; font-size: 0.75rem; color: #8b6f47; cursor: pointer; }
+    .flag-checkbox input { accent-color: #c45d3b; }
+    .shoot-badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 0.65rem; font-weight: 600; text-transform: uppercase; margin-left: auto; }
+    .shoot1 { background: #c9a86b; color: #2d1b15; }
+    .shoot2 { background: #d8c3a5; color: #2d1b15; }
+    .shoot3 { background: #8b6f47; color: #f5efe3; }
+    .legend { display: flex; gap: 16px; font-size: 0.75rem; color: #8b6f47; flex-wrap: wrap; }
+    .legend-item { display: flex; align-items: center; gap: 6px; }
+    .legend-color { width: 12px; height: 12px; border-radius: 2px; }
+    @media (max-width: 900px) {
+      .grid { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+      .thumb { height: 375px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>House of Avenya — All 107 Photoshoot Images</h1>
+    <div class="stats">
+      <span>Shoot 1: 28</span>
+      <span>Shoot 2: 35</span>
+      <span>Shoot 3: 44</span>
+    </div>
+    <div class="controls">
+      <button onclick="exportGroups()">Export Groups JSON</button>
+      <button onclick="exportCSV()">Export CSV</button>
+      <button class="secondary" onclick="clearAll()">Clear All</button>
+    </div>
+    <div class="legend">
+      <span class="legend-item"><span class="legend-color" style="background:#2f5d50"></span> Assigned</span>
+      <span class="legend-item"><span class="legend-color" style="background:#c45d3b"></span> Flagged Uncertain</span>
+      <span class="legend-item"><span class="legend-color" style="background:#c9a86b"></span> Shoot 1</span>
+      <span class="legend-item"><span class="legend-color" style="background:#d8c3a5"></span> Shoot 2</span>
+      <span class="legend-item"><span class="legend-color" style="background:#8b6f47"></span> Shoot 3</span>
+    </div>
+  </div>
+  <div class="grid" id="grid">
+    
+    <div class="card" data-idx="0" data-filename="_TSS1853.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot1/_TSS1853-full.webp" alt="_TSS1853.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS1853.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT1</span>
+          <span class="shoot-badge shoot1">SHOOT1</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS1853.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS1853.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="1" data-filename="_TSS1860.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot1/_TSS1860-full.webp" alt="_TSS1860.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS1860.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT1</span>
+          <span class="shoot-badge shoot1">SHOOT1</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS1860.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS1860.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="2" data-filename="_TSS1861.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot1/_TSS1861-full.webp" alt="_TSS1861.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS1861.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT1</span>
+          <span class="shoot-badge shoot1">SHOOT1</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS1861.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS1861.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="3" data-filename="_TSS1869.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot1/_TSS1869-full.webp" alt="_TSS1869.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS1869.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT1</span>
+          <span class="shoot-badge shoot1">SHOOT1</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS1869.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS1869.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="4" data-filename="_TSS1874.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot1/_TSS1874-full.webp" alt="_TSS1874.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS1874.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT1</span>
+          <span class="shoot-badge shoot1">SHOOT1</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS1874.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS1874.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="5" data-filename="_TSS1875.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot1/_TSS1875-full.webp" alt="_TSS1875.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS1875.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT1</span>
+          <span class="shoot-badge shoot1">SHOOT1</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS1875.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS1875.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="6" data-filename="_TSS1876.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot1/_TSS1876-full.webp" alt="_TSS1876.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS1876.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT1</span>
+          <span class="shoot-badge shoot1">SHOOT1</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS1876.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS1876.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="7" data-filename="_TSS1896.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot1/_TSS1896-full.webp" alt="_TSS1896.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS1896.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT1</span>
+          <span class="shoot-badge shoot1">SHOOT1</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS1896.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS1896.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="8" data-filename="_TSS1902.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot1/_TSS1902-full.webp" alt="_TSS1902.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS1902.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT1</span>
+          <span class="shoot-badge shoot1">SHOOT1</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS1902.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS1902.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="9" data-filename="_TSS1907.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot1/_TSS1907-full.webp" alt="_TSS1907.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS1907.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT1</span>
+          <span class="shoot-badge shoot1">SHOOT1</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS1907.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS1907.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="10" data-filename="_TSS1909.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot1/_TSS1909-full.webp" alt="_TSS1909.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS1909.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT1</span>
+          <span class="shoot-badge shoot1">SHOOT1</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS1909.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS1909.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="11" data-filename="_TSS1910.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot1/_TSS1910-full.webp" alt="_TSS1910.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS1910.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT1</span>
+          <span class="shoot-badge shoot1">SHOOT1</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS1910.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS1910.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="12" data-filename="_TSS1949.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot1/_TSS1949-full.webp" alt="_TSS1949.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS1949.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT1</span>
+          <span class="shoot-badge shoot1">SHOOT1</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS1949.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS1949.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="13" data-filename="_TSS1954.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot1/_TSS1954-full.webp" alt="_TSS1954.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS1954.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT1</span>
+          <span class="shoot-badge shoot1">SHOOT1</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS1954.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS1954.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="14" data-filename="_TSS1957.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot1/_TSS1957-full.webp" alt="_TSS1957.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS1957.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT1</span>
+          <span class="shoot-badge shoot1">SHOOT1</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS1957.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS1957.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="15" data-filename="_TSS1963.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot1/_TSS1963-full.webp" alt="_TSS1963.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS1963.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT1</span>
+          <span class="shoot-badge shoot1">SHOOT1</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS1963.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS1963.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="16" data-filename="_TSS1970.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot1/_TSS1970-full.webp" alt="_TSS1970.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS1970.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT1</span>
+          <span class="shoot-badge shoot1">SHOOT1</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS1970.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS1970.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="17" data-filename="_TSS1974.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot1/_TSS1974-full.webp" alt="_TSS1974.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS1974.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT1</span>
+          <span class="shoot-badge shoot1">SHOOT1</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS1974.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS1974.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="18" data-filename="_TSS1979.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot1/_TSS1979-full.webp" alt="_TSS1979.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS1979.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT1</span>
+          <span class="shoot-badge shoot1">SHOOT1</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS1979.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS1979.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="19" data-filename="_TSS2011.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot1/_TSS2011-full.webp" alt="_TSS2011.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS2011.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT1</span>
+          <span class="shoot-badge shoot1">SHOOT1</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS2011.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS2011.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="20" data-filename="_TSS2015.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot1/_TSS2015-full.webp" alt="_TSS2015.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS2015.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT1</span>
+          <span class="shoot-badge shoot1">SHOOT1</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS2015.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS2015.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="21" data-filename="_TSS2017.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot1/_TSS2017-full.webp" alt="_TSS2017.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS2017.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT1</span>
+          <span class="shoot-badge shoot1">SHOOT1</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS2017.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS2017.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="22" data-filename="_TSS2018.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot1/_TSS2018-full.webp" alt="_TSS2018.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS2018.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT1</span>
+          <span class="shoot-badge shoot1">SHOOT1</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS2018.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS2018.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="23" data-filename="_TSS2023.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot1/_TSS2023-full.webp" alt="_TSS2023.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS2023.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT1</span>
+          <span class="shoot-badge shoot1">SHOOT1</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS2023.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS2023.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="24" data-filename="_TSS2026.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot1/_TSS2026-full.webp" alt="_TSS2026.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS2026.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT1</span>
+          <span class="shoot-badge shoot1">SHOOT1</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS2026.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS2026.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="25" data-filename="_TSS2030.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot1/_TSS2030-full.webp" alt="_TSS2030.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS2030.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT1</span>
+          <span class="shoot-badge shoot1">SHOOT1</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS2030.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS2030.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="26" data-filename="_TSS2034.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot1/_TSS2034-full.webp" alt="_TSS2034.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS2034.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT1</span>
+          <span class="shoot-badge shoot1">SHOOT1</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS2034.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS2034.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="27" data-filename="_TSS2054.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot1/_TSS2054-full.webp" alt="_TSS2054.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS2054.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT1</span>
+          <span class="shoot-badge shoot1">SHOOT1</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS2054.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS2054.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="28" data-filename="_TSS2062.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot2/_TSS2062-full.webp" alt="_TSS2062.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS2062.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT2</span>
+          <span class="shoot-badge shoot2">SHOOT2</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS2062.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS2062.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="29" data-filename="_TSS2073.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot2/_TSS2073-full.webp" alt="_TSS2073.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS2073.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT2</span>
+          <span class="shoot-badge shoot2">SHOOT2</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS2073.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS2073.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="30" data-filename="_TSS2074.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot2/_TSS2074-full.webp" alt="_TSS2074.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS2074.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT2</span>
+          <span class="shoot-badge shoot2">SHOOT2</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS2074.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS2074.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="31" data-filename="_TSS2075.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot2/_TSS2075-full.webp" alt="_TSS2075.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS2075.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT2</span>
+          <span class="shoot-badge shoot2">SHOOT2</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS2075.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS2075.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="32" data-filename="_TSS2077.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot2/_TSS2077-full.webp" alt="_TSS2077.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS2077.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT2</span>
+          <span class="shoot-badge shoot2">SHOOT2</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS2077.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS2077.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="33" data-filename="_TSS2078.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot2/_TSS2078-full.webp" alt="_TSS2078.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS2078.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT2</span>
+          <span class="shoot-badge shoot2">SHOOT2</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS2078.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS2078.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="34" data-filename="_TSS2081.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot2/_TSS2081-full.webp" alt="_TSS2081.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS2081.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT2</span>
+          <span class="shoot-badge shoot2">SHOOT2</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS2081.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS2081.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="35" data-filename="_TSS2103.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot2/_TSS2103-full.webp" alt="_TSS2103.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS2103.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT2</span>
+          <span class="shoot-badge shoot2">SHOOT2</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS2103.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS2103.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="36" data-filename="_TSS2108.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot2/_TSS2108-full.webp" alt="_TSS2108.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS2108.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT2</span>
+          <span class="shoot-badge shoot2">SHOOT2</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS2108.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS2108.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="37" data-filename="_TSS2109.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot2/_TSS2109-full.webp" alt="_TSS2109.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS2109.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT2</span>
+          <span class="shoot-badge shoot2">SHOOT2</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS2109.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS2109.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="38" data-filename="_TSS2114.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot2/_TSS2114-full.webp" alt="_TSS2114.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS2114.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT2</span>
+          <span class="shoot-badge shoot2">SHOOT2</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS2114.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS2114.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="39" data-filename="_TSS2116.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot2/_TSS2116-full.webp" alt="_TSS2116.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS2116.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT2</span>
+          <span class="shoot-badge shoot2">SHOOT2</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS2116.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS2116.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="40" data-filename="_TSS2129.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot2/_TSS2129-full.webp" alt="_TSS2129.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS2129.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT2</span>
+          <span class="shoot-badge shoot2">SHOOT2</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS2129.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS2129.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="41" data-filename="_TSS2157.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot2/_TSS2157-full.webp" alt="_TSS2157.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS2157.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT2</span>
+          <span class="shoot-badge shoot2">SHOOT2</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS2157.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS2157.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="42" data-filename="_TSS2158.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot2/_TSS2158-full.webp" alt="_TSS2158.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS2158.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT2</span>
+          <span class="shoot-badge shoot2">SHOOT2</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS2158.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS2158.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="43" data-filename="_TSS2187.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot2/_TSS2187-full.webp" alt="_TSS2187.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS2187.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT2</span>
+          <span class="shoot-badge shoot2">SHOOT2</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS2187.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS2187.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="44" data-filename="_TSS2188.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot2/_TSS2188-full.webp" alt="_TSS2188.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS2188.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT2</span>
+          <span class="shoot-badge shoot2">SHOOT2</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS2188.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS2188.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="45" data-filename="_TSS2197.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot2/_TSS2197-full.webp" alt="_TSS2197.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS2197.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT2</span>
+          <span class="shoot-badge shoot2">SHOOT2</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS2197.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS2197.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="46" data-filename="_TSS2201.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot2/_TSS2201-full.webp" alt="_TSS2201.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS2201.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT2</span>
+          <span class="shoot-badge shoot2">SHOOT2</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS2201.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS2201.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="47" data-filename="_TSS2202.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot2/_TSS2202-full.webp" alt="_TSS2202.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS2202.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT2</span>
+          <span class="shoot-badge shoot2">SHOOT2</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS2202.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS2202.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="48" data-filename="_TSS2222.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot2/_TSS2222-full.webp" alt="_TSS2222.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS2222.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT2</span>
+          <span class="shoot-badge shoot2">SHOOT2</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS2222.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS2222.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="49" data-filename="_TSS2223.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot2/_TSS2223-full.webp" alt="_TSS2223.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS2223.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT2</span>
+          <span class="shoot-badge shoot2">SHOOT2</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS2223.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS2223.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="50" data-filename="_TSS2229.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot2/_TSS2229-full.webp" alt="_TSS2229.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS2229.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT2</span>
+          <span class="shoot-badge shoot2">SHOOT2</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS2229.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS2229.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="51" data-filename="_TSS2233.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot2/_TSS2233-full.webp" alt="_TSS2233.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS2233.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT2</span>
+          <span class="shoot-badge shoot2">SHOOT2</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS2233.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS2233.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="52" data-filename="_TSS2237.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot2/_TSS2237-full.webp" alt="_TSS2237.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS2237.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT2</span>
+          <span class="shoot-badge shoot2">SHOOT2</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS2237.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS2237.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="53" data-filename="_TSS2249.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot2/_TSS2249-full.webp" alt="_TSS2249.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS2249.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT2</span>
+          <span class="shoot-badge shoot2">SHOOT2</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS2249.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS2249.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="54" data-filename="_TSS2276.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot2/_TSS2276-full.webp" alt="_TSS2276.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS2276.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT2</span>
+          <span class="shoot-badge shoot2">SHOOT2</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS2276.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS2276.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="55" data-filename="_TSS2284.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot2/_TSS2284-full.webp" alt="_TSS2284.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS2284.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT2</span>
+          <span class="shoot-badge shoot2">SHOOT2</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS2284.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS2284.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="56" data-filename="_TSS2313.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot2/_TSS2313-full.webp" alt="_TSS2313.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS2313.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT2</span>
+          <span class="shoot-badge shoot2">SHOOT2</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS2313.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS2313.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="57" data-filename="_TSS2315.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot2/_TSS2315-full.webp" alt="_TSS2315.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS2315.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT2</span>
+          <span class="shoot-badge shoot2">SHOOT2</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS2315.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS2315.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="58" data-filename="_TSS2323.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot2/_TSS2323-full.webp" alt="_TSS2323.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS2323.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT2</span>
+          <span class="shoot-badge shoot2">SHOOT2</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS2323.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS2323.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="59" data-filename="_TSS2324.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot2/_TSS2324-full.webp" alt="_TSS2324.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS2324.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT2</span>
+          <span class="shoot-badge shoot2">SHOOT2</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS2324.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS2324.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="60" data-filename="_TSS2332.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot2/_TSS2332-full.webp" alt="_TSS2332.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS2332.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT2</span>
+          <span class="shoot-badge shoot2">SHOOT2</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS2332.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS2332.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="61" data-filename="_TSS2399.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot2/_TSS2399-full.webp" alt="_TSS2399.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS2399.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT2</span>
+          <span class="shoot-badge shoot2">SHOOT2</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS2399.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS2399.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="62" data-filename="_TSS2407.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot2/_TSS2407-full.webp" alt="_TSS2407.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS2407.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT2</span>
+          <span class="shoot-badge shoot2">SHOOT2</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS2407.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS2407.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="63" data-filename="_TSS1293.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot3/_TSS1293-full.webp" alt="_TSS1293.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS1293.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT3</span>
+          <span class="shoot-badge shoot3">SHOOT3</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS1293.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS1293.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="64" data-filename="_TSS1299.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot3/_TSS1299-full.webp" alt="_TSS1299.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS1299.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT3</span>
+          <span class="shoot-badge shoot3">SHOOT3</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS1299.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS1299.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="65" data-filename="_TSS1301.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot3/_TSS1301-full.webp" alt="_TSS1301.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS1301.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT3</span>
+          <span class="shoot-badge shoot3">SHOOT3</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS1301.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS1301.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="66" data-filename="_TSS1304.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot3/_TSS1304-full.webp" alt="_TSS1304.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS1304.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT3</span>
+          <span class="shoot-badge shoot3">SHOOT3</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS1304.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS1304.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="67" data-filename="_TSS1308.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot3/_TSS1308-full.webp" alt="_TSS1308.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS1308.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT3</span>
+          <span class="shoot-badge shoot3">SHOOT3</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS1308.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS1308.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="68" data-filename="_TSS1309.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot3/_TSS1309-full.webp" alt="_TSS1309.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS1309.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT3</span>
+          <span class="shoot-badge shoot3">SHOOT3</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS1309.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS1309.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="69" data-filename="_TSS1352.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot3/_TSS1352-full.webp" alt="_TSS1352.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS1352.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT3</span>
+          <span class="shoot-badge shoot3">SHOOT3</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS1352.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS1352.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="70" data-filename="_TSS1370.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot3/_TSS1370-full.webp" alt="_TSS1370.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS1370.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT3</span>
+          <span class="shoot-badge shoot3">SHOOT3</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS1370.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS1370.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="71" data-filename="_TSS1400.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot3/_TSS1400-full.webp" alt="_TSS1400.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS1400.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT3</span>
+          <span class="shoot-badge shoot3">SHOOT3</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS1400.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS1400.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="72" data-filename="_TSS1413.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot3/_TSS1413-full.webp" alt="_TSS1413.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS1413.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT3</span>
+          <span class="shoot-badge shoot3">SHOOT3</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS1413.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS1413.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="73" data-filename="_TSS1414.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot3/_TSS1414-full.webp" alt="_TSS1414.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS1414.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT3</span>
+          <span class="shoot-badge shoot3">SHOOT3</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS1414.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS1414.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="74" data-filename="_TSS1471.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot3/_TSS1471-full.webp" alt="_TSS1471.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS1471.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT3</span>
+          <span class="shoot-badge shoot3">SHOOT3</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS1471.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS1471.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="75" data-filename="_TSS1475.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot3/_TSS1475-full.webp" alt="_TSS1475.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS1475.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT3</span>
+          <span class="shoot-badge shoot3">SHOOT3</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS1475.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS1475.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="76" data-filename="_TSS1495.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot3/_TSS1495-full.webp" alt="_TSS1495.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS1495.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT3</span>
+          <span class="shoot-badge shoot3">SHOOT3</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS1495.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS1495.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="77" data-filename="_TSS1497.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot3/_TSS1497-full.webp" alt="_TSS1497.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS1497.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT3</span>
+          <span class="shoot-badge shoot3">SHOOT3</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS1497.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS1497.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="78" data-filename="_TSS1507.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot3/_TSS1507-full.webp" alt="_TSS1507.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS1507.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT3</span>
+          <span class="shoot-badge shoot3">SHOOT3</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS1507.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS1507.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="79" data-filename="_TSS1508.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot3/_TSS1508-full.webp" alt="_TSS1508.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS1508.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT3</span>
+          <span class="shoot-badge shoot3">SHOOT3</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS1508.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS1508.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="80" data-filename="_TSS1517.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot3/_TSS1517-full.webp" alt="_TSS1517.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS1517.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT3</span>
+          <span class="shoot-badge shoot3">SHOOT3</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS1517.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS1517.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="81" data-filename="_TSS1563.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot3/_TSS1563-full.webp" alt="_TSS1563.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS1563.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT3</span>
+          <span class="shoot-badge shoot3">SHOOT3</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS1563.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS1563.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="82" data-filename="_TSS1564.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot3/_TSS1564-full.webp" alt="_TSS1564.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS1564.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT3</span>
+          <span class="shoot-badge shoot3">SHOOT3</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS1564.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS1564.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="83" data-filename="_TSS1565.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot3/_TSS1565-full.webp" alt="_TSS1565.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS1565.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT3</span>
+          <span class="shoot-badge shoot3">SHOOT3</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS1565.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS1565.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="84" data-filename="_TSS1601.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot3/_TSS1601-full.webp" alt="_TSS1601.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS1601.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT3</span>
+          <span class="shoot-badge shoot3">SHOOT3</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS1601.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS1601.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="85" data-filename="_TSS1622.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot3/_TSS1622-full.webp" alt="_TSS1622.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS1622.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT3</span>
+          <span class="shoot-badge shoot3">SHOOT3</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS1622.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS1622.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="86" data-filename="_TSS1642.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot3/_TSS1642-full.webp" alt="_TSS1642.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS1642.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT3</span>
+          <span class="shoot-badge shoot3">SHOOT3</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS1642.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS1642.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="87" data-filename="_TSS1665.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot3/_TSS1665-full.webp" alt="_TSS1665.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS1665.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT3</span>
+          <span class="shoot-badge shoot3">SHOOT3</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS1665.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS1665.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="88" data-filename="_TSS1736.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot3/_TSS1736-full.webp" alt="_TSS1736.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS1736.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT3</span>
+          <span class="shoot-badge shoot3">SHOOT3</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS1736.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS1736.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="89" data-filename="_TSS1760.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot3/_TSS1760-full.webp" alt="_TSS1760.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS1760.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT3</span>
+          <span class="shoot-badge shoot3">SHOOT3</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS1760.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS1760.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="90" data-filename="_TSS1761.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot3/_TSS1761-full.webp" alt="_TSS1761.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS1761.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT3</span>
+          <span class="shoot-badge shoot3">SHOOT3</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS1761.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS1761.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="91" data-filename="_TSS1768.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot3/_TSS1768-full.webp" alt="_TSS1768.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS1768.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT3</span>
+          <span class="shoot-badge shoot3">SHOOT3</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS1768.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS1768.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="92" data-filename="_TSS1780.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot3/_TSS1780-full.webp" alt="_TSS1780.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS1780.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT3</span>
+          <span class="shoot-badge shoot3">SHOOT3</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS1780.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS1780.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="93" data-filename="_TSS1799.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot3/_TSS1799-full.webp" alt="_TSS1799.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS1799.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT3</span>
+          <span class="shoot-badge shoot3">SHOOT3</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS1799.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS1799.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="94" data-filename="_TSS1802.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot3/_TSS1802-full.webp" alt="_TSS1802.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS1802.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT3</span>
+          <span class="shoot-badge shoot3">SHOOT3</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS1802.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS1802.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="95" data-filename="_TSS1804.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot3/_TSS1804-full.webp" alt="_TSS1804.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS1804.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT3</span>
+          <span class="shoot-badge shoot3">SHOOT3</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS1804.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS1804.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="96" data-filename="_TSS1808.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot3/_TSS1808-full.webp" alt="_TSS1808.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS1808.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT3</span>
+          <span class="shoot-badge shoot3">SHOOT3</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS1808.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS1808.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="97" data-filename="_TSS1810.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot3/_TSS1810-full.webp" alt="_TSS1810.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS1810.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT3</span>
+          <span class="shoot-badge shoot3">SHOOT3</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS1810.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS1810.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="98" data-filename="_TSS1813.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot3/_TSS1813-full.webp" alt="_TSS1813.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS1813.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT3</span>
+          <span class="shoot-badge shoot3">SHOOT3</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS1813.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS1813.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="99" data-filename="_TSS1815.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot3/_TSS1815-full.webp" alt="_TSS1815.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS1815.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT3</span>
+          <span class="shoot-badge shoot3">SHOOT3</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS1815.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS1815.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="100" data-filename="_TSS1819.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot3/_TSS1819-full.webp" alt="_TSS1819.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS1819.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT3</span>
+          <span class="shoot-badge shoot3">SHOOT3</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS1819.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS1819.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="101" data-filename="_TSS1826.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot3/_TSS1826-full.webp" alt="_TSS1826.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS1826.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT3</span>
+          <span class="shoot-badge shoot3">SHOOT3</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS1826.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS1826.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="102" data-filename="_TSS1830.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot3/_TSS1830-full.webp" alt="_TSS1830.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS1830.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT3</span>
+          <span class="shoot-badge shoot3">SHOOT3</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS1830.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS1830.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="103" data-filename="_TSS1844.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot3/_TSS1844-full.webp" alt="_TSS1844.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS1844.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT3</span>
+          <span class="shoot-badge shoot3">SHOOT3</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS1844.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS1844.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="104" data-filename="_TSS1845.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot3/_TSS1845-full.webp" alt="_TSS1845.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS1845.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT3</span>
+          <span class="shoot-badge shoot3">SHOOT3</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS1845.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS1845.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="105" data-filename="_TSS1851.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot3/_TSS1851-full.webp" alt="_TSS1851.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS1851.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT3</span>
+          <span class="shoot-badge shoot3">SHOOT3</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS1851.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS1851.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" data-idx="106" data-filename="_TSS1852.jpg">
+      <img class="thumb" src="http://localhost:3333/public/images/client-shoot/shoot3/_TSS1852-full.webp" alt="_TSS1852.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS1852.jpg</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="shoot">SHOOT3</span>
+          <span class="shoot-badge shoot3">SHOOT3</span>
+        </div>
+        <div class="group-row">
+          <input type="text" class="group-input" placeholder="PRODUCT-XX" data-filename="_TSS1852.jpg" aria-label="Group ID">
+          <label class="flag-checkbox"><input type="checkbox" data-filename="_TSS1852.jpg"> Flag</label>
+        </div>
+      </div>
+    </div>
+    
+  </div>
+  <script>
+    const STORAGE_KEY = 'avenya-photo-groups';
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+    const cards = document.querySelectorAll('.card');
+    const inputs = document.querySelectorAll('.group-input');
+    const checkboxes = document.querySelectorAll('.flag-checkbox input');
+    
+    // Restore saved
+    inputs.forEach(input => {
+      const fn = input.dataset.filename;
+      if (saved[fn]?.group) {
+        input.value = saved[fn].group;
+        input.classList.add('assigned');
+        input.closest('.card').classList.add('assigned');
+      }
+      if (saved[fn]?.flagged) {
+        input.closest('.card').classList.add('flagged');
+      }
+    });
+    checkboxes.forEach(cb => {
+      const fn = cb.dataset.filename;
+      if (saved[fn]?.flagged) cb.checked = true;
+    });
+    
+    // Save on change
+    inputs.forEach(input => {
+      input.addEventListener('change', () => {
+        const fn = input.dataset.filename;
+        if (!saved[fn]) saved[fn] = {};
+        saved[fn].group = input.value.trim().toUpperCase();
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+        updateCardState(input);
+      });
+    });
+    checkboxes.forEach(cb => {
+      cb.addEventListener('change', () => {
+        const fn = cb.dataset.filename;
+        if (!saved[fn]) saved[fn] = {};
+        saved[fn].flagged = cb.checked;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+        cb.closest('.card').classList.toggle('flagged', cb.checked);
+      });
+    });
+    
+    function updateCardState(input) {
+      const card = input.closest('.card');
+      if (input.value.trim()) {
+        card.classList.add('assigned');
+        input.classList.add('assigned');
+      } else {
+        card.classList.remove('assigned');
+        input.classList.remove('assigned');
+      }
+    }
+    
+    function exportGroups() {
+      const data = {};
+      inputs.forEach(input => {
+        const fn = input.dataset.filename;
+        if (input.value.trim() || saved[fn]?.flagged) {
+          data[fn] = { group: input.value.trim().toUpperCase(), flagged: saved[fn]?.flagged || false };
+        }
+      });
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'photo-groups.json';
+      a.click();
+    }
+    
+    function exportCSV() {
+      let csv = 'Filename,Shoot,Group,Flagged\n';
+      inputs.forEach(input => {
+        const fn = input.dataset.filename;
+        const item = allFiles.find(f => f.filename === fn);
+        const group = input.value.trim().toUpperCase();
+        const flagged = saved[fn]?.flagged || false;
+        if (group || flagged) {
+          csv += `"${fn}","${item?.shootLabel || ''}","${group}","${flagged}"\n`;
+        }
+      });
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'photo-groups.csv';
+      a.click();
+    }
+    
+    function clearAll() {
+      if (confirm('Clear all group assignments and flags?')) {
+        localStorage.removeItem(STORAGE_KEY);
+        location.reload();
+      }
+    }
+    
+    // Make allFiles available globally
+    window.allFiles = [{"shoot":"shoot1","shootLabel":"SHOOT1","filename":"_TSS1853.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot1/_TSS1853-full.webp"},{"shoot":"shoot1","shootLabel":"SHOOT1","filename":"_TSS1860.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot1/_TSS1860-full.webp"},{"shoot":"shoot1","shootLabel":"SHOOT1","filename":"_TSS1861.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot1/_TSS1861-full.webp"},{"shoot":"shoot1","shootLabel":"SHOOT1","filename":"_TSS1869.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot1/_TSS1869-full.webp"},{"shoot":"shoot1","shootLabel":"SHOOT1","filename":"_TSS1874.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot1/_TSS1874-full.webp"},{"shoot":"shoot1","shootLabel":"SHOOT1","filename":"_TSS1875.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot1/_TSS1875-full.webp"},{"shoot":"shoot1","shootLabel":"SHOOT1","filename":"_TSS1876.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot1/_TSS1876-full.webp"},{"shoot":"shoot1","shootLabel":"SHOOT1","filename":"_TSS1896.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot1/_TSS1896-full.webp"},{"shoot":"shoot1","shootLabel":"SHOOT1","filename":"_TSS1902.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot1/_TSS1902-full.webp"},{"shoot":"shoot1","shootLabel":"SHOOT1","filename":"_TSS1907.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot1/_TSS1907-full.webp"},{"shoot":"shoot1","shootLabel":"SHOOT1","filename":"_TSS1909.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot1/_TSS1909-full.webp"},{"shoot":"shoot1","shootLabel":"SHOOT1","filename":"_TSS1910.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot1/_TSS1910-full.webp"},{"shoot":"shoot1","shootLabel":"SHOOT1","filename":"_TSS1949.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot1/_TSS1949-full.webp"},{"shoot":"shoot1","shootLabel":"SHOOT1","filename":"_TSS1954.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot1/_TSS1954-full.webp"},{"shoot":"shoot1","shootLabel":"SHOOT1","filename":"_TSS1957.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot1/_TSS1957-full.webp"},{"shoot":"shoot1","shootLabel":"SHOOT1","filename":"_TSS1963.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot1/_TSS1963-full.webp"},{"shoot":"shoot1","shootLabel":"SHOOT1","filename":"_TSS1970.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot1/_TSS1970-full.webp"},{"shoot":"shoot1","shootLabel":"SHOOT1","filename":"_TSS1974.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot1/_TSS1974-full.webp"},{"shoot":"shoot1","shootLabel":"SHOOT1","filename":"_TSS1979.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot1/_TSS1979-full.webp"},{"shoot":"shoot1","shootLabel":"SHOOT1","filename":"_TSS2011.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot1/_TSS2011-full.webp"},{"shoot":"shoot1","shootLabel":"SHOOT1","filename":"_TSS2015.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot1/_TSS2015-full.webp"},{"shoot":"shoot1","shootLabel":"SHOOT1","filename":"_TSS2017.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot1/_TSS2017-full.webp"},{"shoot":"shoot1","shootLabel":"SHOOT1","filename":"_TSS2018.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot1/_TSS2018-full.webp"},{"shoot":"shoot1","shootLabel":"SHOOT1","filename":"_TSS2023.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot1/_TSS2023-full.webp"},{"shoot":"shoot1","shootLabel":"SHOOT1","filename":"_TSS2026.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot1/_TSS2026-full.webp"},{"shoot":"shoot1","shootLabel":"SHOOT1","filename":"_TSS2030.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot1/_TSS2030-full.webp"},{"shoot":"shoot1","shootLabel":"SHOOT1","filename":"_TSS2034.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot1/_TSS2034-full.webp"},{"shoot":"shoot1","shootLabel":"SHOOT1","filename":"_TSS2054.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot1/_TSS2054-full.webp"},{"shoot":"shoot2","shootLabel":"SHOOT2","filename":"_TSS2062.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot2/_TSS2062-full.webp"},{"shoot":"shoot2","shootLabel":"SHOOT2","filename":"_TSS2073.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot2/_TSS2073-full.webp"},{"shoot":"shoot2","shootLabel":"SHOOT2","filename":"_TSS2074.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot2/_TSS2074-full.webp"},{"shoot":"shoot2","shootLabel":"SHOOT2","filename":"_TSS2075.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot2/_TSS2075-full.webp"},{"shoot":"shoot2","shootLabel":"SHOOT2","filename":"_TSS2077.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot2/_TSS2077-full.webp"},{"shoot":"shoot2","shootLabel":"SHOOT2","filename":"_TSS2078.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot2/_TSS2078-full.webp"},{"shoot":"shoot2","shootLabel":"SHOOT2","filename":"_TSS2081.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot2/_TSS2081-full.webp"},{"shoot":"shoot2","shootLabel":"SHOOT2","filename":"_TSS2103.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot2/_TSS2103-full.webp"},{"shoot":"shoot2","shootLabel":"SHOOT2","filename":"_TSS2108.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot2/_TSS2108-full.webp"},{"shoot":"shoot2","shootLabel":"SHOOT2","filename":"_TSS2109.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot2/_TSS2109-full.webp"},{"shoot":"shoot2","shootLabel":"SHOOT2","filename":"_TSS2114.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot2/_TSS2114-full.webp"},{"shoot":"shoot2","shootLabel":"SHOOT2","filename":"_TSS2116.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot2/_TSS2116-full.webp"},{"shoot":"shoot2","shootLabel":"SHOOT2","filename":"_TSS2129.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot2/_TSS2129-full.webp"},{"shoot":"shoot2","shootLabel":"SHOOT2","filename":"_TSS2157.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot2/_TSS2157-full.webp"},{"shoot":"shoot2","shootLabel":"SHOOT2","filename":"_TSS2158.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot2/_TSS2158-full.webp"},{"shoot":"shoot2","shootLabel":"SHOOT2","filename":"_TSS2187.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot2/_TSS2187-full.webp"},{"shoot":"shoot2","shootLabel":"SHOOT2","filename":"_TSS2188.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot2/_TSS2188-full.webp"},{"shoot":"shoot2","shootLabel":"SHOOT2","filename":"_TSS2197.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot2/_TSS2197-full.webp"},{"shoot":"shoot2","shootLabel":"SHOOT2","filename":"_TSS2201.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot2/_TSS2201-full.webp"},{"shoot":"shoot2","shootLabel":"SHOOT2","filename":"_TSS2202.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot2/_TSS2202-full.webp"},{"shoot":"shoot2","shootLabel":"SHOOT2","filename":"_TSS2222.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot2/_TSS2222-full.webp"},{"shoot":"shoot2","shootLabel":"SHOOT2","filename":"_TSS2223.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot2/_TSS2223-full.webp"},{"shoot":"shoot2","shootLabel":"SHOOT2","filename":"_TSS2229.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot2/_TSS2229-full.webp"},{"shoot":"shoot2","shootLabel":"SHOOT2","filename":"_TSS2233.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot2/_TSS2233-full.webp"},{"shoot":"shoot2","shootLabel":"SHOOT2","filename":"_TSS2237.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot2/_TSS2237-full.webp"},{"shoot":"shoot2","shootLabel":"SHOOT2","filename":"_TSS2249.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot2/_TSS2249-full.webp"},{"shoot":"shoot2","shootLabel":"SHOOT2","filename":"_TSS2276.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot2/_TSS2276-full.webp"},{"shoot":"shoot2","shootLabel":"SHOOT2","filename":"_TSS2284.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot2/_TSS2284-full.webp"},{"shoot":"shoot2","shootLabel":"SHOOT2","filename":"_TSS2313.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot2/_TSS2313-full.webp"},{"shoot":"shoot2","shootLabel":"SHOOT2","filename":"_TSS2315.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot2/_TSS2315-full.webp"},{"shoot":"shoot2","shootLabel":"SHOOT2","filename":"_TSS2323.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot2/_TSS2323-full.webp"},{"shoot":"shoot2","shootLabel":"SHOOT2","filename":"_TSS2324.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot2/_TSS2324-full.webp"},{"shoot":"shoot2","shootLabel":"SHOOT2","filename":"_TSS2332.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot2/_TSS2332-full.webp"},{"shoot":"shoot2","shootLabel":"SHOOT2","filename":"_TSS2399.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot2/_TSS2399-full.webp"},{"shoot":"shoot2","shootLabel":"SHOOT2","filename":"_TSS2407.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot2/_TSS2407-full.webp"},{"shoot":"shoot3","shootLabel":"SHOOT3","filename":"_TSS1293.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot3/_TSS1293-full.webp"},{"shoot":"shoot3","shootLabel":"SHOOT3","filename":"_TSS1299.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot3/_TSS1299-full.webp"},{"shoot":"shoot3","shootLabel":"SHOOT3","filename":"_TSS1301.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot3/_TSS1301-full.webp"},{"shoot":"shoot3","shootLabel":"SHOOT3","filename":"_TSS1304.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot3/_TSS1304-full.webp"},{"shoot":"shoot3","shootLabel":"SHOOT3","filename":"_TSS1308.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot3/_TSS1308-full.webp"},{"shoot":"shoot3","shootLabel":"SHOOT3","filename":"_TSS1309.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot3/_TSS1309-full.webp"},{"shoot":"shoot3","shootLabel":"SHOOT3","filename":"_TSS1352.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot3/_TSS1352-full.webp"},{"shoot":"shoot3","shootLabel":"SHOOT3","filename":"_TSS1370.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot3/_TSS1370-full.webp"},{"shoot":"shoot3","shootLabel":"SHOOT3","filename":"_TSS1400.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot3/_TSS1400-full.webp"},{"shoot":"shoot3","shootLabel":"SHOOT3","filename":"_TSS1413.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot3/_TSS1413-full.webp"},{"shoot":"shoot3","shootLabel":"SHOOT3","filename":"_TSS1414.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot3/_TSS1414-full.webp"},{"shoot":"shoot3","shootLabel":"SHOOT3","filename":"_TSS1471.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot3/_TSS1471-full.webp"},{"shoot":"shoot3","shootLabel":"SHOOT3","filename":"_TSS1475.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot3/_TSS1475-full.webp"},{"shoot":"shoot3","shootLabel":"SHOOT3","filename":"_TSS1495.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot3/_TSS1495-full.webp"},{"shoot":"shoot3","shootLabel":"SHOOT3","filename":"_TSS1497.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot3/_TSS1497-full.webp"},{"shoot":"shoot3","shootLabel":"SHOOT3","filename":"_TSS1507.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot3/_TSS1507-full.webp"},{"shoot":"shoot3","shootLabel":"SHOOT3","filename":"_TSS1508.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot3/_TSS1508-full.webp"},{"shoot":"shoot3","shootLabel":"SHOOT3","filename":"_TSS1517.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot3/_TSS1517-full.webp"},{"shoot":"shoot3","shootLabel":"SHOOT3","filename":"_TSS1563.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot3/_TSS1563-full.webp"},{"shoot":"shoot3","shootLabel":"SHOOT3","filename":"_TSS1564.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot3/_TSS1564-full.webp"},{"shoot":"shoot3","shootLabel":"SHOOT3","filename":"_TSS1565.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot3/_TSS1565-full.webp"},{"shoot":"shoot3","shootLabel":"SHOOT3","filename":"_TSS1601.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot3/_TSS1601-full.webp"},{"shoot":"shoot3","shootLabel":"SHOOT3","filename":"_TSS1622.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot3/_TSS1622-full.webp"},{"shoot":"shoot3","shootLabel":"SHOOT3","filename":"_TSS1642.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot3/_TSS1642-full.webp"},{"shoot":"shoot3","shootLabel":"SHOOT3","filename":"_TSS1665.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot3/_TSS1665-full.webp"},{"shoot":"shoot3","shootLabel":"SHOOT3","filename":"_TSS1736.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot3/_TSS1736-full.webp"},{"shoot":"shoot3","shootLabel":"SHOOT3","filename":"_TSS1760.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot3/_TSS1760-full.webp"},{"shoot":"shoot3","shootLabel":"SHOOT3","filename":"_TSS1761.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot3/_TSS1761-full.webp"},{"shoot":"shoot3","shootLabel":"SHOOT3","filename":"_TSS1768.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot3/_TSS1768-full.webp"},{"shoot":"shoot3","shootLabel":"SHOOT3","filename":"_TSS1780.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot3/_TSS1780-full.webp"},{"shoot":"shoot3","shootLabel":"SHOOT3","filename":"_TSS1799.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot3/_TSS1799-full.webp"},{"shoot":"shoot3","shootLabel":"SHOOT3","filename":"_TSS1802.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot3/_TSS1802-full.webp"},{"shoot":"shoot3","shootLabel":"SHOOT3","filename":"_TSS1804.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot3/_TSS1804-full.webp"},{"shoot":"shoot3","shootLabel":"SHOOT3","filename":"_TSS1808.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot3/_TSS1808-full.webp"},{"shoot":"shoot3","shootLabel":"SHOOT3","filename":"_TSS1810.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot3/_TSS1810-full.webp"},{"shoot":"shoot3","shootLabel":"SHOOT3","filename":"_TSS1813.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot3/_TSS1813-full.webp"},{"shoot":"shoot3","shootLabel":"SHOOT3","filename":"_TSS1815.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot3/_TSS1815-full.webp"},{"shoot":"shoot3","shootLabel":"SHOOT3","filename":"_TSS1819.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot3/_TSS1819-full.webp"},{"shoot":"shoot3","shootLabel":"SHOOT3","filename":"_TSS1826.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot3/_TSS1826-full.webp"},{"shoot":"shoot3","shootLabel":"SHOOT3","filename":"_TSS1830.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot3/_TSS1830-full.webp"},{"shoot":"shoot3","shootLabel":"SHOOT3","filename":"_TSS1844.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot3/_TSS1844-full.webp"},{"shoot":"shoot3","shootLabel":"SHOOT3","filename":"_TSS1845.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot3/_TSS1845-full.webp"},{"shoot":"shoot3","shootLabel":"SHOOT3","filename":"_TSS1851.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot3/_TSS1851-full.webp"},{"shoot":"shoot3","shootLabel":"SHOOT3","filename":"_TSS1852.jpg","url":"http://localhost:3333/public/images/client-shoot/shoot3/_TSS1852-full.webp"}];
+  </script>
+</body>
+</html>

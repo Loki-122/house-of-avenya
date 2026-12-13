@@ -11,8 +11,14 @@ import {
   type ReactNode,
 } from 'react';
 import { supabase } from '@/lib/supabase';
-
-const STORAGE_KEY = 'avenya.wishlist.v1';
+import {
+  createBrowserWishlistLock,
+  createBrowserWishlistStorage,
+  WISHLIST_STORAGE_KEY,
+  WishlistSyncEngine,
+  type WishlistDbError,
+  type WishlistStore,
+} from '@/lib/wishlist-sync';
 
 export type WishlistContextValue = {
   ids: string[];
@@ -27,210 +33,123 @@ export type WishlistContextValue = {
 
 const WishlistContext = createContext<WishlistContextValue | null>(null);
 
-function readLocal(): string[] {
-  if (typeof window === 'undefined') return [];
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return [];
-    const parsed: unknown = JSON.parse(raw);
-    return Array.isArray(parsed)
-      ? parsed.filter((id): id is string => typeof id === 'string')
-      : [];
-  } catch {
-    return [];
-  }
+function toWishlistError(error: {
+  code?: string;
+  message: string;
+  details?: string | null;
+}): WishlistDbError {
+  return {
+    code: error.code,
+    message: error.message,
+    details: error.details ?? undefined,
+  };
 }
 
-function writeLocal(ids: string[]): void {
-  if (typeof window === 'undefined') return;
-  try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(ids));
-  } catch {
-    // Storage unavailable — the wishlist still works for this session.
-  }
-}
+function createSupabaseWishlistStore(): WishlistStore {
+  return {
+    async list(userId: string): Promise<string[]> {
+      const { data, error } = await supabase
+        .from('wishlist')
+        .select('product_id')
+        .eq('user_id', userId);
 
-function clearLocal(): void {
-  if (typeof window === 'undefined') return;
-  try {
-    window.localStorage.removeItem(STORAGE_KEY);
-  } catch {
-    // Nothing to do.
-  }
-}
+      if (error) {
+        throw Object.assign(new Error(error.message), toWishlistError(error));
+      }
 
-async function loadFromSupabase(userId: string): Promise<string[]> {
-  const { data, error } = await supabase
-    .from('wishlist')
-    .select('product_id')
-    .eq('user_id', userId);
-
-  if (error) {
-    throw new Error(`Failed to load wishlist from Supabase: ${error.message}`);
-  }
-  return (data ?? []).map((row) => row.product_id);
-}
-
-async function syncLocalStorageToSupabase(userId: string): Promise<void> {
-  const localIds = readLocal();
-  if (localIds.length === 0) return;
-
-  for (const productId of localIds) {
-    const { error } = await supabase.from('wishlist').insert({
-      user_id: userId,
-      product_id: productId,
-    });
-    if (error && error.code !== '23505') {
-      console.warn('Failed to merge wishlist item to Supabase:', error.message);
-    }
-  }
-  clearLocal();
+      return (data ?? []).map((row) => row.product_id);
+    },
+    async insert(userId: string, productId: string): Promise<{ error: WishlistDbError | null }> {
+      const { error } = await supabase.from('wishlist').insert({
+        user_id: userId,
+        product_id: productId,
+      });
+      return { error: error ? toWishlistError(error) : null };
+    },
+    async remove(userId: string, productId: string): Promise<{ error: WishlistDbError | null }> {
+      const { error } = await supabase
+        .from('wishlist')
+        .delete()
+        .eq('user_id', userId)
+        .eq('product_id', productId);
+      return { error: error ? toWishlistError(error) : null };
+    },
+    async clear(userId: string): Promise<{ error: WishlistDbError | null }> {
+      const { error } = await supabase.from('wishlist').delete().eq('user_id', userId);
+      return { error: error ? toWishlistError(error) : null };
+    },
+  };
 }
 
 export function WishlistProvider({ children }: { children: ReactNode }) {
   const [ids, setIds] = useState<string[]>([]);
   const [isHydrated, setIsHydrated] = useState(false);
-  const [userId, setUserId] = useState<string | null>(null);
+  const engineRef = useRef<WishlistSyncEngine | null>(null);
 
-  // Ref keeps the latest userId available synchronously inside async callbacks.
-  // React may batch setUserId, so state can lag — the ref never does.
-  const userIdRef = useRef<string | null>(null);
-  const idsRef = useRef<string[]>([]);
-  idsRef.current = ids;
-
-  // Initial auth check + data load
   useEffect(() => {
-    let active = true;
+    const engine = new WishlistSyncEngine({
+      store: createSupabaseWishlistStore(),
+      storage: createBrowserWishlistStorage(),
+      lock: createBrowserWishlistLock(),
+      onIdsChange: setIds,
+      onHydratedChange: setIsHydrated,
+      getSession: async () => {
+        const { data } = await supabase.auth.getSession();
+        return data.session?.user?.id ?? null;
+      },
+    });
 
-    async function init() {
-      const { data } = await supabase.auth.getSession();
-      const session = data.session;
-
-      if (!active) return;
-
-      if (session?.user) {
-        userIdRef.current = session.user.id;
-        setUserId(session.user.id);
-        await syncLocalStorageToSupabase(session.user.id);
-        const dbIds = await loadFromSupabase(session.user.id);
-        if (active) setIds(dbIds);
-      } else {
-        userIdRef.current = null;
-        setUserId(null);
-        setIds(readLocal());
-      }
-
-      if (active) setIsHydrated(true);
-    }
-
-    void init();
-
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  // Listen for auth state changes (login/logout in another tab, token refresh).
-  // Set up once — never re-subscribe. Uses refs to avoid stale closures.
-  useEffect(() => {
-    let active = true;
+    engineRef.current = engine;
+    void engine.start();
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange(async (_event, session) => {
-      if (!active) return;
-
-      if (session?.user) {
-        const newUserId = session.user.id;
-        // Set ref FIRST so toggle/remove can use it immediately,
-        // even before React processes the state update.
-        userIdRef.current = newUserId;
-        setUserId(newUserId);
-
-        await syncLocalStorageToSupabase(newUserId);
-        const dbIds = await loadFromSupabase(newUserId);
-        if (active) setIds(dbIds);
-      } else {
-        userIdRef.current = null;
-        setUserId(null);
-        writeLocal(idsRef.current);
-        setIds(readLocal());
-      }
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      engine.handleIdentityChange(session?.user?.id ?? null);
     });
 
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key === WISHLIST_STORAGE_KEY) engine.handleStorageChange();
+    };
+
+    const handleRetry = () => {
+      if (typeof document === 'undefined' || document.visibilityState === 'visible') {
+        engine.retryPending();
+      }
+    };
+
+    window.addEventListener('storage', handleStorage);
+    window.addEventListener('online', handleRetry);
+    document.addEventListener('visibilitychange', handleRetry);
+
     return () => {
-      active = false;
+      window.removeEventListener('storage', handleStorage);
+      window.removeEventListener('online', handleRetry);
+      document.removeEventListener('visibilitychange', handleRetry);
       subscription.unsubscribe();
+      engine.destroy();
+      engineRef.current = null;
     };
   }, []);
 
-  // Write to localStorage for guests whenever ids change
-  useEffect(() => {
-    if (!isHydrated || userId) return; // Only for guests
-    writeLocal(ids);
-  }, [ids, isHydrated, userId]);
-
   const toggle = useCallback(async (productId: string) => {
-    const currentUserId = userIdRef.current;
-    if (currentUserId) {
-      const isCurrentlySaved = idsRef.current.includes(productId);
-      if (isCurrentlySaved) {
-        const { error } = await supabase
-          .from('wishlist')
-          .delete()
-          .eq('user_id', currentUserId)
-          .eq('product_id', productId);
-        if (error) throw new Error(error.message);
-        setIds((current) => current.filter((id) => id !== productId));
-      } else {
-        const { error } = await supabase.from('wishlist').insert({
-          user_id: currentUserId,
-          product_id: productId,
-        });
-        if (error) throw new Error(error.message);
-        setIds((current) => [...current, productId]);
-      }
-    } else {
-      setIds((current) =>
-        current.includes(productId)
-          ? current.filter((id) => id !== productId)
-          : [...current, productId],
-      );
-    }
+    if (!engineRef.current) throw new Error('Wishlist is not ready.');
+    await engineRef.current.toggle(productId);
   }, []);
 
   const remove = useCallback(async (productId: string) => {
-    const currentUserId = userIdRef.current;
-    if (currentUserId) {
-      const { error } = await supabase
-        .from('wishlist')
-        .delete()
-        .eq('user_id', currentUserId)
-        .eq('product_id', productId);
-      if (error) throw new Error(error.message);
-    }
-    setIds((current) => current.filter((id) => id !== productId));
+    if (!engineRef.current) throw new Error('Wishlist is not ready.');
+    await engineRef.current.remove(productId);
   }, []);
 
   const clear = useCallback(async () => {
-    const currentUserId = userIdRef.current;
-    if (currentUserId) {
-      const { error } = await supabase.from('wishlist').delete().eq('user_id', currentUserId);
-      if (error) throw new Error(error.message);
-    } else {
-      clearLocal();
-    }
-    setIds([]);
+    if (!engineRef.current) throw new Error('Wishlist is not ready.');
+    await engineRef.current.clear();
   }, []);
 
   const refresh = useCallback(async () => {
-    const currentUserId = userIdRef.current;
-    if (currentUserId) {
-      const dbIds = await loadFromSupabase(currentUserId);
-      setIds(dbIds);
-    } else {
-      setIds(readLocal());
-    }
+    if (!engineRef.current) throw new Error('Wishlist is not ready.');
+    await engineRef.current.refresh();
   }, []);
 
   const value = useMemo<WishlistContextValue>(

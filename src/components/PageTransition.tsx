@@ -26,13 +26,6 @@ import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode }
  * deleted subtree and the other in the inserted subtree. `enter`/`exit` animate
  * a single snapshot each, so the outgoing page would simply vanish. `share` also
  * takes precedence over both. See globals.css for the timings.
- *
- * The CSS entrance is a fallback, not a parallel layer. It is applied in a
- * layout effect and only when no view transition was requested for that
- * navigation, so the two can never animate at the same time. That covers two
- * cases: browsers without the API, and history navigations — Next wraps link
- * and router navigations in a transition but delivers back/forward as a bare
- * `popstate`.
  */
 const VIEW_TRANSITION_NAME = 'avenya-page';
 
@@ -113,10 +106,28 @@ export default function PageTransition({ children }: { children: ReactNode }) {
 
   const motion = motionFor(pathname ?? '/');
 
+  // Internal routes (everything except homepage and routes without the fixed header)
+  // need offset for fixed header.
+  // Header height: mobile h-24 (96px), desktop md:h-28 (112px).
+  // Routes without fixed header: /admin, /login, /register, /forgot-password,
+  // /reset-password, /verify-email, /account
+  const noHeaderRoutes = [
+    '/admin',
+    '/login',
+    '/register',
+    '/forgot-password',
+    '/reset-password',
+    '/verify-email',
+    '/account',
+  ];
+  const hasFixedHeader = !noHeaderRoutes.some((route) => pathname.startsWith(route));
+  const isHomepage = pathname === '/';
+  const offsetClass = isHomepage || !hasFixedHeader ? '' : 'pt-24 md:pt-28';
+
   return (
     <ViewTransition key={pathname} name={VIEW_TRANSITION_NAME} share={VIEW_TRANSITION_CLASS} default="none">
       <div
-        className={`page-transition${useCssEntrance ? ' is-css-fallback' : ''}`}
+        className={`page-transition${useCssEntrance ? ' is-css-fallback' : ''} ${offsetClass}`}
         style={
           {
             '--avenya-page-duration': motion.duration,

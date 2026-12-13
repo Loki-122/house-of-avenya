@@ -13,13 +13,35 @@
  *
  * The service-role key is never used in the application,
  * so RLS is the authoritative gate for every write.
+ *
+ * Authorization is delegated to the canonical requireAdminToken()
+ * in ./admin-auth — see that file for the shared implementation.
  */
 
 import { cookies } from 'next/headers';
+import { revalidatePath } from 'next/cache';
 import { ADMIN_SESSION_COOKIE } from './admin-cookie';
+import { requireAdminToken } from './admin-auth';
+import { invalidateCatalogueCache } from './catalog';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+function revalidateCataloguePaths(): void {
+  revalidatePath('/');
+  revalidatePath('/women');
+  revalidatePath('/collections');
+  revalidatePath('/new-arrivals');
+  revalidatePath('/products/[slug]', 'page');
+}
+
+function revalidateCataloguePathsBestEffort(): void {
+  try {
+    revalidateCataloguePaths();
+  } catch (error) {
+    console.error('Failed to revalidate storefront routes after a successful catalogue mutation:', error);
+  }
+}
 
 /* ------------------------------------------------------------------ */
 /* Low-level authenticated fetch helper                               */
@@ -145,46 +167,6 @@ export type ProductCareInput = { instruction: string };
 export type ProductImageInput = { src: string; alt: string };
 
 /* ------------------------------------------------------------------ */
-/* Admin authorization gate                                            */
-/* ------------------------------------------------------------------ */
-
-async function requireAdminToken(): Promise<string> {
-  const token = await getAccessToken();
-
-  const userResponse = await fetch(`${supabaseUrl}/auth/v1/user`, {
-    headers: {
-      apikey: supabaseAnonKey!,
-      Authorization: `Bearer ${token}`,
-    },
-    cache: 'no-store',
-  });
-
-  if (!userResponse.ok) throw new Error('Session expired');
-
-  const user = (await userResponse.json()) as { id: string };
-
-  const profileResponse = await fetch(
-    `${supabaseUrl}/rest/v1/profiles?select=role&id=eq.${user.id}`,
-    {
-      headers: {
-        apikey: supabaseAnonKey!,
-        Authorization: `Bearer ${token}`,
-      },
-      cache: 'no-store',
-    },
-  );
-
-  if (!profileResponse.ok) throw new Error('Failed to verify admin role');
-
-  const profiles = (await profileResponse.json()) as { role: string }[];
-  if (!profiles?.[0] || profiles[0].role !== 'admin') {
-    throw new Error('Forbidden — admin access required');
-  }
-
-  return token;
-}
-
-/* ------------------------------------------------------------------ */
 /* Read operations                                                     */
 /* ------------------------------------------------------------------ */
 
@@ -233,9 +215,7 @@ async function deleteRelated(token: string, productId: string, table: string) {
     method: 'DELETE',
     headers: { Authorization: `Bearer ${token}` },
   });
-  if (error) {
-    console.error(`Failed to delete ${table}:`, error.message);
-  }
+  if (error) throw new Error(error.message ?? `Failed to delete ${table}`);
 }
 
 export async function createProduct(form: FormData): Promise<{ id: string }> {
@@ -259,11 +239,10 @@ export async function createProduct(form: FormData): Promise<{ id: string }> {
   if (!description) throw new Error('Description is required');
   if (price <= 0) throw new Error('Price must be greater than 0');
 
+  let productId: string;
+  let firstWriteSucceeded = false;
+
   // 1. Create product
-  // Ask PostgREST to return the inserted row(s) instead of an empty
-  // body. Without `Prefer: return=representation` a single-row INSERT
-  // comes back as 201 with no JSON body, so `data` would be undefined
-  // and `product.id` would throw "Cannot read properties of undefined".
   const { data: product, error: productError } = await adminApi<
     { id: string }[]
   >(`/rest/v1/products`, {
@@ -287,130 +266,141 @@ export async function createProduct(form: FormData): Promise<{ id: string }> {
   });
 
   if (productError) throw new Error(productError.message ?? 'Failed to create product');
-  const inserted = Array.isArray(product) ? product[0] : product;
-  const productId = inserted?.id;
-  if (!productId) {
-    throw new Error('Product was created but no id was returned by the server.');
-  }
-
-  // 2. Create sizes
-  const sizes = JSON.parse(String(form.get('sizes') ?? '[]')) as { name: string }[];
-  if (sizes.length > 0) {
-    const { error: sizesError } = await adminApi(
-      `/rest/v1/product_sizes`,
-      {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
-        body: JSON.stringify(
-          sizes.map((s, i) => ({ product_id: productId, name: s.name, display_order: i })),
-        ),
-      },
-    );
-    if (sizesError) throw new Error(sizesError.message ?? 'Failed to create sizes');
-  }
-
-  // 3. Create colors
-  const colors = JSON.parse(String(form.get('colors') ?? '[]')) as { name: string; hex: string }[];
-  if (colors.length > 0) {
-    const { error: colorsError } = await adminApi(
-      `/rest/v1/product_colors`,
-      {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
-        body: JSON.stringify(
-          colors.map((c, i) => ({ product_id: productId, name: c.name, hex: c.hex, display_order: i })),
-        ),
-      },
-    );
-    if (colorsError) throw new Error(colorsError.message ?? 'Failed to create colors');
-  }
-
-  // 4. Create variants
-  const variants = JSON.parse(String(form.get('variants') ?? '[]')) as ProductVariantInput[];
-  if (variants.length > 0) {
-    const { data: allSizes, error: sizesFetchError } = await adminApi<{ id: string; name: string }[]>(
-      `/rest/v1/product_sizes?select=id,name&product_id=eq.${productId}`,
-      { headers: { Authorization: `Bearer ${token}` } },
-    );
-    if (sizesFetchError) throw new Error(sizesFetchError.message ?? 'Failed to load sizes');
-
-    const { data: allColors, error: colorsFetchError } = await adminApi<{ id: string; name: string }[]>(
-      `/rest/v1/product_colors?select=id,name&product_id=eq.${productId}`,
-      { headers: { Authorization: `Bearer ${token}` } },
-    );
-    if (colorsFetchError) throw new Error(colorsFetchError.message ?? 'Failed to load colors');
-
-    const sizeMap = new Map((allSizes ?? []).map(s => [s.name, s.id]));
-    const colorMap = new Map((allColors ?? []).map(c => [c.name, c.id]));
-
-    const variantRows = variants
-      .map(v => ({
-        product_id: productId,
-        size_id: sizeMap.get(v.size) ?? null,
-        color_id: colorMap.get(v.color) ?? null,
-        stock: v.stock,
-        sku: v.sku || null,
-      }))
-      .filter(v => v.size_id || v.color_id);
-
-    if (variantRows.length > 0) {
-      const { error: variantsError } = await adminApi(`/rest/v1/product_variants`, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
-        body: JSON.stringify(variantRows),
-      });
-      if (variantsError) throw new Error(variantsError.message ?? 'Failed to create variants');
+  try {
+    const inserted = Array.isArray(product) ? product[0] : product;
+    productId = inserted?.id ?? '';
+    if (!productId) {
+      throw new Error('Product was created but no id was returned by the server.');
     }
+    firstWriteSucceeded = true;
+
+    // 2. Create sizes
+    const sizes = JSON.parse(String(form.get('sizes') ?? '[]')) as { name: string }[];
+    if (sizes.length > 0) {
+      const { error: sizesError } = await adminApi(
+        `/rest/v1/product_sizes`,
+        {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}` },
+          body: JSON.stringify(
+            sizes.map((s, i) => ({ product_id: productId, name: s.name, display_order: i })),
+          ),
+        },
+      );
+      if (sizesError) throw new Error(sizesError.message ?? 'Failed to create sizes');
+    }
+
+    // 3. Create colors
+    const colors = JSON.parse(String(form.get('colors') ?? '[]')) as { name: string; hex: string }[];
+    if (colors.length > 0) {
+      const { error: colorsError } = await adminApi(
+        `/rest/v1/product_colors`,
+        {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}` },
+          body: JSON.stringify(
+            colors.map((c, i) => ({ product_id: productId, name: c.name, hex: c.hex, display_order: i })),
+          ),
+        },
+      );
+      if (colorsError) throw new Error(colorsError.message ?? 'Failed to create colors');
+    }
+
+    // 4. Create variants
+    const variants = JSON.parse(String(form.get('variants') ?? '[]')) as ProductVariantInput[];
+    if (variants.length > 0) {
+      const { data: allSizes, error: sizesFetchError } = await adminApi<{ id: string; name: string }[]>(
+        `/rest/v1/product_sizes?select=id,name&product_id=eq.${productId}`,
+        { headers: { Authorization: `Bearer ${token}` } },
+      );
+      if (sizesFetchError) throw new Error(sizesFetchError.message ?? 'Failed to load sizes');
+
+      const { data: allColors, error: colorsFetchError } = await adminApi<{ id: string; name: string }[]>(
+        `/rest/v1/product_colors?select=id,name&product_id=eq.${productId}`,
+        { headers: { Authorization: `Bearer ${token}` } },
+      );
+      if (colorsFetchError) throw new Error(colorsFetchError.message ?? 'Failed to load colors');
+
+      const sizeMap = new Map((allSizes ?? []).map(s => [s.name, s.id]));
+      const colorMap = new Map((allColors ?? []).map(c => [c.name, c.id]));
+
+      const variantRows = variants
+        .map(v => ({
+          product_id: productId,
+          size_id: sizeMap.get(v.size) ?? null,
+          color_id: colorMap.get(v.color) ?? null,
+          stock: v.stock,
+          sku: v.sku || null,
+        }))
+        .filter(v => v.size_id || v.color_id);
+
+      if (variantRows.length > 0) {
+        const { error: variantsError } = await adminApi(`/rest/v1/product_variants`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}` },
+          body: JSON.stringify(variantRows),
+        });
+        if (variantsError) throw new Error(variantsError.message ?? 'Failed to create variants');
+      }
+    }
+
+    // 5. Create details
+    const details = JSON.parse(String(form.get('details') ?? '[]')) as ProductDetailInput[];
+    if (details.length > 0) {
+      const { error: detailsError } = await adminApi(
+        `/rest/v1/product_details`,
+        {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}` },
+          body: JSON.stringify(
+            details.map((d, i) => ({ product_id: productId, label: d.label, value: d.value, display_order: i })),
+          ),
+        },
+      );
+      if (detailsError) throw new Error(detailsError.message ?? 'Failed to create details');
+    }
+
+    // 6. Create care instructions
+    const care = JSON.parse(String(form.get('care') ?? '[]')) as ProductCareInput[];
+    if (care.length > 0) {
+      const { error: careError } = await adminApi(
+        `/rest/v1/product_care`,
+        {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}` },
+          body: JSON.stringify(
+            care.map((c, i) => ({ product_id: productId, instruction: c.instruction, display_order: i })),
+          ),
+        },
+      );
+      if (careError) throw new Error(careError.message ?? 'Failed to create care instructions');
+    }
+
+    // 7. Create images
+    const images = JSON.parse(String(form.get('images') ?? '[]')) as ProductImageInput[];
+    if (images.length > 0) {
+      const { error: imagesError } = await adminApi(
+        `/rest/v1/product_images`,
+        {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}` },
+          body: JSON.stringify(
+            images.map((img, i) => ({ product_id: productId, src: img.src, alt: img.alt || name, display_order: i })),
+          ),
+        },
+      );
+      if (imagesError) throw new Error(imagesError.message ?? 'Failed to create images');
+    }
+  } catch (error) {
+    if (firstWriteSucceeded) {
+      invalidateCatalogueCache();
+      revalidateCataloguePathsBestEffort();
+    }
+    throw error;
   }
 
-  // 5. Create details
-  const details = JSON.parse(String(form.get('details') ?? '[]')) as ProductDetailInput[];
-  if (details.length > 0) {
-    const { error: detailsError } = await adminApi(
-      `/rest/v1/product_details`,
-      {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
-        body: JSON.stringify(
-          details.map((d, i) => ({ product_id: productId, label: d.label, value: d.value, display_order: i })),
-        ),
-      },
-    );
-    if (detailsError) throw new Error(detailsError.message ?? 'Failed to create details');
-  }
-
-  // 6. Create care instructions
-  const care = JSON.parse(String(form.get('care') ?? '[]')) as ProductCareInput[];
-  if (care.length > 0) {
-    const { error: careError } = await adminApi(
-      `/rest/v1/product_care`,
-      {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
-        body: JSON.stringify(
-          care.map((c, i) => ({ product_id: productId, instruction: c.instruction, display_order: i })),
-        ),
-      },
-    );
-    if (careError) throw new Error(careError.message ?? 'Failed to create care instructions');
-  }
-
-  // 7. Create images
-  const images = JSON.parse(String(form.get('images') ?? '[]')) as ProductImageInput[];
-  if (images.length > 0) {
-    const { error: imagesError } = await adminApi(
-      `/rest/v1/product_images`,
-      {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
-        body: JSON.stringify(
-          images.map((img, i) => ({ product_id: productId, src: img.src, alt: img.alt || name, display_order: i })),
-        ),
-      },
-    );
-    if (imagesError) throw new Error(imagesError.message ?? 'Failed to create images');
-  }
-
+  invalidateCatalogueCache();
+  revalidateCataloguePathsBestEffort();
   return { id: productId };
 }
 
@@ -454,129 +444,142 @@ export async function updateProduct(id: string, form: FormData): Promise<void> {
   });
   if (updateError) throw new Error(updateError.message ?? 'Failed to update product');
 
-  // 2. Replace sizes
-  await deleteRelated(token, id, 'product_sizes');
-  const sizes = JSON.parse(String(form.get('sizes') ?? '[]')) as { name: string }[];
-  if (sizes.length > 0) {
-    const { error: sizesError } = await adminApi(
-      `/rest/v1/product_sizes`,
-      {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
-        body: JSON.stringify(
-          sizes.map((s, i) => ({ product_id: id, name: s.name, display_order: i })),
-        ),
-      },
-    );
-    if (sizesError) throw new Error(sizesError.message ?? 'Failed to update sizes');
-  }
+  const productUpdated = true;
 
-  // 3. Replace colors
-  await deleteRelated(token, id, 'product_colors');
-  const colors = JSON.parse(String(form.get('colors') ?? '[]')) as { name: string; hex: string }[];
-  if (colors.length > 0) {
-    const { error: colorsError } = await adminApi(
-      `/rest/v1/product_colors`,
-      {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
-        body: JSON.stringify(
-          colors.map((c, i) => ({ product_id: id, name: c.name, hex: c.hex, display_order: i })),
-        ),
-      },
-    );
-    if (colorsError) throw new Error(colorsError.message ?? 'Failed to update colors');
-  }
-
-  // 4. Replace variants
-  await deleteRelated(token, id, 'product_variants');
-  const variants = JSON.parse(String(form.get('variants') ?? '[]')) as ProductVariantInput[];
-  if (variants.length > 0) {
-    const { data: allSizes, error: sizesFetchError } = await adminApi<{ id: string; name: string }[]>(
-      `/rest/v1/product_sizes?select=id,name&product_id=eq.${id}`,
-      { headers: { Authorization: `Bearer ${token}` } },
-    );
-    if (sizesFetchError) throw new Error(sizesFetchError.message ?? 'Failed to load sizes');
-
-    const { data: allColors, error: colorsFetchError } = await adminApi<{ id: string; name: string }[]>(
-      `/rest/v1/product_colors?select=id,name&product_id=eq.${id}`,
-      { headers: { Authorization: `Bearer ${token}` } },
-    );
-    if (colorsFetchError) throw new Error(colorsFetchError.message ?? 'Failed to load colors');
-
-    const sizeMap = new Map((allSizes ?? []).map(s => [s.name, s.id]));
-    const colorMap = new Map((allColors ?? []).map(c => [c.name, c.id]));
-
-    const variantRows = variants
-      .map(v => ({
-        product_id: id,
-        size_id: sizeMap.get(v.size) ?? null,
-        color_id: colorMap.get(v.color) ?? null,
-        stock: v.stock,
-        sku: v.sku || null,
-      }))
-      .filter(v => v.size_id || v.color_id);
-
-    if (variantRows.length > 0) {
-      const { error: variantsError } = await adminApi(`/rest/v1/product_variants`, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
-        body: JSON.stringify(variantRows),
-      });
-      if (variantsError) throw new Error(variantsError.message ?? 'Failed to update variants');
+  try {
+    // 2. Replace sizes
+    await deleteRelated(token, id, 'product_sizes');
+    const sizes = JSON.parse(String(form.get('sizes') ?? '[]')) as { name: string }[];
+    if (sizes.length > 0) {
+      const { error: sizesError } = await adminApi(
+        `/rest/v1/product_sizes`,
+        {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}` },
+          body: JSON.stringify(
+            sizes.map((s, i) => ({ product_id: id, name: s.name, display_order: i })),
+          ),
+        },
+      );
+      if (sizesError) throw new Error(sizesError.message ?? 'Failed to update sizes');
     }
+
+    // 3. Replace colors
+    await deleteRelated(token, id, 'product_colors');
+    const colors = JSON.parse(String(form.get('colors') ?? '[]')) as { name: string; hex: string }[];
+    if (colors.length > 0) {
+      const { error: colorsError } = await adminApi(
+        `/rest/v1/product_colors`,
+        {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}` },
+          body: JSON.stringify(
+            colors.map((c, i) => ({ product_id: id, name: c.name, hex: c.hex, display_order: i })),
+          ),
+        },
+      );
+      if (colorsError) throw new Error(colorsError.message ?? 'Failed to update colors');
+    }
+
+    // 4. Replace variants
+    await deleteRelated(token, id, 'product_variants');
+    const variants = JSON.parse(String(form.get('variants') ?? '[]')) as ProductVariantInput[];
+    if (variants.length > 0) {
+      const { data: allSizes, error: sizesFetchError } = await adminApi<{ id: string; name: string }[]>(
+        `/rest/v1/product_sizes?select=id,name&product_id=eq.${id}`,
+        { headers: { Authorization: `Bearer ${token}` } },
+      );
+      if (sizesFetchError) throw new Error(sizesFetchError.message ?? 'Failed to load sizes');
+
+      const { data: allColors, error: colorsFetchError } = await adminApi<{ id: string; name: string }[]>(
+        `/rest/v1/product_colors?select=id,name&product_id=eq.${id}`,
+        { headers: { Authorization: `Bearer ${token}` } },
+      );
+      if (colorsFetchError) throw new Error(colorsFetchError.message ?? 'Failed to load colors');
+
+      const sizeMap = new Map((allSizes ?? []).map(s => [s.name, s.id]));
+      const colorMap = new Map((allColors ?? []).map(c => [c.name, c.id]));
+
+      const variantRows = variants
+        .map(v => ({
+          product_id: id,
+          size_id: sizeMap.get(v.size) ?? null,
+          color_id: colorMap.get(v.color) ?? null,
+          stock: v.stock,
+          sku: v.sku || null,
+        }))
+        .filter(v => v.size_id || v.color_id);
+
+      if (variantRows.length > 0) {
+        const { error: variantsError } = await adminApi(`/rest/v1/product_variants`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}` },
+          body: JSON.stringify(variantRows),
+        });
+        if (variantsError) throw new Error(variantsError.message ?? 'Failed to update variants');
+      }
+    }
+
+    // 5. Replace details
+    await deleteRelated(token, id, 'product_details');
+    const details = JSON.parse(String(form.get('details') ?? '[]')) as ProductDetailInput[];
+    if (details.length > 0) {
+      const { error: detailsError } = await adminApi(
+        `/rest/v1/product_details`,
+        {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}` },
+          body: JSON.stringify(
+            details.map((d, i) => ({ product_id: id, label: d.label, value: d.value, display_order: i })),
+          ),
+        },
+      );
+      if (detailsError) throw new Error(detailsError.message ?? 'Failed to update details');
+    }
+
+    // 6. Replace care instructions
+    await deleteRelated(token, id, 'product_care');
+    const care = JSON.parse(String(form.get('care') ?? '[]')) as ProductCareInput[];
+    if (care.length > 0) {
+      const { error: careError } = await adminApi(
+        `/rest/v1/product_care`,
+        {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}` },
+          body: JSON.stringify(
+            care.map((c, i) => ({ product_id: id, instruction: c.instruction, display_order: i })),
+          ),
+        },
+      );
+      if (careError) throw new Error(careError.message ?? 'Failed to update care instructions');
+    }
+
+    // 7. Replace images
+    await deleteRelated(token, id, 'product_images');
+    const images = JSON.parse(String(form.get('images') ?? '[]')) as ProductImageInput[];
+    if (images.length > 0) {
+      const { error: imagesError } = await adminApi(
+        `/rest/v1/product_images`,
+        {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}` },
+          body: JSON.stringify(
+            images.map((img, i) => ({ product_id: id, src: img.src, alt: img.alt || name, display_order: i })),
+          ),
+        },
+      );
+      if (imagesError) throw new Error(imagesError.message ?? 'Failed to update images');
+    }
+  } catch (error) {
+    if (productUpdated) {
+      invalidateCatalogueCache();
+      revalidateCataloguePathsBestEffort();
+    }
+    throw error;
   }
 
-  // 5. Replace details
-  await deleteRelated(token, id, 'product_details');
-  const details = JSON.parse(String(form.get('details') ?? '[]')) as ProductDetailInput[];
-  if (details.length > 0) {
-    const { error: detailsError } = await adminApi(
-      `/rest/v1/product_details`,
-      {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
-        body: JSON.stringify(
-          details.map((d, i) => ({ product_id: id, label: d.label, value: d.value, display_order: i })),
-        ),
-      },
-    );
-    if (detailsError) throw new Error(detailsError.message ?? 'Failed to update details');
-  }
-
-  // 6. Replace care instructions
-  await deleteRelated(token, id, 'product_care');
-  const care = JSON.parse(String(form.get('care') ?? '[]')) as ProductCareInput[];
-  if (care.length > 0) {
-    const { error: careError } = await adminApi(
-      `/rest/v1/product_care`,
-      {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
-        body: JSON.stringify(
-          care.map((c, i) => ({ product_id: id, instruction: c.instruction, display_order: i })),
-        ),
-      },
-    );
-    if (careError) throw new Error(careError.message ?? 'Failed to update care instructions');
-  }
-
-  // 7. Replace images
-  await deleteRelated(token, id, 'product_images');
-  const images = JSON.parse(String(form.get('images') ?? '[]')) as ProductImageInput[];
-  if (images.length > 0) {
-    const { error: imagesError } = await adminApi(
-      `/rest/v1/product_images`,
-      {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
-        body: JSON.stringify(
-          images.map((img, i) => ({ product_id: id, src: img.src, alt: img.alt || name, display_order: i })),
-        ),
-      },
-    );
-    if (imagesError) throw new Error(imagesError.message ?? 'Failed to update images');
-  }
+  invalidateCatalogueCache();
+  revalidateCataloguePathsBestEffort();
 }
 
 export async function archiveProduct(id: string): Promise<void> {
@@ -587,6 +590,8 @@ export async function archiveProduct(id: string): Promise<void> {
     body: JSON.stringify({ is_active: false }),
   });
   if (error) throw new Error(error.message ?? 'Failed to archive product');
+  invalidateCatalogueCache();
+  revalidateCataloguePathsBestEffort();
 }
 
 export async function unarchiveProduct(id: string): Promise<void> {
@@ -597,6 +602,8 @@ export async function unarchiveProduct(id: string): Promise<void> {
     body: JSON.stringify({ is_active: true }),
   });
   if (error) throw new Error(error.message ?? 'Failed to unarchive product');
+  invalidateCatalogueCache();
+  revalidateCataloguePathsBestEffort();
 }
 
 export async function deleteProduct(id: string): Promise<void> {
@@ -606,6 +613,8 @@ export async function deleteProduct(id: string): Promise<void> {
     headers: { Authorization: `Bearer ${token}` },
   });
   if (error) throw new Error(error.message ?? 'Failed to delete product');
+  invalidateCatalogueCache();
+  revalidateCataloguePathsBestEffort();
 }
 
 /* ------------------------------------------------------------------ */
@@ -659,6 +668,8 @@ export async function updateVariantStock(
     },
   );
   if (error) throw new Error(error.message ?? 'Failed to update stock');
+  invalidateCatalogueCache();
+  revalidateCataloguePathsBestEffort();
 }
 
 /** Update stock for many variants in one call. */
@@ -671,18 +682,32 @@ export async function bulkUpdateVariantStock(
   // PATCH one at a time — PostgREST has no batch-by-id helper and a
   // single payload with no id filter would overwrite every row.
   let firstError: string | null = null;
-  for (const row of rows) {
-    const { error } = await adminApi(
-      `/rest/v1/product_variants?id=eq.${row.id}`,
-      {
-        method: 'PATCH',
-        headers: { Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ stock: Math.max(0, Math.round(row.stock)) }),
-      },
-    );
-    if (error && firstError === null) {
-      firstError = error.message ?? 'Failed to update stock';
+  let writeSucceeded = false;
+  try {
+    for (const row of rows) {
+      const { error } = await adminApi(
+        `/rest/v1/product_variants?id=eq.${row.id}`,
+        {
+          method: 'PATCH',
+          headers: { Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ stock: Math.max(0, Math.round(row.stock)) }),
+        },
+      );
+      if (error && firstError === null) {
+        firstError = error.message ?? 'Failed to update stock';
+      } else if (!error) {
+        writeSucceeded = true;
+      }
     }
+    if (firstError) throw new Error(firstError);
+  } catch (error) {
+    if (writeSucceeded) {
+      invalidateCatalogueCache();
+      revalidateCataloguePathsBestEffort();
+    }
+    throw error;
   }
-  if (firstError) throw new Error(firstError);
+
+  invalidateCatalogueCache();
+  revalidateCataloguePathsBestEffort();
 }

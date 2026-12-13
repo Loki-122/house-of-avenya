@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-11-15 21:42:23 UTC",
+  "run_id": "house-of-avenya-clean_5dcc",
+  "run_name": "house-of-avenya-clean_5dcc",
+  "scope": {
+    "targets": [
+      {
+        "type": "local_code",
+        "details": {
+          "target_path": "C:\\Strix-Audit\\HOUSE-OF-AVENYA-CLEAN",
+          "workspace_subdir": "HOUSE-OF-AVENYA-CLEAN"
+        },
+        "original": "C:\\Strix-Audit\\HOUSE-OF-AVENYA-CLEAN"
+      }
+    ],
+    "scan_mode": "standard",
+    "scope_mode": "full",
+    "diff_scope": {
+      "active": false,
+      "mode": "full"
+    },
+    "instruction": "Perform a read-only source-code security audit. Focus on Next.js authentication, authorization, admin access, Supabase RLS, database permissions, API routes, Razorpay payment verification, checkout integrity, IDOR, XSS, SQL injection, and exposed secrets. Do not access external websites, production databases, live APIs, or production services. Do not use credentials, execute migrations, perform destructive actions, or modify project files. Report severity, affected file, evidence, impact, and remediation."
+  },
+  "summary": {
+    "surfaces_reviewed": 0,
+    "outcomes": {},
+    "findings_filed": 0,
+    "gaps": 1
+  },
+  "machine_observed": {
+    "agents": [
+      {
+        "agent_id": "2d0124cc",
+        "agent_name": "Root Agent",
+        "status": "running",
+        "skills": [],
+        "task": "\n\nLocal Codebases: - C:\\Strix-Audit\\HOUSE-OF-AVENYA-CLEAN (available at: /workspace/HOUSE-OF-AVENYA-CLEAN; this is the user's real directory, mounted live and writable — .git/.agents/.codex are read-only)\n\nSpecial instructions: Perform a read-only source-code security audit. Focus on Next.js authentication, authorization, admin access, Supabase RLS, database permissions, API routes, Razorpay payment verification, checkout integrity, IDOR, XSS, SQL injection, and exposed secrets. Do not access external websites, production databases, live APIs, or production services. Do not use credentials, execute migrations, perform destructive actions, or modify project files. Report severity, affected file, evidence, impact, and remediation.",
+        "is_root": true
+      }
+    ],
+    "skills_exercised": [],
+    "findings_filed": 0,
+    "source": "runtime"
+  },
+  "completeness": {
+    "complete": false,
+    "scan_status": "running",
+    "exit_reason": null,
+    "caveats": [
+      "The scan ended with status 'running' rather than completing, so coverage reflects only the work finished before it stopped.",
+      "1 agent(s) did not finish cleanly (Root Agent); any surface they held is under-covered."
+    ]
+  },
+  "entries": [],
+  "gaps": [
+    {
+      "kind": "agent_recorded_no_coverage",
+      "agent_name": "Root Agent",
+      "detail": "Root Agent ran (status: running) without recording any coverage. Whatever it examined is absent from this record."
+    }
+  ]
+}

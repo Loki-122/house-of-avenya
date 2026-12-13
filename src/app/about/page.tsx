@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import PageHero from '@/components/PageHero';
 import Newsletter from '@/components/Newsletter';
 import Footer from '@/components/Footer';
 
@@ -32,62 +31,34 @@ export default function AboutPage() {
   return (
     <>
       <main className="min-h-screen overflow-x-clip">
-        <PageHero
-          eyebrow="Our Story"
-          title="Rooted In India, Made For Now"
-          description="House of Avenya brings together the richness of Indian craftsmanship with the clarity of contemporary design."
-          image="https://images.pexels.com/photos/35212993/pexels-photo-35212993.jpeg?auto=compress&cs=tinysrgb&w=1600"
-          imageAlt="Woman in a green saree photographed in a clean studio setting"
-        />
+        <section aria-labelledby="about-story-heading" className="bg-brand-ivory px-5 py-16 sm:px-8 md:py-28 lg:py-32">
+          <div className="mx-auto max-w-3xl text-center">
+            <h2
+              id="about-story-heading"
+              className="font-display text-[clamp(2rem,4vw,3.75rem)] font-normal leading-[1.15] tracking-[-0.01em] text-brand-espresso"
+            >
+              Our Story
+            </h2>
 
-        <section aria-labelledby="about-story-heading" className="px-5 py-20 sm:px-8 md:py-28">
-          <div className="mx-auto grid max-w-7xl gap-12 lg:grid-cols-12 lg:gap-16">
-            <div className="lg:col-span-7">
-              <p className="flex items-center gap-4 font-sans text-[0.625rem] uppercase tracking-[0.45em] text-brand-espresso/70">
-                <span aria-hidden="true" className="h-px w-10 bg-brand-antiqueGold" />
-                The House of Avenya
+            <div aria-hidden="true" className="mt-6 flex justify-center">
+              <span className="h-px w-16 bg-brand-antiqueGold/60" />
+            </div>
+
+            <div className="mt-10 max-w-2xl mx-auto space-y-7 font-sans text-[clamp(1rem,1.5vw,1.125rem)] leading-[1.85] text-brand-espresso/80">
+              <p>
+                House of Avenya brings together the richness of Indian craftsmanship with the clarity of
+                contemporary design.
               </p>
-
-              <h2
-                id="about-story-heading"
-                className="mt-6 font-display text-[clamp(1.875rem,4.2vw,3.25rem)] font-light uppercase leading-[1.04] tracking-[-0.01em] text-brand-espresso"
-              >
-                Crafted From
-                <br />
-                Heritage.
-                <br />
-                Designed For
-                <br />
-                <span className="text-brand-terracotta">Now.</span>
-              </h2>
-
-              <div className="mt-8 max-w-lg space-y-5 font-sans text-editorial-sm leading-relaxed text-brand-espresso/75">
-                <p>
-                  House of Avenya brings together the richness of Indian craftsmanship with the clarity of
-                  contemporary design.
-                </p>
-                <p>
-                  Every silhouette is thoughtfully considered — from the texture of the fabric to the smallest
-                  embroidered detail — creating pieces that feel rooted in tradition while belonging entirely to
-                  the present.
-                </p>
-              </div>
-
-              <p className="mt-10 border-t border-brand-antiqueGold/30 pt-6 font-display text-lg italic leading-snug text-brand-espresso/85">
-                Rooted in India. Created for the modern wardrobe.
+              <p>
+                Every silhouette is thoughtfully considered — from the texture of the fabric to the smallest
+                embroidered detail — creating pieces that feel rooted in tradition while belonging entirely to
+                the present.
               </p>
             </div>
 
-            <div className="lg:col-span-5">
-              <div className="relative aspect-[4/5] overflow-hidden bg-brand-warmWhite">
-                <img
-                  src="https://images.pexels.com/photos/7232413/pexels-photo-7232413.jpeg?auto=compress&cs=tinysrgb&w=1200"
-                  alt="Artisan hands working gold silk fabric on a loom"
-                  loading="lazy"
-                  className="h-full w-full object-cover"
-                />
-              </div>
-            </div>
+            <p className="mt-12 border-t border-brand-antiqueGold/30 pt-8 font-display text-lg italic leading-snug text-brand-espresso/70">
+              Rooted in India. Created for the modern wardrobe.
+            </p>
           </div>
         </section>
 

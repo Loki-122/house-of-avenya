@@ -1,0 +1,59 @@
+{
+  "run_id": "house-of-avenya-clean_65b0",
+  "run_name": "house-of-avenya-clean_65b0",
+  "start_time": "2026-11-15T20:39:12.013185+00:00",
+  "end_time": "2026-11-15T20:47:18.696093+00:00",
+  "status": "stopped",
+  "auth_mode": "api_key",
+  "targets_info": [
+    {
+      "type": "local_code",
+      "details": {
+        "target_path": "C:\\Strix-Audit\\HOUSE-OF-AVENYA-CLEAN",
+        "workspace_subdir": "HOUSE-OF-AVENYA-CLEAN"
+      },
+      "original": "C:\\Strix-Audit\\HOUSE-OF-AVENYA-CLEAN"
+    }
+  ],
+  "llm_usage": {
+    "requests": 0,
+    "input_tokens": 0,
+    "input_tokens_details": [
+      {
+        "cache_write_tokens": 0,
+        "cached_tokens": 0
+      }
+    ],
+    "output_tokens": 0,
+    "output_tokens_details": [
+      {
+        "reasoning_tokens": 0
+      }
+    ],
+    "total_tokens": 0,
+    "request_usage_entries": [],
+    "cost": 0.0,
+    "providers": {},
+    "agents": []
+  },
+  "scan_mode": "deep",
+  "instruction": "Perform a source-code-focused security assessment of this local project. Prioritize Next.js authentication and authorization, admin access, Supabase RLS and database permissions, API routes, Razorpay payment verification, checkout integrity, IDOR, XSS, SQL injection, and exposed secrets. Do not access external websites, production databases, live APIs, or production services. Do not execute migrations, use credentials, perform destructive actions, or modify project files. Report each finding with severity, affected file, evidence, impact, and recommended remediation.",
+  "user_instruction": "Perform a source-code-focused security assessment of this local project. Prioritize Next.js authentication and authorization, admin access, Supabase RLS and database permissions, API routes, Razorpay payment verification, checkout integrity, IDOR, XSS, SQL injection, and exposed secrets. Do not access external websites, production databases, live APIs, or production services. Do not execute migrations, use credentials, perform destructive actions, or modify project files. Report each finding with severity, affected file, evidence, impact, and recommended remediation.",
+  "non_interactive": false,
+  "local_sources": [
+    {
+      "source_path": "C:\\Strix-Audit\\HOUSE-OF-AVENYA-CLEAN",
+      "workspace_subdir": "HOUSE-OF-AVENYA-CLEAN",
+      "protect_metadata": true,
+      "read_only": false
+    }
+  ],
+  "workspace_files": [],
+  "workspace_mount": null,
+  "diff_scope": {
+    "active": false,
+    "mode": "auto"
+  },
+  "scope_mode": "auto",
+  "diff_base": null
+}

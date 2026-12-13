@@ -108,12 +108,13 @@ async function fetchSessionProfile(
 }
 
 /**
- * The current request's admin session, or null when the visitor is
- * signed out, holds an invalid token, or has no profile row
- * (fail closed). The role is included so callers can distinguish
- * "signed out" from "signed in as a customer".
+ * Internal helper that returns the admin session together with the
+ * raw access token, or null when the visitor is signed out, holds
+ * an invalid token, or has no profile row (fail closed).
  */
-export async function getAdminSession(): Promise<AdminSession | null> {
+async function _getAdminSessionWithToken(): Promise<
+  (AdminSession & { accessToken: string }) | null
+> {
   if (!supabaseUrl || !supabaseAnonKey) return null;
 
   const accessToken = await readAdminSessionToken();
@@ -128,7 +129,19 @@ export async function getAdminSession(): Promise<AdminSession | null> {
   return {
     user: { id: user.id, email: user.email ?? null },
     profile,
+    accessToken,
   };
+}
+
+/**
+ * The current request's admin session, or null when the visitor is
+ * signed out, holds an invalid token, or has no profile row
+ * (fail closed). The role is included so callers can distinguish
+ * "signed out" from "signed in as a customer".
+ */
+export async function getAdminSession(): Promise<AdminSession | null> {
+  const session = await _getAdminSessionWithToken();
+  return session ? { user: session.user, profile: session.profile } : null;
 }
 
 /**
@@ -153,4 +166,32 @@ export async function requireAdmin(): Promise<AdminSession> {
   }
 
   return session;
+}
+
+/**
+ * Server-side authorization gate for admin server actions.
+ *
+ * Verifies the admin session cookie, checks the access token with
+ * Supabase Auth, reads the caller's `profiles.role` under Row Level
+ * Security, and throws a descriptive error when the caller is not an
+ * admin. Returns the verified access token so callers can use the
+ * user's own JWT for PostgREST requests — this is what makes RLS
+ * resolve `auth.uid()` to the signed-in admin.
+ *
+ * This is the single canonical implementation shared by every admin
+ * server action. The duplicated copies in admin-orders.ts and
+ * admin-products.ts delegate to this function.
+ */
+export async function requireAdminToken(): Promise<string> {
+  const session = await _getAdminSessionWithToken();
+
+  if (!session) {
+    throw new Error('Not authenticated');
+  }
+
+  if (session.profile.role !== 'admin') {
+    throw new Error('Forbidden — admin access required');
+  }
+
+  return session.accessToken;
 }

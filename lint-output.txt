@@ -1,0 +1,946 @@
+﻿
+> house-of-avenya@1.0.0 lint
+> eslint .
+
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\aback-elephant\inspect_db.js
+  1:26  error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+  2:12  error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\aback-elephant\inspect_db2.js
+  1:15  error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+  2:12  error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\aback-elephant\inspect_sql.js
+  1:15  error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+  2:12  error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\aback-elephant\scripts\diagnose-db.js
+  30:31  error  'sizesErr' is assigned a value but never used     @typescript-eslint/no-unused-vars
+  37:32  error  'colorsErr' is assigned a value but never used    @typescript-eslint/no-unused-vars
+  44:34  error  'variantsErr' is assigned a value but never used  @typescript-eslint/no-unused-vars
+  51:35  error  'cartErr' is assigned a value but never used      @typescript-eslint/no-unused-vars
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\aback-elephant\src\app\(auth)\register\RegisterForm.tsx
+   6:10  error  'useEffect' is defined but never used        @typescript-eslint/no-unused-vars
+  44:9   error  'router' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\aback-elephant\src\app\(auth)\reset-password\ResetPasswordForm.tsx
+   7:8   error  'Link' is defined but never used                        @typescript-eslint/no-unused-vars
+  10:38  error  'clearCustomerSessionCookie' is defined but never used  @typescript-eslint/no-unused-vars
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\aback-elephant\src\app\about\page.tsx
+  83:17  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\aback-elephant\src\app\account\addresses\AddressesClient.tsx
+  3:20  error  'useEffect' is defined but never used  @typescript-eslint/no-unused-vars
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\aback-elephant\src\app\account\addresses\page.tsx
+  13:25  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\aback-elephant\src\app\account\layout.tsx
+  1:10  error  'redirect' is defined but never used  @typescript-eslint/no-unused-vars
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\aback-elephant\src\app\account\orders\page.tsx
+  29:35  error  Unexpected any. Specify a different type                                                                                                               @typescript-eslint/no-explicit-any
+  64:13  error  Do not use an `<a>` element to navigate to `/`. Use `<Link />` from `next/link` instead. See: https://nextjs.org/docs/messages/no-html-link-for-pages  @next/next/no-html-link-for-pages
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\aback-elephant\src\app\account\profile\ProfileForm.tsx
+  3:20  error  'useEffect' is defined but never used                   @typescript-eslint/no-unused-vars
+  5:10  error  'writeCustomerSessionCookie' is defined but never used  @typescript-eslint/no-unused-vars
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\aback-elephant\src\app\account\settings\SettingsForm.tsx
+   5:10  error  'clearCustomerSessionCookie' is defined but never used  @typescript-eslint/no-unused-vars
+  12:10  error  'currentPassword' is assigned a value but never used    @typescript-eslint/no-unused-vars
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\aback-elephant\src\app\account\wishlist\WishlistClient.tsx
+  113:23  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\aback-elephant\src\app\account\wishlist\page.tsx
+  15:21  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  32:37  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\aback-elephant\src\app\admin\(dashboard)\inventory\page.tsx
+  160:10  error  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\aback-elephant\src\app\admin\(dashboard)\inventory\page.tsx:160:10
+  158 |
+  159 |   useEffect(() => {
+> 160 |     void load();
+      |          ^^^^ Avoid calling setState() directly within an effect
+  161 |   }, [load]);
+  162 |
+  163 |   const filtered = useMemo(() => {  react-hooks/set-state-in-effect
+  278:12  error  'updateLocalStock' is defined but never used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          @typescript-eslint/no-unused-vars
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\aback-elephant\src\app\admin\(dashboard)\orders\page.tsx
+  157:12  error  'buildHref' is defined but never used  @typescript-eslint/no-unused-vars
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\aback-elephant\src\app\admin\(dashboard)\page.tsx
+  221:21  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\aback-elephant\src\app\admin\(dashboard)\products\_components\ProductModal.tsx
+   70:10  error    'formImageToQueue' is defined but never used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     @typescript-eslint/no-unused-vars
+  221:5   error    Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\aback-elephant\src\app\admin\(dashboard)\products\_components\ProductModal.tsx:221:5
+  219 |
+  220 |   useEffect(() => {
+> 221 |     setReducedMotion(
+      |     ^^^^^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  222 |       typeof window !== 'undefined'
+  223 |         ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  224 |         : false,                                   react-hooks/set-state-in-effect
+  230:7   error    Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\aback-elephant\src\app\admin\(dashboard)\products\_components\ProductModal.tsx:230:7
+  228 |   useEffect(() => {
+  229 |     if (product) {
+> 230 |       setForm(productToForm(product));
+      |       ^^^^^^^ Avoid calling setState() directly within an effect
+  231 |       // Existing images become "done" previews so the editor
+  232 |       // shows them without re-uploading.
+  233 |       setPendingUploads(  react-hooks/set-state-in-effect
+  640:15  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          @next/next/no-img-element
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\aback-elephant\src\app\admin\(dashboard)\products\page.tsx
+   12:8   error    'Link' is defined but never used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     @typescript-eslint/no-unused-vars
+   23:26  error    'AdminIconName' is defined but never used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            @typescript-eslint/no-unused-vars
+  149:10  error    'deleting' is assigned a value but never used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        @typescript-eslint/no-unused-vars
+  151:10  error    'archiving' is assigned a value but never used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       @typescript-eslint/no-unused-vars
+  171:10  error    Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\aback-elephant\src\app\admin\(dashboard)\products\page.tsx:171:10
+  169 |
+  170 |   useEffect(() => {
+> 171 |     void load();
+      |          ^^^^ Avoid calling setState() directly within an effect
+  172 |   }, [load]);
+  173 |
+  174 |   const filtered = useMemo(() => {  react-hooks/set-state-in-effect
+  530:29  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              @next/next/no-img-element
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\aback-elephant\src\app\checkout\CheckoutClient.tsx
+   10:3   error    'CHECKOUT_FLAT_SHIPPING_RATE' is defined but never used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 @typescript-eslint/no-unused-vars
+   17:15  error    Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                @typescript-eslint/no-explicit-any
+   85:7   error    Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\aback-elephant\src\app\checkout\CheckoutClient.tsx:85:7
+  83 |   useEffect(() => {
+  84 |     if (addresses.length === 0 && !showAddressForm) {
+> 85 |       setShowAddressForm(true);
+     |       ^^^^^^^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  86 |     }
+  87 |   }, [addresses.length, showAddressForm]);
+  88 |                                                                      react-hooks/set-state-in-effect
+   92:7   error    Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\aback-elephant\src\app\checkout\CheckoutClient.tsx:92:7
+  90 |     if (!selectedAddressId && addresses.length > 0) {
+  91 |       const defaultAddr = addresses.find((a) => a.is_default) || addresses[0];
+> 92 |       setSelectedAddressId(defaultAddr.id);
+     |       ^^^^^^^^^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  93 |     }
+  94 |   }, [addresses, selectedAddressId]);
+  95 |  react-hooks/set-state-in-effect
+  152:13  error    'orderNumber' is assigned a value but never used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        @typescript-eslint/no-unused-vars
+  706:21  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 @next/next/no-img-element
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\aback-elephant\src\app\checkout\page.tsx
+  21:25  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\aback-elephant\src\app\collections\page.tsx
+  40:21  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\aback-elephant\src\app\page.tsx
+   20:11  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+  203:15  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+  323:7   warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\aback-elephant\src\app\products\[slug]\page.tsx
+  11:10  error  'getRelatedProducts' is defined but never used  @typescript-eslint/no-unused-vars
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\aback-elephant\src\components\CartDrawer.tsx
+  132:23  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\aback-elephant\src\components\CartView.tsx
+  106:19  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\aback-elephant\src\components\CollectionCard.tsx
+  43:11  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\aback-elephant\src\components\Header.tsx
+  275:5  error  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\aback-elephant\src\components\Header.tsx:275:5
+  273 |       return href === current;
+  274 |     });
+> 275 |     setActiveName(match ? match.name : null);
+      |     ^^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  276 |   }, [navItems, pathname]);
+  277 |
+  278 |   const closeMenu = useCallback(() => {  react-hooks/set-state-in-effect
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\aback-elephant\src\components\Hero.tsx
+  10:9  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\aback-elephant\src\components\PageHero.tsx
+  14:7  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\aback-elephant\src\components\ProductCard.tsx
+  18:11  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\aback-elephant\src\components\ProductGallery.tsx
+  64:17  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+  74:11  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\aback-elephant\src\components\Reveal.tsx
+  24:7  error  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\aback-elephant\src\components\Reveal.tsx:24:7
+  22 |
+  23 |     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+> 24 |       setIsRevealed(true);
+     |       ^^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  25 |       return;
+  26 |     }
+  27 |  react-hooks/set-state-in-effect
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\aback-elephant\src\components\SearchOverlay.tsx
+  255:25  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\aback-elephant\src\components\WishlistButton.tsx
+  3:10  error  'use' is defined but never used  @typescript-eslint/no-unused-vars
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\aback-elephant\src\components\admin\AdminSidebar.tsx
+  168:9  error  Do not use an `<a>` element to navigate to `/`. Use `<Link />` from `next/link` instead. See: https://nextjs.org/docs/messages/no-html-link-for-pages  @next/next/no-html-link-for-pages
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\aback-elephant\src\components\admin\LoginForm.tsx
+  22:26  error  'AdminIconName' is defined but never used  @typescript-eslint/no-unused-vars
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\aback-elephant\src\lib\cart.tsx
+  114:3  error  Error: Cannot access refs during render
+
+React refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\aback-elephant\src\lib\cart.tsx:114:3
+  112 |   // Ref keeps the latest items for synchronous access in callbacks.
+  113 |   const itemsRef = useRef<CartItem[]>([]);
+> 114 |   itemsRef.current = items;
+      |   ^^^^^^^^^^^^^^^^ Cannot update ref during render
+  115 |
+  116 |    // Single initialization + auth state handling.
+  117 |    //  react-hooks/refs
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\aback-elephant\src\lib\catalog.ts
+  28:70   error  'getRelatedProducts' is defined but never used  @typescript-eslint/no-unused-vars
+  28:90   error  'getStockStatus' is defined but never used      @typescript-eslint/no-unused-vars
+  28:106  error  'isInStock' is defined but never used           @typescript-eslint/no-unused-vars
+  28:117  error  'hasSizeChoice' is defined but never used       @typescript-eslint/no-unused-vars
+  28:132  error  'hasColorChoice' is defined but never used      @typescript-eslint/no-unused-vars
+  28:148  error  'productHref' is defined but never used         @typescript-eslint/no-unused-vars
+  28:161  error  'collections' is defined but never used         @typescript-eslint/no-unused-vars
+  28:174  error  'isNewArrival' is defined but never used        @typescript-eslint/no-unused-vars
+  28:207  error  'Collection' is defined but never used          @typescript-eslint/no-unused-vars
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\aback-elephant\src\lib\supabase-products.ts
+   2:24  error  'ProductImage' is defined but never used       @typescript-eslint/no-unused-vars
+   2:38  error  'ProductColor' is defined but never used       @typescript-eslint/no-unused-vars
+   2:52  error  'ProductDetail' is defined but never used      @typescript-eslint/no-unused-vars
+  69:9   error  'colorMap' is assigned a value but never used  @typescript-eslint/no-unused-vars
+  70:9   error  'sizeMap' is assigned a value but never used   @typescript-eslint/no-unused-vars
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\aback-elephant\src\lib\wishlist.tsx
+  99:3  error  Error: Cannot access refs during render
+
+React refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\aback-elephant\src\lib\wishlist.tsx:99:3
+   97 |   const userIdRef = useRef<string | null>(null);
+   98 |   const idsRef = useRef<string[]>([]);
+>  99 |   idsRef.current = ids;
+      |   ^^^^^^^^^^^^^^ Cannot update ref during render
+  100 |
+  101 |   // Initial auth check + data load
+  102 |   useEffect(() => {  react-hooks/refs
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\aback-elephant\test_connect.js
+  4:20  error  A `require()` style import is forbidden           @typescript-eslint/no-require-imports
+  6:7   error  'supabaseUrl' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\dapper-curler\src\app\(auth)\register\RegisterForm.tsx
+   6:10  error  'useEffect' is defined but never used        @typescript-eslint/no-unused-vars
+  45:9   error  'router' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\dapper-curler\src\app\(auth)\reset-password\ResetPasswordForm.tsx
+   7:8   error  'Link' is defined but never used                        @typescript-eslint/no-unused-vars
+  10:38  error  'clearCustomerSessionCookie' is defined but never used  @typescript-eslint/no-unused-vars
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\dapper-curler\src\app\about\page.tsx
+  83:17  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\dapper-curler\src\app\account\addresses\AddressesClient.tsx
+  3:20  error  'useEffect' is defined but never used  @typescript-eslint/no-unused-vars
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\dapper-curler\src\app\account\addresses\page.tsx
+  13:25  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\dapper-curler\src\app\account\layout.tsx
+  1:10  error  'redirect' is defined but never used  @typescript-eslint/no-unused-vars
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\dapper-curler\src\app\account\orders\page.tsx
+  102:13  error  Do not use an `<a>` element to navigate to `/`. Use `<Link />` from `next/link` instead. See: https://nextjs.org/docs/messages/no-html-link-for-pages  @next/next/no-html-link-for-pages
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\dapper-curler\src\app\account\profile\ProfileForm.tsx
+  3:20  error  'useEffect' is defined but never used                   @typescript-eslint/no-unused-vars
+  5:10  error  'writeCustomerSessionCookie' is defined but never used  @typescript-eslint/no-unused-vars
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\dapper-curler\src\app\account\settings\SettingsForm.tsx
+   5:10  error  'clearCustomerSessionCookie' is defined but never used  @typescript-eslint/no-unused-vars
+  13:10  error  'currentPassword' is assigned a value but never used    @typescript-eslint/no-unused-vars
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\dapper-curler\src\app\account\wishlist\WishlistClient.tsx
+  113:23  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\dapper-curler\src\app\account\wishlist\page.tsx
+  15:21  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  32:37  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\dapper-curler\src\app\admin\(dashboard)\inventory\page.tsx
+  160:10  error  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\dapper-curler\src\app\admin\(dashboard)\inventory\page.tsx:160:10
+  158 |
+  159 |   useEffect(() => {
+> 160 |     void load();
+      |          ^^^^ Avoid calling setState() directly within an effect
+  161 |   }, [load]);
+  162 |
+  163 |   const filtered = useMemo(() => {  react-hooks/set-state-in-effect
+  278:12  error  'updateLocalStock' is defined but never used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         @typescript-eslint/no-unused-vars
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\dapper-curler\src\app\admin\(dashboard)\orders\[orderId]\page.tsx
+   19:10  error  'formatDateTime' is defined but never used     @typescript-eslint/no-unused-vars
+  108:9   error  'success' is assigned a value but never used   @typescript-eslint/no-unused-vars
+  109:9   error  'errorMsg' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\dapper-curler\src\app\admin\(dashboard)\orders\page.tsx
+  157:12  error  'buildHref' is defined but never used  @typescript-eslint/no-unused-vars
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\dapper-curler\src\app\admin\(dashboard)\page.tsx
+  221:21  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\dapper-curler\src\app\admin\(dashboard)\products\_components\ProductModal.tsx
+   70:10  error    'formImageToQueue' is defined but never used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    @typescript-eslint/no-unused-vars
+  221:5   error    Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\dapper-curler\src\app\admin\(dashboard)\products\_components\ProductModal.tsx:221:5
+  219 |
+  220 |   useEffect(() => {
+> 221 |     setReducedMotion(
+      |     ^^^^^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  222 |       typeof window !== 'undefined'
+  223 |         ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  224 |         : false,                                   react-hooks/set-state-in-effect
+  230:7   error    Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\dapper-curler\src\app\admin\(dashboard)\products\_components\ProductModal.tsx:230:7
+  228 |   useEffect(() => {
+  229 |     if (product) {
+> 230 |       setForm(productToForm(product));
+      |       ^^^^^^^ Avoid calling setState() directly within an effect
+  231 |       // Existing images become "done" previews so the editor
+  232 |       // shows them without re-uploading.
+  233 |       setPendingUploads(  react-hooks/set-state-in-effect
+  640:15  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         @next/next/no-img-element
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\dapper-curler\src\app\admin\(dashboard)\products\page.tsx
+   12:8   error    'Link' is defined but never used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    @typescript-eslint/no-unused-vars
+   23:26  error    'AdminIconName' is defined but never used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           @typescript-eslint/no-unused-vars
+  149:10  error    'deleting' is assigned a value but never used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       @typescript-eslint/no-unused-vars
+  151:10  error    'archiving' is assigned a value but never used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      @typescript-eslint/no-unused-vars
+  171:10  error    Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\dapper-curler\src\app\admin\(dashboard)\products\page.tsx:171:10
+  169 |
+  170 |   useEffect(() => {
+> 171 |     void load();
+      |          ^^^^ Avoid calling setState() directly within an effect
+  172 |   }, [load]);
+  173 |
+  174 |   const filtered = useMemo(() => {  react-hooks/set-state-in-effect
+  530:29  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             @next/next/no-img-element
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\dapper-curler\src\app\checkout\CheckoutClient.tsx
+   10:3   error    'CHECKOUT_FLAT_SHIPPING_RATE' is defined but never used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        @typescript-eslint/no-unused-vars
+   17:15  error    Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       @typescript-eslint/no-explicit-any
+  145:7   error    Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\dapper-curler\src\app\checkout\CheckoutClient.tsx:145:7
+  143 |   useEffect(() => {
+  144 |     if (addresses.length === 0 && !showAddressForm) {
+> 145 |       setShowAddressForm(true);
+      |       ^^^^^^^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  146 |     }
+  147 |   }, [addresses.length, showAddressForm]);
+  148 |                                                                      react-hooks/set-state-in-effect
+  152:7   error    Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\dapper-curler\src\app\checkout\CheckoutClient.tsx:152:7
+  150 |     if (!selectedAddressId && addresses.length > 0) {
+  151 |       const defaultAddr = addresses.find((a) => a.is_default) || addresses[0];
+> 152 |       setSelectedAddressId(defaultAddr.id);
+      |       ^^^^^^^^^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  153 |     }
+  154 |   }, [addresses, selectedAddressId]);
+  155 |  react-hooks/set-state-in-effect
+  785:21  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        @next/next/no-img-element
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\dapper-curler\src\app\checkout\page.tsx
+  21:25  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\dapper-curler\src\app\collections\page.tsx
+  40:21  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\dapper-curler\src\app\page.tsx
+   20:11  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+  203:15  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+  323:7   warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\dapper-curler\src\app\products\[slug]\page.tsx
+  11:10  error  'getRelatedProducts' is defined but never used  @typescript-eslint/no-unused-vars
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\dapper-curler\src\components\CartDrawer.tsx
+  132:23  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\dapper-curler\src\components\CartView.tsx
+  106:19  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\dapper-curler\src\components\CollectionCard.tsx
+  43:11  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\dapper-curler\src\components\Header.tsx
+  275:5  error  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\dapper-curler\src\components\Header.tsx:275:5
+  273 |       return href === current;
+  274 |     });
+> 275 |     setActiveName(match ? match.name : null);
+      |     ^^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  276 |   }, [navItems, pathname]);
+  277 |
+  278 |   const closeMenu = useCallback(() => {  react-hooks/set-state-in-effect
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\dapper-curler\src\components\Hero.tsx
+  10:9  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\dapper-curler\src\components\PageHero.tsx
+  14:7  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\dapper-curler\src\components\ProductCard.tsx
+  18:11  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\dapper-curler\src\components\ProductGallery.tsx
+  64:17  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+  74:11  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\dapper-curler\src\components\Reveal.tsx
+  24:7  error  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\dapper-curler\src\components\Reveal.tsx:24:7
+  22 |
+  23 |     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+> 24 |       setIsRevealed(true);
+     |       ^^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  25 |       return;
+  26 |     }
+  27 |  react-hooks/set-state-in-effect
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\dapper-curler\src\components\SearchOverlay.tsx
+  255:25  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\dapper-curler\src\components\WishlistButton.tsx
+  3:10  error  'use' is defined but never used  @typescript-eslint/no-unused-vars
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\dapper-curler\src\components\admin\AdminSidebar.tsx
+  168:9  error  Do not use an `<a>` element to navigate to `/`. Use `<Link />` from `next/link` instead. See: https://nextjs.org/docs/messages/no-html-link-for-pages  @next/next/no-html-link-for-pages
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\dapper-curler\src\components\admin\LoginForm.tsx
+  22:26  error  'AdminIconName' is defined but never used  @typescript-eslint/no-unused-vars
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\dapper-curler\src\lib\admin-orders.ts
+  279:35  error  'countData' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\dapper-curler\src\lib\cart.tsx
+  114:3  error  Error: Cannot access refs during render
+
+React refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\dapper-curler\src\lib\cart.tsx:114:3
+  112 |   // Ref keeps the latest items for synchronous access in callbacks.
+  113 |   const itemsRef = useRef<CartItem[]>([]);
+> 114 |   itemsRef.current = items;
+      |   ^^^^^^^^^^^^^^^^ Cannot update ref during render
+  115 |
+  116 |    // Single initialization + auth state handling.
+  117 |    //  react-hooks/refs
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\dapper-curler\src\lib\catalog.ts
+  28:70   error  'getRelatedProducts' is defined but never used  @typescript-eslint/no-unused-vars
+  28:90   error  'getStockStatus' is defined but never used      @typescript-eslint/no-unused-vars
+  28:106  error  'isInStock' is defined but never used           @typescript-eslint/no-unused-vars
+  28:117  error  'hasSizeChoice' is defined but never used       @typescript-eslint/no-unused-vars
+  28:132  error  'hasColorChoice' is defined but never used      @typescript-eslint/no-unused-vars
+  28:148  error  'productHref' is defined but never used         @typescript-eslint/no-unused-vars
+  28:161  error  'collections' is defined but never used         @typescript-eslint/no-unused-vars
+  28:174  error  'isNewArrival' is defined but never used        @typescript-eslint/no-unused-vars
+  28:207  error  'Collection' is defined but never used          @typescript-eslint/no-unused-vars
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\dapper-curler\src\lib\customer-orders.ts
+   69:30  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   99:31  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  152:46  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\dapper-curler\src\lib\supabase-products.ts
+   2:24  error  'ProductImage' is defined but never used       @typescript-eslint/no-unused-vars
+   2:38  error  'ProductColor' is defined but never used       @typescript-eslint/no-unused-vars
+   2:52  error  'ProductDetail' is defined but never used      @typescript-eslint/no-unused-vars
+  69:9   error  'colorMap' is assigned a value but never used  @typescript-eslint/no-unused-vars
+  70:9   error  'sizeMap' is assigned a value but never used   @typescript-eslint/no-unused-vars
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\dapper-curler\src\lib\wishlist.tsx
+  99:3  error  Error: Cannot access refs during render
+
+React refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\.kilo\worktrees\dapper-curler\src\lib\wishlist.tsx:99:3
+   97 |   const userIdRef = useRef<string | null>(null);
+   98 |   const idsRef = useRef<string[]>([]);
+>  99 |   idsRef.current = ids;
+      |   ^^^^^^^^^^^^^^ Cannot update ref during render
+  100 |
+  101 |   // Initial auth check + data load
+  102 |   useEffect(() => {  react-hooks/refs
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\inspect_db.js
+  1:26  error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+  2:12  error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\inspect_db2.js
+  1:15  error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+  2:12  error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\inspect_sql.js
+  1:15  error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+  2:12  error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\scripts\diagnose-db.js
+  30:31  error  'sizesErr' is assigned a value but never used     @typescript-eslint/no-unused-vars
+  37:32  error  'colorsErr' is assigned a value but never used    @typescript-eslint/no-unused-vars
+  44:34  error  'variantsErr' is assigned a value but never used  @typescript-eslint/no-unused-vars
+  51:35  error  'cartErr' is assigned a value but never used      @typescript-eslint/no-unused-vars
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\src\app\(auth)\register\RegisterForm.tsx
+   6:10  error  'useEffect' is defined but never used        @typescript-eslint/no-unused-vars
+  45:9   error  'router' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\src\app\(auth)\reset-password\ResetPasswordForm.tsx
+   7:8   error  'Link' is defined but never used                        @typescript-eslint/no-unused-vars
+  10:38  error  'clearCustomerSessionCookie' is defined but never used  @typescript-eslint/no-unused-vars
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\src\app\about\page.tsx
+  83:17  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\src\app\account\addresses\AddressesClient.tsx
+  3:20  error  'useEffect' is defined but never used  @typescript-eslint/no-unused-vars
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\src\app\account\addresses\page.tsx
+  13:25  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\src\app\account\layout.tsx
+  1:10  error  'redirect' is defined but never used  @typescript-eslint/no-unused-vars
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\src\app\account\orders\page.tsx
+  102:13  error  Do not use an `<a>` element to navigate to `/`. Use `<Link />` from `next/link` instead. See: https://nextjs.org/docs/messages/no-html-link-for-pages  @next/next/no-html-link-for-pages
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\src\app\account\profile\ProfileForm.tsx
+  3:20  error  'useEffect' is defined but never used                   @typescript-eslint/no-unused-vars
+  5:10  error  'writeCustomerSessionCookie' is defined but never used  @typescript-eslint/no-unused-vars
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\src\app\account\settings\SettingsForm.tsx
+   5:10  error  'clearCustomerSessionCookie' is defined but never used  @typescript-eslint/no-unused-vars
+  13:10  error  'currentPassword' is assigned a value but never used    @typescript-eslint/no-unused-vars
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\src\app\account\wishlist\WishlistClient.tsx
+  113:23  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\src\app\account\wishlist\page.tsx
+  15:21  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  32:37  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\src\app\admin\(dashboard)\inventory\page.tsx
+  160:10  error  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\src\app\admin\(dashboard)\inventory\page.tsx:160:10
+  158 |
+  159 |   useEffect(() => {
+> 160 |     void load();
+      |          ^^^^ Avoid calling setState() directly within an effect
+  161 |   }, [load]);
+  162 |
+  163 |   const filtered = useMemo(() => {  react-hooks/set-state-in-effect
+  278:12  error  'updateLocalStock' is defined but never used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           @typescript-eslint/no-unused-vars
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\src\app\admin\(dashboard)\orders\[orderId]\page.tsx
+   19:10  error  'formatDateTime' is defined but never used     @typescript-eslint/no-unused-vars
+  108:9   error  'success' is assigned a value but never used   @typescript-eslint/no-unused-vars
+  109:9   error  'errorMsg' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\src\app\admin\(dashboard)\orders\page.tsx
+  157:12  error  'buildHref' is defined but never used  @typescript-eslint/no-unused-vars
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\src\app\admin\(dashboard)\page.tsx
+  221:21  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\src\app\admin\(dashboard)\products\_components\ProductModal.tsx
+   70:10  error    'formImageToQueue' is defined but never used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      @typescript-eslint/no-unused-vars
+  221:5   error    Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\src\app\admin\(dashboard)\products\_components\ProductModal.tsx:221:5
+  219 |
+  220 |   useEffect(() => {
+> 221 |     setReducedMotion(
+      |     ^^^^^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  222 |       typeof window !== 'undefined'
+  223 |         ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  224 |         : false,                                   react-hooks/set-state-in-effect
+  230:7   error    Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\src\app\admin\(dashboard)\products\_components\ProductModal.tsx:230:7
+  228 |   useEffect(() => {
+  229 |     if (product) {
+> 230 |       setForm(productToForm(product));
+      |       ^^^^^^^ Avoid calling setState() directly within an effect
+  231 |       // Existing images become "done" previews so the editor
+  232 |       // shows them without re-uploading.
+  233 |       setPendingUploads(  react-hooks/set-state-in-effect
+  640:15  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           @next/next/no-img-element
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\src\app\admin\(dashboard)\products\page.tsx
+   12:8   error    'Link' is defined but never used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      @typescript-eslint/no-unused-vars
+   23:26  error    'AdminIconName' is defined but never used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             @typescript-eslint/no-unused-vars
+  149:10  error    'deleting' is assigned a value but never used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         @typescript-eslint/no-unused-vars
+  151:10  error    'archiving' is assigned a value but never used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        @typescript-eslint/no-unused-vars
+  171:10  error    Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\src\app\admin\(dashboard)\products\page.tsx:171:10
+  169 |
+  170 |   useEffect(() => {
+> 171 |     void load();
+      |          ^^^^ Avoid calling setState() directly within an effect
+  172 |   }, [load]);
+  173 |
+  174 |   const filtered = useMemo(() => {  react-hooks/set-state-in-effect
+  530:29  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               @next/next/no-img-element
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\src\app\checkout\CheckoutClient.tsx
+   10:3   error    'CHECKOUT_FLAT_SHIPPING_RATE' is defined but never used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          @typescript-eslint/no-unused-vars
+   17:15  error    Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         @typescript-eslint/no-explicit-any
+  145:7   error    Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\src\app\checkout\CheckoutClient.tsx:145:7
+  143 |   useEffect(() => {
+  144 |     if (addresses.length === 0 && !showAddressForm) {
+> 145 |       setShowAddressForm(true);
+      |       ^^^^^^^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  146 |     }
+  147 |   }, [addresses.length, showAddressForm]);
+  148 |                                                                      react-hooks/set-state-in-effect
+  152:7   error    Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\src\app\checkout\CheckoutClient.tsx:152:7
+  150 |     if (!selectedAddressId && addresses.length > 0) {
+  151 |       const defaultAddr = addresses.find((a) => a.is_default) || addresses[0];
+> 152 |       setSelectedAddressId(defaultAddr.id);
+      |       ^^^^^^^^^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  153 |     }
+  154 |   }, [addresses, selectedAddressId]);
+  155 |  react-hooks/set-state-in-effect
+  785:21  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          @next/next/no-img-element
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\src\app\checkout\page.tsx
+  21:25  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\src\app\collections\page.tsx
+  40:21  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\src\app\page.tsx
+   20:11  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+  203:15  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+  323:7   warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\src\app\products\[slug]\page.tsx
+  11:10  error  'getRelatedProducts' is defined but never used  @typescript-eslint/no-unused-vars
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\src\components\CartDrawer.tsx
+  132:23  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\src\components\CartView.tsx
+  106:19  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\src\components\CollectionCard.tsx
+  43:11  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\src\components\Header.tsx
+  264:5  error  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\src\components\Header.tsx:264:5
+  262 |       return href === current;
+  263 |     });
+> 264 |     setActiveName(match ? match.name : null);
+      |     ^^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  265 |   }, [navItems, pathname]);
+  266 |
+  267 |   const closeMenu = useCallback(() => {  react-hooks/set-state-in-effect
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\src\components\Hero.tsx
+  10:9  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\src\components\PageHero.tsx
+  14:7  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\src\components\ProductCard.tsx
+  18:11  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\src\components\ProductGallery.tsx
+  64:17  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+  74:11  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\src\components\Reveal.tsx
+  24:7  error  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\src\components\Reveal.tsx:24:7
+  22 |
+  23 |     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+> 24 |       setIsRevealed(true);
+     |       ^^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  25 |       return;
+  26 |     }
+  27 |  react-hooks/set-state-in-effect
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\src\components\SearchOverlay.tsx
+  255:25  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\src\components\WishlistButton.tsx
+  3:10  error  'use' is defined but never used  @typescript-eslint/no-unused-vars
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\src\components\admin\AdminSidebar.tsx
+  168:9  error  Do not use an `<a>` element to navigate to `/`. Use `<Link />` from `next/link` instead. See: https://nextjs.org/docs/messages/no-html-link-for-pages  @next/next/no-html-link-for-pages
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\src\components\admin\LoginForm.tsx
+  22:26  error  'AdminIconName' is defined but never used  @typescript-eslint/no-unused-vars
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\src\lib\admin-orders.ts
+  279:35  error  'countData' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\src\lib\cart.tsx
+  114:3  error  Error: Cannot access refs during render
+
+React refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\src\lib\cart.tsx:114:3
+  112 |   // Ref keeps the latest items for synchronous access in callbacks.
+  113 |   const itemsRef = useRef<CartItem[]>([]);
+> 114 |   itemsRef.current = items;
+      |   ^^^^^^^^^^^^^^^^ Cannot update ref during render
+  115 |
+  116 |    // Single initialization + auth state handling.
+  117 |    //  react-hooks/refs
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\src\lib\catalog.ts
+  28:70   error  'getRelatedProducts' is defined but never used  @typescript-eslint/no-unused-vars
+  28:90   error  'getStockStatus' is defined but never used      @typescript-eslint/no-unused-vars
+  28:106  error  'isInStock' is defined but never used           @typescript-eslint/no-unused-vars
+  28:117  error  'hasSizeChoice' is defined but never used       @typescript-eslint/no-unused-vars
+  28:132  error  'hasColorChoice' is defined but never used      @typescript-eslint/no-unused-vars
+  28:148  error  'productHref' is defined but never used         @typescript-eslint/no-unused-vars
+  28:161  error  'collections' is defined but never used         @typescript-eslint/no-unused-vars
+  28:174  error  'isNewArrival' is defined but never used        @typescript-eslint/no-unused-vars
+  28:207  error  'Collection' is defined but never used          @typescript-eslint/no-unused-vars
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\src\lib\customer-orders.ts
+   69:30  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   99:31  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  152:46  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\src\lib\supabase-products.ts
+   2:24  error  'ProductImage' is defined but never used       @typescript-eslint/no-unused-vars
+   2:38  error  'ProductColor' is defined but never used       @typescript-eslint/no-unused-vars
+   2:52  error  'ProductDetail' is defined but never used      @typescript-eslint/no-unused-vars
+  69:9   error  'colorMap' is assigned a value but never used  @typescript-eslint/no-unused-vars
+  70:9   error  'sizeMap' is assigned a value but never used   @typescript-eslint/no-unused-vars
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\src\lib\wishlist.tsx
+  99:3  error  Error: Cannot access refs during render
+
+React refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\src\lib\wishlist.tsx:99:3
+   97 |   const userIdRef = useRef<string | null>(null);
+   98 |   const idsRef = useRef<string[]>([]);
+>  99 |   idsRef.current = ids;
+      |   ^^^^^^^^^^^^^^ Cannot update ref during render
+  100 |
+  101 |   // Initial auth check + data load
+  102 |   useEffect(() => {  react-hooks/refs
+
+C:\Users\lokes\OneDrive\Desktop\HOUSE-OF-AVENYA\test_connect.js
+  4:20  error  A `require()` style import is forbidden           @typescript-eslint/no-require-imports
+  6:7   error  'supabaseUrl' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+✖ 253 problems (196 errors, 57 warnings)
+

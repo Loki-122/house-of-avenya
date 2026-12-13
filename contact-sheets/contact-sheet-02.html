@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Contact Sheet - Batch 2 of 4</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f5f0e8; padding: 20px; }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-bottom: 10px; border-bottom: 2px solid #c9a86b; }
+    h1 { font-size: 1.5rem; color: #2d1b15; }
+    .nav { display: flex; gap: 10px; }
+    .nav a { padding: 8px 16px; background: #2d1b15; color: #f5efe3; text-decoration: none; border-radius: 4px; font-size: 0.875rem; }
+    .nav a:hover { background: #c45d3b; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
+    .card { background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.1); transition: transform 0.2s, box-shadow 0.2s; }
+    .card:hover { transform: translateY(-4px); box-shadow: 0 8px 24px rgba(0,0,0,0.15); }
+    .thumb { width: 100%; height: 420px; object-fit: cover; display: block; }
+    .info { padding: 12px; }
+    .filename { font-family: monospace; font-size: 0.8rem; color: #6b5b4f; margin-bottom: 4px; }
+    .shoot { font-size: 0.7rem; text-transform: uppercase; color: #c9a86b; font-weight: 600; }
+    .group-input { width: 100%; padding: 6px; margin-top: 8px; border: 1px solid #d8c3a5; border-radius: 4px; font-size: 0.8rem; background: #faf8f5; }
+    .group-input:focus { outline: none; border-color: #c9a86b; }
+    .checkbox { margin-top: 8px; display: flex; align-items: center; gap: 6px; font-size: 0.75rem; color: #6b5b4f; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>Contact Sheet - Batch 2 of 4</h1>
+    <div class="nav">
+      <a href="index.html">Master Index</a>
+      <a href="contact-sheet-01.html">← Prev</a>
+      <a href="contact-sheet-03.html">Next →</a>
+    </div>
+  </div>
+  <div class="grid">
+    
+    <div class="card" data-filename="_TSS2074.jpg">
+      <img class="thumb" src="thumbs/shoot2__TSS2074.webp" alt="_TSS2074.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS2074.jpg</div>
+        <div class="shoot">SHOOT2</div>
+        <input type="text" class="group-input" placeholder="Group ID (e.g., PRODUCT-01)" data-filename="_TSS2074.jpg">
+        <label class="checkbox">
+          <input type="checkbox" data-filename="_TSS2074.jpg"> Flag uncertain
+        </label>
+      </div>
+    </div>
+    
+    <div class="card" data-filename="_TSS2075.jpg">
+      <img class="thumb" src="thumbs/shoot2__TSS2075.webp" alt="_TSS2075.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS2075.jpg</div>
+        <div class="shoot">SHOOT2</div>
+        <input type="text" class="group-input" placeholder="Group ID (e.g., PRODUCT-01)" data-filename="_TSS2075.jpg">
+        <label class="checkbox">
+          <input type="checkbox" data-filename="_TSS2075.jpg"> Flag uncertain
+        </label>
+      </div>
+    </div>
+    
+    <div class="card" data-filename="_TSS2077.jpg">
+      <img class="thumb" src="thumbs/shoot2__TSS2077.webp" alt="_TSS2077.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS2077.jpg</div>
+        <div class="shoot">SHOOT2</div>
+        <input type="text" class="group-input" placeholder="Group ID (e.g., PRODUCT-01)" data-filename="_TSS2077.jpg">
+        <label class="checkbox">
+          <input type="checkbox" data-filename="_TSS2077.jpg"> Flag uncertain
+        </label>
+      </div>
+    </div>
+    
+    <div class="card" data-filename="_TSS2078.jpg">
+      <img class="thumb" src="thumbs/shoot2__TSS2078.webp" alt="_TSS2078.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS2078.jpg</div>
+        <div class="shoot">SHOOT2</div>
+        <input type="text" class="group-input" placeholder="Group ID (e.g., PRODUCT-01)" data-filename="_TSS2078.jpg">
+        <label class="checkbox">
+          <input type="checkbox" data-filename="_TSS2078.jpg"> Flag uncertain
+        </label>
+      </div>
+    </div>
+    
+    <div class="card" data-filename="_TSS2081.jpg">
+      <img class="thumb" src="thumbs/shoot2__TSS2081.webp" alt="_TSS2081.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS2081.jpg</div>
+        <div class="shoot">SHOOT2</div>
+        <input type="text" class="group-input" placeholder="Group ID (e.g., PRODUCT-01)" data-filename="_TSS2081.jpg">
+        <label class="checkbox">
+          <input type="checkbox" data-filename="_TSS2081.jpg"> Flag uncertain
+        </label>
+      </div>
+    </div>
+    
+    <div class="card" data-filename="_TSS2103.jpg">
+      <img class="thumb" src="thumbs/shoot2__TSS2103.webp" alt="_TSS2103.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS2103.jpg</div>
+        <div class="shoot">SHOOT2</div>
+        <input type="text" class="group-input" placeholder="Group ID (e.g., PRODUCT-01)" data-filename="_TSS2103.jpg">
+        <label class="checkbox">
+          <input type="checkbox" data-filename="_TSS2103.jpg"> Flag uncertain
+        </label>
+      </div>
+    </div>
+    
+    <div class="card" data-filename="_TSS2108.jpg">
+      <img class="thumb" src="thumbs/shoot2__TSS2108.webp" alt="_TSS2108.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS2108.jpg</div>
+        <div class="shoot">SHOOT2</div>
+        <input type="text" class="group-input" placeholder="Group ID (e.g., PRODUCT-01)" data-filename="_TSS2108.jpg">
+        <label class="checkbox">
+          <input type="checkbox" data-filename="_TSS2108.jpg"> Flag uncertain
+        </label>
+      </div>
+    </div>
+    
+    <div class="card" data-filename="_TSS2109.jpg">
+      <img class="thumb" src="thumbs/shoot2__TSS2109.webp" alt="_TSS2109.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS2109.jpg</div>
+        <div class="shoot">SHOOT2</div>
+        <input type="text" class="group-input" placeholder="Group ID (e.g., PRODUCT-01)" data-filename="_TSS2109.jpg">
+        <label class="checkbox">
+          <input type="checkbox" data-filename="_TSS2109.jpg"> Flag uncertain
+        </label>
+      </div>
+    </div>
+    
+    <div class="card" data-filename="_TSS2114.jpg">
+      <img class="thumb" src="thumbs/shoot2__TSS2114.webp" alt="_TSS2114.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS2114.jpg</div>
+        <div class="shoot">SHOOT2</div>
+        <input type="text" class="group-input" placeholder="Group ID (e.g., PRODUCT-01)" data-filename="_TSS2114.jpg">
+        <label class="checkbox">
+          <input type="checkbox" data-filename="_TSS2114.jpg"> Flag uncertain
+        </label>
+      </div>
+    </div>
+    
+    <div class="card" data-filename="_TSS2116.jpg">
+      <img class="thumb" src="thumbs/shoot2__TSS2116.webp" alt="_TSS2116.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS2116.jpg</div>
+        <div class="shoot">SHOOT2</div>
+        <input type="text" class="group-input" placeholder="Group ID (e.g., PRODUCT-01)" data-filename="_TSS2116.jpg">
+        <label class="checkbox">
+          <input type="checkbox" data-filename="_TSS2116.jpg"> Flag uncertain
+        </label>
+      </div>
+    </div>
+    
+    <div class="card" data-filename="_TSS2129.jpg">
+      <img class="thumb" src="thumbs/shoot2__TSS2129.webp" alt="_TSS2129.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS2129.jpg</div>
+        <div class="shoot">SHOOT2</div>
+        <input type="text" class="group-input" placeholder="Group ID (e.g., PRODUCT-01)" data-filename="_TSS2129.jpg">
+        <label class="checkbox">
+          <input type="checkbox" data-filename="_TSS2129.jpg"> Flag uncertain
+        </label>
+      </div>
+    </div>
+    
+    <div class="card" data-filename="_TSS2157.jpg">
+      <img class="thumb" src="thumbs/shoot2__TSS2157.webp" alt="_TSS2157.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS2157.jpg</div>
+        <div class="shoot">SHOOT2</div>
+        <input type="text" class="group-input" placeholder="Group ID (e.g., PRODUCT-01)" data-filename="_TSS2157.jpg">
+        <label class="checkbox">
+          <input type="checkbox" data-filename="_TSS2157.jpg"> Flag uncertain
+        </label>
+      </div>
+    </div>
+    
+    <div class="card" data-filename="_TSS2158.jpg">
+      <img class="thumb" src="thumbs/shoot2__TSS2158.webp" alt="_TSS2158.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS2158.jpg</div>
+        <div class="shoot">SHOOT2</div>
+        <input type="text" class="group-input" placeholder="Group ID (e.g., PRODUCT-01)" data-filename="_TSS2158.jpg">
+        <label class="checkbox">
+          <input type="checkbox" data-filename="_TSS2158.jpg"> Flag uncertain
+        </label>
+      </div>
+    </div>
+    
+    <div class="card" data-filename="_TSS2187.jpg">
+      <img class="thumb" src="thumbs/shoot2__TSS2187.webp" alt="_TSS2187.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS2187.jpg</div>
+        <div class="shoot">SHOOT2</div>
+        <input type="text" class="group-input" placeholder="Group ID (e.g., PRODUCT-01)" data-filename="_TSS2187.jpg">
+        <label class="checkbox">
+          <input type="checkbox" data-filename="_TSS2187.jpg"> Flag uncertain
+        </label>
+      </div>
+    </div>
+    
+    <div class="card" data-filename="_TSS2188.jpg">
+      <img class="thumb" src="thumbs/shoot2__TSS2188.webp" alt="_TSS2188.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS2188.jpg</div>
+        <div class="shoot">SHOOT2</div>
+        <input type="text" class="group-input" placeholder="Group ID (e.g., PRODUCT-01)" data-filename="_TSS2188.jpg">
+        <label class="checkbox">
+          <input type="checkbox" data-filename="_TSS2188.jpg"> Flag uncertain
+        </label>
+      </div>
+    </div>
+    
+    <div class="card" data-filename="_TSS2197.jpg">
+      <img class="thumb" src="thumbs/shoot2__TSS2197.webp" alt="_TSS2197.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS2197.jpg</div>
+        <div class="shoot">SHOOT2</div>
+        <input type="text" class="group-input" placeholder="Group ID (e.g., PRODUCT-01)" data-filename="_TSS2197.jpg">
+        <label class="checkbox">
+          <input type="checkbox" data-filename="_TSS2197.jpg"> Flag uncertain
+        </label>
+      </div>
+    </div>
+    
+    <div class="card" data-filename="_TSS2201.jpg">
+      <img class="thumb" src="thumbs/shoot2__TSS2201.webp" alt="_TSS2201.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS2201.jpg</div>
+        <div class="shoot">SHOOT2</div>
+        <input type="text" class="group-input" placeholder="Group ID (e.g., PRODUCT-01)" data-filename="_TSS2201.jpg">
+        <label class="checkbox">
+          <input type="checkbox" data-filename="_TSS2201.jpg"> Flag uncertain
+        </label>
+      </div>
+    </div>
+    
+    <div class="card" data-filename="_TSS2202.jpg">
+      <img class="thumb" src="thumbs/shoot2__TSS2202.webp" alt="_TSS2202.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS2202.jpg</div>
+        <div class="shoot">SHOOT2</div>
+        <input type="text" class="group-input" placeholder="Group ID (e.g., PRODUCT-01)" data-filename="_TSS2202.jpg">
+        <label class="checkbox">
+          <input type="checkbox" data-filename="_TSS2202.jpg"> Flag uncertain
+        </label>
+      </div>
+    </div>
+    
+    <div class="card" data-filename="_TSS2222.jpg">
+      <img class="thumb" src="thumbs/shoot2__TSS2222.webp" alt="_TSS2222.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS2222.jpg</div>
+        <div class="shoot">SHOOT2</div>
+        <input type="text" class="group-input" placeholder="Group ID (e.g., PRODUCT-01)" data-filename="_TSS2222.jpg">
+        <label class="checkbox">
+          <input type="checkbox" data-filename="_TSS2222.jpg"> Flag uncertain
+        </label>
+      </div>
+    </div>
+    
+    <div class="card" data-filename="_TSS2223.jpg">
+      <img class="thumb" src="thumbs/shoot2__TSS2223.webp" alt="_TSS2223.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS2223.jpg</div>
+        <div class="shoot">SHOOT2</div>
+        <input type="text" class="group-input" placeholder="Group ID (e.g., PRODUCT-01)" data-filename="_TSS2223.jpg">
+        <label class="checkbox">
+          <input type="checkbox" data-filename="_TSS2223.jpg"> Flag uncertain
+        </label>
+      </div>
+    </div>
+    
+    <div class="card" data-filename="_TSS2229.jpg">
+      <img class="thumb" src="thumbs/shoot2__TSS2229.webp" alt="_TSS2229.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS2229.jpg</div>
+        <div class="shoot">SHOOT2</div>
+        <input type="text" class="group-input" placeholder="Group ID (e.g., PRODUCT-01)" data-filename="_TSS2229.jpg">
+        <label class="checkbox">
+          <input type="checkbox" data-filename="_TSS2229.jpg"> Flag uncertain
+        </label>
+      </div>
+    </div>
+    
+    <div class="card" data-filename="_TSS2233.jpg">
+      <img class="thumb" src="thumbs/shoot2__TSS2233.webp" alt="_TSS2233.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS2233.jpg</div>
+        <div class="shoot">SHOOT2</div>
+        <input type="text" class="group-input" placeholder="Group ID (e.g., PRODUCT-01)" data-filename="_TSS2233.jpg">
+        <label class="checkbox">
+          <input type="checkbox" data-filename="_TSS2233.jpg"> Flag uncertain
+        </label>
+      </div>
+    </div>
+    
+    <div class="card" data-filename="_TSS2237.jpg">
+      <img class="thumb" src="thumbs/shoot2__TSS2237.webp" alt="_TSS2237.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS2237.jpg</div>
+        <div class="shoot">SHOOT2</div>
+        <input type="text" class="group-input" placeholder="Group ID (e.g., PRODUCT-01)" data-filename="_TSS2237.jpg">
+        <label class="checkbox">
+          <input type="checkbox" data-filename="_TSS2237.jpg"> Flag uncertain
+        </label>
+      </div>
+    </div>
+    
+    <div class="card" data-filename="_TSS2249.jpg">
+      <img class="thumb" src="thumbs/shoot2__TSS2249.webp" alt="_TSS2249.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS2249.jpg</div>
+        <div class="shoot">SHOOT2</div>
+        <input type="text" class="group-input" placeholder="Group ID (e.g., PRODUCT-01)" data-filename="_TSS2249.jpg">
+        <label class="checkbox">
+          <input type="checkbox" data-filename="_TSS2249.jpg"> Flag uncertain
+        </label>
+      </div>
+    </div>
+    
+    <div class="card" data-filename="_TSS2276.jpg">
+      <img class="thumb" src="thumbs/shoot2__TSS2276.webp" alt="_TSS2276.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS2276.jpg</div>
+        <div class="shoot">SHOOT2</div>
+        <input type="text" class="group-input" placeholder="Group ID (e.g., PRODUCT-01)" data-filename="_TSS2276.jpg">
+        <label class="checkbox">
+          <input type="checkbox" data-filename="_TSS2276.jpg"> Flag uncertain
+        </label>
+      </div>
+    </div>
+    
+    <div class="card" data-filename="_TSS2284.jpg">
+      <img class="thumb" src="thumbs/shoot2__TSS2284.webp" alt="_TSS2284.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS2284.jpg</div>
+        <div class="shoot">SHOOT2</div>
+        <input type="text" class="group-input" placeholder="Group ID (e.g., PRODUCT-01)" data-filename="_TSS2284.jpg">
+        <label class="checkbox">
+          <input type="checkbox" data-filename="_TSS2284.jpg"> Flag uncertain
+        </label>
+      </div>
+    </div>
+    
+    <div class="card" data-filename="_TSS2313.jpg">
+      <img class="thumb" src="thumbs/shoot2__TSS2313.webp" alt="_TSS2313.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS2313.jpg</div>
+        <div class="shoot">SHOOT2</div>
+        <input type="text" class="group-input" placeholder="Group ID (e.g., PRODUCT-01)" data-filename="_TSS2313.jpg">
+        <label class="checkbox">
+          <input type="checkbox" data-filename="_TSS2313.jpg"> Flag uncertain
+        </label>
+      </div>
+    </div>
+    
+    <div class="card" data-filename="_TSS2315.jpg">
+      <img class="thumb" src="thumbs/shoot2__TSS2315.webp" alt="_TSS2315.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS2315.jpg</div>
+        <div class="shoot">SHOOT2</div>
+        <input type="text" class="group-input" placeholder="Group ID (e.g., PRODUCT-01)" data-filename="_TSS2315.jpg">
+        <label class="checkbox">
+          <input type="checkbox" data-filename="_TSS2315.jpg"> Flag uncertain
+        </label>
+      </div>
+    </div>
+    
+    <div class="card" data-filename="_TSS2323.jpg">
+      <img class="thumb" src="thumbs/shoot2__TSS2323.webp" alt="_TSS2323.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS2323.jpg</div>
+        <div class="shoot">SHOOT2</div>
+        <input type="text" class="group-input" placeholder="Group ID (e.g., PRODUCT-01)" data-filename="_TSS2323.jpg">
+        <label class="checkbox">
+          <input type="checkbox" data-filename="_TSS2323.jpg"> Flag uncertain
+        </label>
+      </div>
+    </div>
+    
+    <div class="card" data-filename="_TSS2324.jpg">
+      <img class="thumb" src="thumbs/shoot2__TSS2324.webp" alt="_TSS2324.jpg" loading="lazy">
+      <div class="info">
+        <div class="filename">_TSS2324.jpg</div>
+        <div class="shoot">SHOOT2</div>
+        <input type="text" class="group-input" placeholder="Group ID (e.g., PRODUCT-01)" data-filename="_TSS2324.jpg">
+        <label class="checkbox">
+          <input type="checkbox" data-filename="_TSS2324.jpg"> Flag uncertain
+        </label>
+      </div>
+    </div>
+    
+  </div>
+  <script>
+    // Save group assignments to localStorage
+    const inputs = document.querySelectorAll('.group-input');
+    const checkboxes = document.querySelectorAll('.checkbox input');
+    
+    const STORAGE_KEY = 'contact-sheet-groups';
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+    
+    inputs.forEach(input => {
+      const filename = input.dataset.filename;
+      if (saved[filename]) input.value = saved[filename];
+      input.addEventListener('change', () => {
+        saved[filename] = input.value;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+      });
+    });
+    
+    checkboxes.forEach(cb => {
+      const filename = cb.dataset.filename;
+      if (saved[filename + '_flag']) cb.checked = true;
+      cb.addEventListener('change', () => {
+        saved[filename + '_flag'] = cb.checked;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+      });
+    });
+    
+    // Export button
+    const exportBtn = document.createElement('button');
+    exportBtn.textContent = 'Export Groups as JSON';
+    exportBtn.style.cssText = 'position:fixed;bottom:20px;right:20px;padding:12px 20px;background:#c9a86b;color:#2d1b15;border:none;border-radius:4px;font-weight:600;cursor:pointer;z-index:1000;box-shadow:0 4px 12px rgba(0,0,0,0.2);';
+    exportBtn.onclick = () => {
+      const data = {};
+      inputs.forEach(input => {
+        if (input.value.trim()) data[input.dataset.filename] = { group: input.value.trim(), flagged: saved[input.dataset.filename + '_flag'] || false };
+      });
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'group-assignments-batch-2.json';
+      a.click();
+    };
+    document.body.appendChild(exportBtn);
+  </script>
+</body>
+</html>

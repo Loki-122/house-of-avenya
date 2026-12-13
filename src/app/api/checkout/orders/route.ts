@@ -53,7 +53,26 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Failed to create order' }, { status: 500 });
     }
 
-    return NextResponse.json(data);
+    // Idempotent retry: report the existing order's payment status (fetched
+    // server-side, scoped to the authenticated user) so the client never
+    // has to guess whether the existing order was actually paid.
+    let paymentStatus: string | null = null;
+    if (data.already_exists === true) {
+      const { data: existing, error: existingError } = await supabase
+        .from('orders')
+        .select('payment_status')
+        .eq('id', data.order_id)
+        .eq('user_id', session.user.id)
+        .single();
+
+      if (existingError || !existing) {
+        console.error('[checkout][create_order] Failed to load existing order status', existingError);
+        return NextResponse.json({ error: 'Failed to verify your existing order. Please try again.' }, { status: 500 });
+      }
+      paymentStatus = existing.payment_status;
+    }
+
+    return NextResponse.json({ ...data, payment_status: paymentStatus });
   } catch (err) {
     console.error('[checkout][create_order] unexpected', err);
     return NextResponse.json({ error: 'Something went wrong' }, { status: 500 });

@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-11-15 20:47:18 UTC",
+  "run_id": "house-of-avenya-clean_65b0",
+  "run_name": "house-of-avenya-clean_65b0",
+  "scope": {
+    "targets": [
+      {
+        "type": "local_code",
+        "details": {
+          "target_path": "C:\\Strix-Audit\\HOUSE-OF-AVENYA-CLEAN",
+          "workspace_subdir": "HOUSE-OF-AVENYA-CLEAN"
+        },
+        "original": "C:\\Strix-Audit\\HOUSE-OF-AVENYA-CLEAN"
+      }
+    ],
+    "scan_mode": "deep",
+    "scope_mode": "auto",
+    "diff_scope": {
+      "active": false,
+      "mode": "auto"
+    },
+    "instruction": "Perform a source-code-focused security assessment of this local project. Prioritize Next.js authentication and authorization, admin access, Supabase RLS and database permissions, API routes, Razorpay payment verification, checkout integrity, IDOR, XSS, SQL injection, and exposed secrets. Do not access external websites, production databases, live APIs, or production services. Do not execute migrations, use credentials, perform destructive actions, or modify project files. Report each finding with severity, affected file, evidence, impact, and recommended remediation."
+  },
+  "summary": {
+    "surfaces_reviewed": 0,
+    "outcomes": {},
+    "findings_filed": 0,
+    "gaps": 1
+  },
+  "machine_observed": {
+    "agents": [
+      {
+        "agent_id": "635724e7",
+        "agent_name": "Root Agent",
+        "status": "failed",
+        "skills": [],
+        "task": "\n\nLocal Codebases: - C:\\Strix-Audit\\HOUSE-OF-AVENYA-CLEAN (available at: /workspace/HOUSE-OF-AVENYA-CLEAN; this is the user's real directory, mounted live and writable — .git/.agents/.codex are read-only)\n\nSpecial instructions: Perform a source-code-focused security assessment of this local project. Prioritize Next.js authentication and authorization, admin access, Supabase RLS and database permissions, API routes, Razorpay payment verification, checkout integrity, IDOR, XSS, SQL injection, and exposed secrets. Do not access external websites, production databases, live APIs, or production services. Do not execute migrations, use credentials, perform destructive actions, or modify project files. Report each finding with severity, affected file, evidence, impact, and recommended remediation.",
+        "is_root": true
+      }
+    ],
+    "skills_exercised": [],
+    "findings_filed": 0,
+    "source": "runtime"
+  },
+  "completeness": {
+    "complete": false,
+    "scan_status": "stopped",
+    "exit_reason": null,
+    "caveats": [
+      "The scan ended with status 'stopped' rather than completing, so coverage reflects only the work finished before it stopped."
+    ]
+  },
+  "entries": [],
+  "gaps": [
+    {
+      "kind": "agent_recorded_no_coverage",
+      "agent_name": "Root Agent",
+      "detail": "Root Agent ran (status: failed) without recording any coverage. Whatever it examined is absent from this record."
+    }
+  ]
+}

@@ -7,14 +7,23 @@ import { formatPrice } from '@/lib/format';
 import {
   checkoutShippingFor,
   CHECKOUT_FREE_SHIPPING_THRESHOLD,
-  CHECKOUT_FLAT_SHIPPING_RATE,
 } from '@/lib/checkout-shipping';
 import { supabase } from '@/lib/supabase';
+import { resolveExistingOrderAction } from '@/lib/checkout-existing-order';
+import {
+  paymentDismissMessage,
+  paymentFailureMessage,
+  shouldHandlePaymentFailed,
+  type PaymentModalOutcome,
+} from '@/lib/payment-failure';
 import ConfirmDialog from '@/components/ConfirmDialog';
 
 declare global {
   interface Window {
-    Razorpay: any;
+    Razorpay: new (options: Record<string, any>) => {
+      open: () => void;
+      on: (event: string, handler: (response: any) => void) => void;
+    };
   }
 }
 
@@ -127,6 +136,10 @@ export default function CheckoutClient({ initialAddresses }: Props) {
   // Synchronous in-flight guard to prevent duplicate submissions within same event loop
   const submittingRef = useRef(false);
 
+  // Tracks the Razorpay modal outcome so duplicate/conflicting callbacks
+  // (failure then success retry, repeated failures) settle deterministically.
+  const paymentOutcomeRef = useRef<PaymentModalOutcome>('none');
+
 // Regenerate idempotency key when cart contents meaningfully change.
   // Uses a fingerprint of (productId, size, color, quantity) so that variant changes
   // also trigger a new key. Retries of the same attempt preserve the key.
@@ -141,13 +154,26 @@ export default function CheckoutClient({ initialAddresses }: Props) {
   const total = subtotal + shipping;
 
   useEffect(() => {
-    if (addresses.length === 0 && !showAddressForm) {
-      setShowAddressForm(true);
+    if (addresses.length === 0) {
+      if (selectedAddressId) {
+        setSelectedAddressId(null);
+      }
+      if (!showAddressForm) {
+        setShowAddressForm(true);
+      }
     }
-  }, [addresses.length, showAddressForm]);
+  }, [addresses.length, showAddressForm, selectedAddressId]);
 
   useEffect(() => {
-    if (!selectedAddressId && addresses.length > 0) {
+    if (selectedAddressId) {
+      const exists = addresses.some((a) => a.id === selectedAddressId);
+      if (!exists && addresses.length > 0) {
+        const defaultAddr = addresses.find((a) => a.is_default) || addresses[0];
+        setSelectedAddressId(defaultAddr.id);
+      }
+      return;
+    }
+    if (addresses.length > 0) {
       const defaultAddr = addresses.find((a) => a.is_default) || addresses[0];
       setSelectedAddressId(defaultAddr.id);
     }
@@ -222,10 +248,21 @@ export default function CheckoutClient({ initialAddresses }: Props) {
       setPlacingOrder(false);
 
       if (alreadyExists) {
-        // Idempotent retry: order already exists, show it to the user
-        setPlacedOrder({ orderId, orderNumber });
-        clearIdempotencyKey();
-        return;
+        const action = resolveExistingOrderAction(data.payment_status);
+        if (action === 'show-success') {
+          setPlacedOrder({ orderId, orderNumber });
+          clearIdempotencyKey();
+          return;
+        }
+        if (action === 'require-new-order') {
+          clearIdempotencyKey();
+          setOrderError(
+            'This order can no longer be paid. Please review your bag and place a new order.',
+          );
+          return;
+        }
+        // Pending: fall through to the payment step below with the
+        // existing order (no new order is created).
       }
 
       // New order created - proceed to payment
@@ -273,7 +310,7 @@ export default function CheckoutClient({ initialAddresses }: Props) {
           modal: {
             ondismiss: () => {
               setProcessingPayment(false);
-              setPaymentError('Payment cancelled. Your order is saved and can be completed from your account.');
+              setPaymentError(paymentDismissMessage(paymentOutcomeRef.current));
             },
           },
           handler: async (response: {
@@ -281,6 +318,8 @@ export default function CheckoutClient({ initialAddresses }: Props) {
             razorpay_order_id: string;
             razorpay_signature: string;
           }) => {
+            if (paymentOutcomeRef.current === 'paid') return;
+            paymentOutcomeRef.current = 'paid';
             try {
               const verifyResponse = await fetch('/api/payments/razorpay/verify', {
                 method: 'POST',
@@ -316,6 +355,19 @@ export default function CheckoutClient({ initialAddresses }: Props) {
         };
 
         const rzp = new window.Razorpay(options);
+        paymentOutcomeRef.current = 'none';
+        if (typeof rzp.on === 'function') {
+          rzp.on('payment.failed', () => {
+            if (!shouldHandlePaymentFailed(paymentOutcomeRef.current)) return;
+            paymentOutcomeRef.current = 'failed';
+            // Client-side signal only: never mark the order failed here, and
+            // never touch stock. The modal stays open for an in-modal retry;
+            // authoritative failure handling is server-side (expiry worker
+            // reconciles from gateway evidence). The failed payload carries
+            // no razorpay_signature, so the verify endpoint cannot be used.
+            setPaymentError(paymentFailureMessage());
+          });
+        }
         rzp.open();
       } catch {
         setPaymentError('Something went wrong. Please try again.');

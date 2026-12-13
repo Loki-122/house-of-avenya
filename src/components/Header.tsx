@@ -22,34 +22,6 @@ const NAV_ITEMS: HeaderNavItem[] = [
   { name: 'About', href: '/about' },
 ];
 
-type Tone = 'overlay' | 'solid';
-
-const TONE: Record<
-  Tone,
-  {
-    word: string;
-    link: string;
-    rule: string;
-    icon: string;
-    badge: string;
-  }
-> = {
-  overlay: {
-    word: 'text-brand-ivory',
-    link: 'text-brand-ivory/80 hover:text-brand-antiqueGold',
-    rule: 'bg-brand-antiqueGold',
-    icon: 'text-brand-ivory/85 hover:text-brand-antiqueGold',
-    badge: 'bg-brand-antiqueGold text-brand-espresso',
-  },
-  solid: {
-    word: 'text-brand-espresso',
-    link: 'text-brand-espresso/70 hover:text-brand-terracotta',
-    rule: 'bg-brand-terracotta',
-    icon: 'text-brand-espresso/70 hover:text-brand-terracotta',
-    badge: 'bg-brand-terracotta text-brand-ivory',
-  },
-};
-
 const STROKE_PROPS = {
   fill: 'none',
   stroke: 'currentColor',
@@ -114,11 +86,11 @@ function CloseIcon({ className }: IconProps) {
   );
 }
 
-function CountBadge({ count, tone }: { count: number; tone: Tone }) {
+function CountBadge({ count }: { count: number }) {
   if (count <= 0) return null;
   return (
     <span
-      className={`absolute -top-1.5 -right-1.5 min-w-[1.125rem] h-[1.125rem] px-1 rounded-full text-[0.625rem] font-medium tabular-nums flex items-center justify-center ${TONE[tone].badge}`}
+      className="absolute -top-1.5 -right-1.5 min-w-[1.125rem] h-[1.125rem] px-1 rounded-full text-[0.625rem] font-medium tabular-nums flex items-center justify-center bg-brand-antiqueGold text-brand-espresso"
       aria-hidden="true"
     >
       {count}
@@ -128,32 +100,37 @@ function CountBadge({ count, tone }: { count: number; tone: Tone }) {
 
 function IconButton({
   label,
-  tone,
   onClick,
   badge,
   children,
+  isScrolled,
 }: {
   label: string;
-  tone: Tone;
   onClick?: () => void;
   badge?: number;
   children: ReactNode;
+  isScrolled: boolean;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
       aria-label={label}
-      className={`group relative -m-2 p-2 transition-colors duration-300 active:scale-95 [&>svg]:transition-transform [&>svg]:duration-300 [&>svg]:group-hover:scale-110 motion-reduce:[&>svg]:transition-none ${TONE[tone].icon}`}
+      className={`group relative -m-2 p-2 transition-colors duration-300 active:scale-95 [&>svg]:transition-transform [&>svg]:duration-300 [&>svg]:group-hover:scale-110 motion-reduce:[&>svg]:transition-none ${
+        isScrolled ? 'text-brand-espresso/70 hover:text-brand-antiqueGold' : 'text-brand-ivory hover:text-brand-antiqueGold'
+      }`}
     >
       {children}
-      {badge !== undefined && <CountBadge count={badge} tone={tone} />}
+      {badge !== undefined && <CountBadge count={badge} />}
     </button>
   );
 }
 
-function Wordmark({ tone }: { tone: Tone }) {
-  const src = tone === 'overlay' ? '/avenya-gold-logo-png.png' : '/avenya logo green.png';
+function Wordmark({ isScrolled }: { isScrolled: boolean }) {
+  // Gold when at top, green when scrolled - applies to all routes
+  const useGoldLogo = !isScrolled;
+  const src = useGoldLogo ? '/avenya-gold-logo-png.png' : '/avenya logo green.png';
+
   return (
     <Link href="/" aria-label="House of Avenya — home" className="shrink-0 group focus-visible:outline-none">
       <Image src={src} alt="House of Avenya" width={5899} height={5319} className="w-[72px] md:w-[120px] h-auto object-contain transition-transform duration-300 ease-[cubic-bezier(0.22,0.61,0.36,1)] group-hover:scale-[1.05] motion-reduce:transition-none motion-reduce:group-hover:scale-100 focus-visible:ring-2 focus-visible:ring-brand-antiqueGold/60 rounded-sm" priority />
@@ -161,19 +138,19 @@ function Wordmark({ tone }: { tone: Tone }) {
   );
 }
 
-function DesktopNavLink({ item, tone, isActive }: { item: HeaderNavItem; tone: Tone; isActive: boolean }) {
+function DesktopNavLink({ item, isActive, isScrolled }: { item: HeaderNavItem; isActive: boolean; isScrolled: boolean }) {
   return (
     <Link
       href={item.href}
       aria-current={isActive ? 'true' : undefined}
-      className={`group relative py-1 text-[0.6875rem] uppercase tracking-[0.2em] font-medium transition-colors duration-300 ${TONE[tone].link} ${
-        isActive ? (tone === 'overlay' ? 'text-brand-ivory' : 'text-brand-espresso') : ''
+      className={`group relative py-1 text-[0.6875rem] uppercase tracking-[0.2em] font-medium transition-colors duration-300 ${
+        isScrolled ? 'text-brand-espresso hover:text-brand-antiqueGold' : 'text-brand-ivory hover:text-brand-antiqueGold'
       }`}
     >
       {item.name}
       <span
-        className={`absolute -bottom-0.5 left-0 h-px w-full origin-right scale-x-0 transition-transform duration-400 ease-out group-hover:origin-left group-hover:scale-x-100 ${TONE[tone].rule} ${
-          isActive ? 'scale-x-100' : ''
+        className={`absolute -bottom-0.5 left-0 h-px w-full origin-right transition-transform duration-400 ease-out bg-brand-antiqueGold ${
+          isActive ? 'scale-x-100' : 'scale-x-0 group-hover:origin-left group-hover:scale-x-100'
         }`}
         aria-hidden="true"
       />
@@ -182,37 +159,39 @@ function DesktopNavLink({ item, tone, isActive }: { item: HeaderNavItem; tone: T
 }
 
 function HeaderActions({
-  tone,
   wishlistCount,
   bagCount,
   onSearch,
   onWishlist,
   onBag,
   accountHref,
+  isScrolled,
 }: {
-  tone: Tone;
   wishlistCount: number;
   bagCount: number;
   onSearch: () => void;
   onWishlist: () => void;
   onBag: () => void;
   accountHref: string;
+  isScrolled: boolean;
 }) {
   return (
     <div className="flex items-center gap-5 md:gap-6">
-      <IconButton label="Search" tone={tone} onClick={onSearch}>
+      <IconButton label="Search" onClick={onSearch} isScrolled={isScrolled}>
         <SearchIcon />
       </IconButton>
-      <IconButton label={`Wishlist (${wishlistCount} items)`} tone={tone} onClick={onWishlist} badge={wishlistCount}>
+      <IconButton label={`Wishlist (${wishlistCount} items)`} onClick={onWishlist} badge={wishlistCount} isScrolled={isScrolled}>
         <HeartIcon />
       </IconButton>
-      <IconButton label={`Shopping bag (${bagCount} items)`} tone={tone} onClick={onBag} badge={bagCount}>
+      <IconButton label={`Shopping bag (${bagCount} items)`} onClick={onBag} badge={bagCount} isScrolled={isScrolled}>
         <BagIcon />
       </IconButton>
       <Link
         href={accountHref}
         aria-label="Account"
-        className={`group relative -m-2 p-2 transition-colors duration-300 active:scale-95 [&>svg]:transition-transform [&>svg]:duration-300 [&>svg]:group-hover:scale-110 motion-reduce:[&>svg]:transition-none ${TONE[tone].icon}`}
+        className={`group relative -m-2 p-2 transition-colors duration-300 active:scale-95 [&>svg]:transition-transform [&>svg]:duration-300 [&>svg]:group-hover:scale-110 motion-reduce:[&>svg]:transition-none ${
+          isScrolled ? 'text-brand-espresso/70 hover:text-brand-antiqueGold' : 'text-brand-ivory hover:text-brand-antiqueGold'
+        }`}
       >
         <UserIcon />
       </Link>
@@ -228,7 +207,7 @@ export default function Header({
   onSearch,
   onWishlist,
   onBag,
-  scrollThreshold = 24,
+  scrollThreshold = 60,
 }: {
   navItems?: HeaderNavItem[];
   wishlistCount?: number;
@@ -246,14 +225,18 @@ export default function Header({
   const panelRef = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
 
-  const tone: Tone = isScrolled || isMenuOpen ? 'solid' : 'overlay';
+  const isHomepage = pathname === '/';
 
   useEffect(() => {
-    const handleScroll = () => setIsScrolled(window.scrollY > scrollThreshold);
-    handleScroll();
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, [scrollThreshold]);
+    if (isHomepage) {
+      const handleScroll = () => setIsScrolled(window.scrollY > scrollThreshold);
+      handleScroll();
+      window.addEventListener('scroll', handleScroll, { passive: true });
+      return () => window.removeEventListener('scroll', handleScroll);
+    } else {
+      setIsScrolled(true);
+    }
+  }, [isHomepage, scrollThreshold]);
 
   useEffect(() => {
     const current = pathname.replace(/\/+$/, '') || '/';
@@ -306,38 +289,37 @@ export default function Header({
     };
   }, [isMenuOpen, closeMenu]);
 
+  // Header background classes based on scroll state - applies to all routes
+  const headerClasses = isScrolled
+    ? 'bg-brand-ivory border-b border-brand-antiqueGold/20 shadow-[0_1px_3px_-2px_rgba(45,27,21,0.15)]'
+    : 'bg-transparent border-b border-transparent shadow-none';
+
   return (
     <>
-      <header
-        className={`fixed inset-x-0 top-0 z-50 transition-[background-color,box-shadow,backdrop-filter,border-color] duration-500 ${
-          isScrolled || isMenuOpen
-            ? 'bg-brand-ivory/95 backdrop-blur-md border-b border-brand-antiqueGold/25 shadow-[0_1px_20px_-8px_rgba(45,27,21,0.25)]'
-            : 'bg-gradient-to-b from-brand-espresso/35 to-transparent border-b border-transparent'
-        }`}
-      >
+      <header className={`fixed inset-x-0 top-0 z-50 transition-[background-color,border-color,box-shadow] duration-300 ${headerClasses}`}>
         <div className="mx-auto flex h-24 max-w-7xl items-center justify-between gap-8 px-6 sm:px-8 md:h-28 lg:px-10">
-          <Wordmark tone={tone} />
+          <Wordmark isScrolled={isScrolled} />
 
           <nav className="hidden items-center gap-12 md:flex" aria-label="Main navigation">
             {navItems.map((item) => (
-              <DesktopNavLink key={item.name} item={item} tone={tone} isActive={activeName === item.name} />
+              <DesktopNavLink key={item.name} item={item} isActive={activeName === item.name} isScrolled={isScrolled} />
             ))}
           </nav>
 
           <div className="hidden md:block">
             <HeaderActions
-              tone={tone}
               wishlistCount={wishlistCount}
               bagCount={bagCount}
               accountHref={accountHref}
               onSearch={onSearch ?? (() => {})}
               onWishlist={onWishlist ?? (() => {})}
               onBag={onBag ?? (() => {})}
+              isScrolled={isScrolled}
             />
           </div>
 
           <div className="flex items-center gap-4 md:hidden">
-            <IconButton label="Shopping bag" tone={tone} onClick={onBag} badge={bagCount}>
+            <IconButton label="Shopping bag" onClick={onBag} badge={bagCount} isScrolled={isScrolled}>
               <BagIcon />
             </IconButton>
             <button
@@ -347,7 +329,7 @@ export default function Header({
               aria-expanded={isMenuOpen}
               aria-controls="avenya-mobile-navigation"
               aria-label={isMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-              className={`-mr-2 p-2 transition-colors duration-300 ${TONE[tone].icon}`}
+              className={`-mr-2 p-2 transition-colors duration-300 ${isScrolled ? 'text-brand-espresso/70 hover:text-brand-antiqueGold' : 'text-brand-ivory hover:text-brand-antiqueGold'}`}
             >
               {isMenuOpen ? <CloseIcon /> : <MenuIcon />}
             </button>
@@ -397,24 +379,24 @@ export default function Header({
                   Timeless India, Reimagined
                 </p>
                 <div className="mt-6 flex items-center justify-center gap-8">
-                  <IconButton label="Search" tone="solid" onClick={onSearch}>
+                  <IconButton label="Search" onClick={onSearch} isScrolled={true}>
                     <SearchIcon />
                   </IconButton>
                   <IconButton
                     label={`Wishlist (${wishlistCount} items)`}
-                    tone="solid"
                     onClick={onWishlist}
                     badge={wishlistCount}
+                    isScrolled={true}
                   >
                     <HeartIcon />
                   </IconButton>
-                  <IconButton label={`Shopping bag (${bagCount} items)`} tone="solid" onClick={onBag} badge={bagCount}>
+                  <IconButton label={`Shopping bag (${bagCount} items)`} onClick={onBag} badge={bagCount} isScrolled={true}>
                     <BagIcon />
                   </IconButton>
                   <Link
                     href={accountHref}
                     aria-label="Account"
-                    className={`group relative -m-2 p-2 transition-colors duration-300 active:scale-95 [&>svg]:transition-transform [&>svg]:duration-300 [&>svg]:group-hover:scale-110 motion-reduce:[&>svg]:transition-none ${TONE.solid.icon}`}
+                    className="group relative -m-2 p-2 transition-colors duration-300 active:scale-95 [&>svg]:transition-transform [&>svg]:duration-300 [&>svg]:group-hover:scale-110 motion-reduce:[&>svg]:transition-none text-brand-espresso/70 hover:text-brand-antiqueGold"
                   >
                     <UserIcon />
                   </Link>

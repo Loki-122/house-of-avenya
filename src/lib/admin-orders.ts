@@ -13,10 +13,14 @@
  *
  * The service-role key is never used in the application,
  * so RLS is the authoritative gate for every write.
+ *
+ * Authorization is delegated to the canonical requireAdminToken()
+ * in ./admin-auth — see that file for the shared implementation.
  */
 
 import { cookies } from 'next/headers';
 import { ADMIN_SESSION_COOKIE } from './admin-cookie';
+import { requireAdminToken } from './admin-auth';
 import {
   type OrderStatus,
   type PaymentStatus,
@@ -176,46 +180,6 @@ export type OrdersListResult = {
   orders: AdminOrder[];
   total: number;
 };
-
-/* ------------------------------------------------------------------ */
-/* Admin authorization gate                                            */
-/* ------------------------------------------------------------------ */
-
-async function requireAdminToken(): Promise<string> {
-  const token = await getAccessToken();
-
-  const userResponse = await fetch(`${supabaseUrl}/auth/v1/user`, {
-    headers: {
-      apikey: supabaseAnonKey!,
-      Authorization: `Bearer ${token}`,
-    },
-    cache: 'no-store',
-  });
-
-  if (!userResponse.ok) throw new Error('Session expired');
-
-  const user = (await userResponse.json()) as { id: string };
-
-  const profileResponse = await fetch(
-    `${supabaseUrl}/rest/v1/profiles?select=role&id=eq.${user.id}`,
-    {
-      headers: {
-        apikey: supabaseAnonKey!,
-        Authorization: `Bearer ${token}`,
-      },
-      cache: 'no-store',
-    },
-  );
-
-  if (!profileResponse.ok) throw new Error('Failed to verify admin role');
-
-  const profiles = (await profileResponse.json()) as { role: string }[];
-  if (!profiles?.[0] || profiles[0].role !== 'admin') {
-    throw new Error('Forbidden — admin access required');
-  }
-
-  return token;
-}
 
 /* ------------------------------------------------------------------ */
 /* Read operations                                                     */

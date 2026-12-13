@@ -342,7 +342,7 @@ BEGIN
         v_prices[v_idx] * v_variant_qtys[v_idx]
       );
     END LOOP;
-  END IF;
+  END IF; 
 
   -- Deduct stock atomically. Variant rows are locked by the earlier
   -- FOR UPDATE, so concurrent checkouts cannot cause negative stock.

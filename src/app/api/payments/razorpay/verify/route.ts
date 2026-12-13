@@ -2,18 +2,21 @@ import { NextResponse } from 'next/server';
 import { getCustomerSessionWithToken } from '@/lib/auth';
 import { createSupabaseServerClient } from '@/lib/supabase-server';
 import { createSupabaseServiceClient } from '@/lib/supabase-service';
-import crypto from 'crypto';
-import Razorpay from 'razorpay';
+import { createRazorpayGateway } from '@/lib/payments/razorpay-gateway';
+import {
+  planVerifyOutcome,
+  reconcileOrderAttempts,
+} from '@/lib/payments/razorpay-reconcile';
+import { verifyHttpResponse } from '@/lib/payments/payment-responses';
+import { computeRazorpaySignature, verifyRazorpaySignature } from '@/lib/payments/payment-security';
+import { rpcWithRetries } from '@/lib/payments/db-retry';
 
-const razorpayKeySecret = process.env.RAZORPAY_KEY_SECRET;
-const razorpayKeyId = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
+const EXPECTED_CURRENCY = 'INR';
 
-interface RazorpayPayment {
-  id: string;
-  order_id: string;
-  amount: number;
-  currency: string;
-  status: string;
+function logVerify(event: string, detail: Record<string, unknown>): void {
+  // Structured, secret-free logging. Never log signatures, payment ids beyond a
+  // short reference, or customer data.
+  console.error(JSON.stringify({ scope: 'razorpay.verify', event, ...detail }));
 }
 
 export async function POST(request: Request) {
@@ -43,167 +46,144 @@ export async function POST(request: Request) {
       );
     }
 
-    if (!razorpayKeySecret) {
-      console.error('[razorpay][verify] RAZORPAY_KEY_SECRET not configured');
+    const razorpayKeySecret = process.env.RAZORPAY_KEY_SECRET;
+    const razorpayKeyId = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
+    if (!razorpayKeySecret || !razorpayKeyId) {
+      logVerify('not_configured', {});
       return NextResponse.json({ error: 'Payment gateway not configured' }, { status: 503 });
     }
 
     const supabase = createSupabaseServerClient(session.accessToken);
     const supabaseService = createSupabaseServiceClient();
 
+    // Ownership check: the order must belong to the caller.
     const { data: order, error: orderError } = await supabase
       .from('orders')
-      .select('id, user_id, razorpay_order_id, payment_status, total, order_number')
+      .select(
+        'id, user_id, razorpay_order_id, payment_status, status, total, order_number',
+      )
       .eq('razorpay_order_id', razorpay_order_id)
       .eq('user_id', session.user.id)
       .single();
 
     if (orderError || !order) {
-      console.error('[razorpay][verify] Order not found for razorpay_order_id', razorpay_order_id);
+      logVerify('order_not_found', { orderId: null });
       return NextResponse.json({ error: 'Order not found' }, { status: 404 });
     }
 
+    // Terminal local states: never overwrite.
     if (order.payment_status === 'paid') {
       return NextResponse.json({ success: true, alreadyPaid: true, orderId: order.id });
     }
-
-    const expectedSignature = crypto
-      .createHmac('sha256', razorpayKeySecret)
-      .update(`${razorpay_order_id}|${razorpay_payment_id}`)
-      .digest('hex');
-
-    if (expectedSignature !== razorpay_signature) {
-      console.error('[razorpay][verify] Signature mismatch', {
-        expected: expectedSignature,
-        received: razorpay_signature,
-        orderId: order.id,
-      });
-
-      await supabaseService
-        .from('orders')
-        .update({
-          payment_status: 'failed',
-          razorpay_payment_id,
-          razorpay_signature,
-        })
-        .eq('id', order.id);
-
-      return NextResponse.json({ error: 'Payment verification failed' }, { status: 400 });
+    if (order.payment_status === 'refunded') {
+      return NextResponse.json({ error: 'This order has been refunded.' }, { status: 409 });
     }
 
-    // --- Server-side payment detail verification ---
-    // Signature is valid; now fetch the payment from Razorpay's API using
-    // server-only credentials to confirm amount, currency, order ownership,
-    // and payment status. Never trust values supplied by the browser.
-
-    if (!razorpayKeyId) {
-      console.error('[razorpay][verify] NEXT_PUBLIC_RAZORPAY_KEY_ID not configured');
-      return NextResponse.json({ error: 'Payment gateway not configured' }, { status: 503 });
-    }
-
-    const razorpay = new Razorpay({
-      key_id: razorpayKeyId,
-      key_secret: razorpayKeySecret,
-    });
-
-    let payment: RazorpayPayment;
-
-    try {
-      payment = (await razorpay.payments.fetch(
-        razorpay_payment_id,
-      )) as unknown as RazorpayPayment;
-    } catch (rzpError) {
-      console.error('[razorpay][verify] Failed to fetch payment details from Razorpay', rzpError);
-      return NextResponse.json({ error: 'Failed to retrieve payment details' }, { status: 502 });
-    }
-
-    // Verify the payment belongs to the stored Razorpay order
-    if (payment.order_id !== razorpay_order_id) {
-      console.error('[razorpay][verify] Payment order_id mismatch', {
-        expected: razorpay_order_id,
-        actual: payment.order_id,
-        orderId: order.id,
-      });
-      return NextResponse.json({ error: 'Payment order mismatch' }, { status: 400 });
-    }
-
-    // Verify amount matches the order total (Razorpay returns amount in paise)
-    const expectedAmount = order.total * 100;
-    if (payment.amount !== expectedAmount) {
-      console.error('[razorpay][verify] Amount mismatch', {
-        expected: expectedAmount,
-        actual: payment.amount,
-        orderId: order.id,
-      });
-      return NextResponse.json({ error: 'Payment amount mismatch' }, { status: 400 });
-    }
-
-    // Verify currency
-    if (payment.currency !== 'INR') {
-      console.error('[razorpay][verify] Currency mismatch', {
-        expected: 'INR',
-        actual: payment.currency,
-        orderId: order.id,
-      });
-      return NextResponse.json({ error: 'Payment currency mismatch' }, { status: 400 });
-    }
-
-    // Do not mark as paid if payment is failed, cancelled, or only authorized
-    // authorized = manual capture mode; funds not transferred until explicit capture
-    if (payment.status === 'failed' || payment.status === 'cancelled' || payment.status === 'authorized') {
-      console.error('[razorpay][verify] Payment not captured', {
-        status: payment.status,
-        orderId: order.id,
-      });
-
-      await supabaseService
-        .from('orders')
-        .update({
-          payment_status: 'failed',
-          razorpay_payment_id,
-          razorpay_signature,
-        })
-        .eq('id', order.id);
-
-      return NextResponse.json({ error: 'Payment was not captured' }, { status: 400 });
-    }
-
-    // Accept only captured payments as valid
-    if (payment.status !== 'captured') {
-      console.error('[razorpay][verify] Payment not in valid state for confirmation', {
-        status: payment.status,
-        orderId: order.id,
-      });
+    if (!order.razorpay_order_id) {
+      // No gateway order to reconcile against.
+      logVerify('missing_gateway_order', { orderId: order.id });
       return NextResponse.json(
-        { error: `Payment status "${payment.status}" is not valid for confirmation` },
-        { status: 400 },
+        { error: 'Payment reconciliation required' },
+        { status: 409 },
       );
     }
 
-    // All checks passed — mark order as paid and confirmed
-    const { error: updateError } = await supabaseService
-      .from('orders')
-      .update({
-        payment_status: 'paid',
-        razorpay_payment_id,
-        razorpay_signature,
-        status: 'confirmed',
-        updated_at: new Date().toISOString(),
-      })
-      .eq('id', order.id);
+    // Verify the callback signature. A mismatch is recorded but is NOT, on its
+    // own, grounds to fail the order: the decision is driven by server-side
+    // gateway reconciliation below.
+    const signatureValid = verifyRazorpaySignature(
+      razorpayKeySecret,
+      razorpay_order_id,
+      razorpay_payment_id,
+      razorpay_signature,
+    );
 
-    if (updateError) {
-      console.error('[razorpay][verify] Failed to update order after payment', updateError);
-      return NextResponse.json({ error: 'Failed to confirm order' }, { status: 500 });
+    const gateway = createRazorpayGateway(razorpayKeyId, razorpayKeySecret);
+    const expectedAmount = order.total * 100;
+
+    // Reconciliation fetches the order (authoritative attempt count) and the
+    // payment list, and fails closed if completeness cannot be established.
+    const { decision } = await reconcileOrderAttempts({
+      gateway,
+      razorpayOrderId: razorpay_order_id,
+      expectedAmount,
+      expectedCurrency: EXPECTED_CURRENCY,
+    });
+
+    const action = planVerifyOutcome({ order, decision, signatureValid });
+
+    if (action.type === 'hold') {
+      logVerify('authorized_hold', { orderId: order.id });
+    } else if (action.type === 'reconcile_required') {
+      logVerify(
+        action.reason === 'invalid_signature' ? 'invalid_signature' : 'reconcile_required',
+        { orderId: order.id, reason: action.reason },
+      );
     }
 
-    return NextResponse.json({
-      success: true,
+    // Execute the terminal RPC (if any) and capture its status for the response.
+    let rpcStatus: string | null = null;
+
+    if (action.type === 'confirm') {
+      // Signature for the captured payment (server-computed; never trusted
+      // from the browser for state changes).
+      const paymentSignature = computeRazorpaySignature(
+        razorpayKeySecret,
+        razorpay_order_id,
+        action.paymentId,
+      );
+
+      const { data, error } = await rpcWithRetries(async () =>
+        await supabaseService.rpc('confirm_order_payment', {
+          p_order_id: order.id,
+          p_payment_id: action.paymentId,
+          p_signature: paymentSignature,
+        }),
+      );
+
+      if (error) {
+        logVerify('confirm_rpc_error', { orderId: order.id, code: error.code });
+        return NextResponse.json({ error: 'Failed to confirm order' }, { status: 500 });
+      }
+
+      rpcStatus = (data as { status?: string } | null)?.status ?? null;
+      if (rpcStatus === 'reconciliation_required') {
+        logVerify('confirm_reconciled', { orderId: order.id });
+      }
+    } else if (action.type === 'fail') {
+      const { data, error } = await rpcWithRetries(async () =>
+        await supabaseService.rpc('fail_order_payment', {
+          p_order_id: order.id,
+          p_gateway_status: 'failed',
+          p_payment_id: action.paymentId,
+          p_signature_valid: action.signatureValid,
+        }),
+      );
+
+      if (error) {
+        logVerify('fail_rpc_error', { orderId: order.id, code: error.code });
+        return NextResponse.json({ error: 'Failed to update order' }, { status: 500 });
+      }
+
+      rpcStatus = (data as { status?: string } | null)?.status ?? null;
+      if (
+        rpcStatus === 'reconciliation_required' ||
+        rpcStatus === 'authorized_hold' ||
+        rpcStatus === 'captured_use_confirm'
+      ) {
+        logVerify('fail_reconciled', { orderId: order.id, status: rpcStatus });
+      }
+    }
+
+    const response = verifyHttpResponse({
+      action,
       orderId: order.id,
       orderNumber: order.order_number,
+      rpcStatus,
     });
+    return NextResponse.json(response.body, { status: response.status });
   } catch (err) {
-    console.error('[razorpay][verify] unexpected', err);
+    logVerify('unexpected', { message: (err as Error)?.message });
     return NextResponse.json({ error: 'Something went wrong' }, { status: 500 });
   }
 }

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getCustomerSessionWithToken } from '@/lib/auth';
 import { createSupabaseServerClient } from '@/lib/supabase-server';
 import { createSupabaseServiceClient } from '@/lib/supabase-service';
+import { evaluatePayableOrder } from '@/lib/payments/payable-order';
 import Razorpay from 'razorpay';
 
 export async function POST(request: Request) {
@@ -51,8 +52,26 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Order not found' }, { status: 404 });
     }
 
-    if (order.payment_status === 'paid') {
-      return NextResponse.json({ error: 'Order already paid' }, { status: 400 });
+    // Only a pending order whose stock was never restored may be paid.
+    // (A restored order can never be confirmed after capture.)
+    let restored = false;
+    if (order.payment_status === 'pending') {
+      const { data: restoration, error: restorationError } = await supabaseService
+        .from('order_stock_restorations')
+        .select('id')
+        .eq('order_id', order.id)
+        .maybeSingle();
+
+      if (restorationError) {
+        console.error('[razorpay][create_order] Failed to check restoration ledger', restorationError);
+        return NextResponse.json({ error: 'Failed to initialize payment' }, { status: 500 });
+      }
+      restored = restoration !== null;
+    }
+
+    const gate = evaluatePayableOrder({ paymentStatus: order.payment_status, restored });
+    if (!gate.allowed) {
+      return NextResponse.json({ error: gate.error }, { status: gate.status });
     }
 
     const amountInPaise = order.total * 100;

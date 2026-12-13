@@ -1,0 +1,21 @@
+.git
+.env
+.env.*
+!.env.example
+node_modules
+.next
+out
+dist
+build
+supabase/.temp
+inspect_db.js
+inspect_db2.js
+inspect_sql.js
+test_cart_logic.js
+test_connect.js
+scripts/diagnose-db.js
+migration-history-check.sql
+findings.json
+lint-output.txt
+report.txt
+tatus --short

@@ -30,6 +30,35 @@ export default function SiteHeader() {
   const openSearch = useCallback(() => setIsSearchOpen(true), []);
   const closeSearch = useCallback(() => setIsSearchOpen(false), []);
 
+  // Global keyboard shortcut: "/" opens search overlay
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      // Only trigger on "/" key
+      if (event.key !== '/') return;
+
+      // Don't trigger if user is typing in an input, textarea, or contenteditable
+      const target = event.target as HTMLElement;
+      const isTyping =
+        target.tagName === 'INPUT' ||
+        target.tagName === 'TEXTAREA' ||
+        target.isContentEditable;
+
+      if (isTyping) return;
+
+      // Don't trigger if search is already open
+      if (isSearchOpen) return;
+
+      // Don't trigger if a modifier key is pressed (except Shift for "?")
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+
+      event.preventDefault();
+      openSearch();
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [isSearchOpen, openSearch]);
+
   useEffect(() => {
     let active = true;
     (async () => {

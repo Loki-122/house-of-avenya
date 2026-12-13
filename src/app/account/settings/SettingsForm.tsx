@@ -59,21 +59,26 @@ export default function SettingsForm() {
     setDeleteSaving(true);
     setDeleteMessage(null);
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-
       const response = await fetch('/api/auth/delete-account', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId: user.id }),
       });
 
       if (!response.ok) {
-        const data = await response.json();
+        const data = await response.json().catch(() => ({}));
         throw new Error(data.error ?? 'Failed to delete account.');
       }
 
-      await supabase.auth.signOut();
+      try {
+        await supabase.auth.signOut({ scope: 'local' });
+      } catch {
+        // Ignore sign-out errors after deletion
+      }
+      try {
+        clearCustomerSessionCookie();
+      } catch {
+        // Ignore cookie clearing errors
+      }
       setDeleteMessage('Your account has been deleted.');
       setTimeout(() => {
         router.push('/');

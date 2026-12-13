@@ -109,9 +109,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
   // Ref keeps the latest userId available synchronously inside async callbacks.
   // React may batch setUserId, so state can lag — the ref never does.
   const userIdRef = useRef<string | null>(null);
-  // Ref keeps the latest items for synchronous access in callbacks.
   const itemsRef = useRef<CartItem[]>([]);
   itemsRef.current = items;
+  const syncGenerationRef = useRef(0);
 
    // Single initialization + auth state handling.
    //
@@ -134,6 +134,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
        data: { subscription },
      } = supabase.auth.onAuthStateChange(async (_event, session) => {
        if (!active) return;
+       const generation = ++syncGenerationRef.current;
 
        if (session?.user) {
          const newUserId = session.user.id;
@@ -143,21 +144,21 @@ export function CartProvider({ children }: { children: ReactNode }) {
          try {
            await syncLocalToSupabase(newUserId);
          } catch {
-           // Sync failures should not block cart display.
+           // Preserve guest cart on sync failure.
          }
          try {
            const dbItems = await loadCartFromSupabase(newUserId);
-           if (active) dispatch({ type: 'hydrate', items: dbItems });
+           if (active && generation === syncGenerationRef.current) dispatch({ type: 'hydrate', items: dbItems });
          } catch {
            // Keep existing cart state if Supabase load fails.
          }
        } else {
          userIdRef.current = null;
          setUserId(null);
-         if (active) dispatch({ type: 'hydrate', items: readCart() });
+         if (active && generation === syncGenerationRef.current) dispatch({ type: 'hydrate', items: readCart() });
        }
 
-       if (active) setIsHydrated(true);
+       if (active && generation === syncGenerationRef.current) setIsHydrated(true);
      });
 
      return () => {
@@ -180,22 +181,48 @@ export function CartProvider({ children }: { children: ReactNode }) {
       quantity: clampQuantity(input.quantity ?? 1, input.maxQuantity),
     };
 
-    if (currentUserId) {
-      await upsertCartItem(currentUserId, item);
+    try {
+      if (currentUserId) {
+        await upsertCartItem(currentUserId, item);
+      }
+      dispatch({ type: 'add', item });
+    } catch (err) {
+      // Reconcile with persisted state instead of leaving stale UI.
+      if (currentUserId) {
+        try {
+          const dbItems = await loadCartFromSupabase(currentUserId);
+          dispatch({ type: 'hydrate', items: dbItems });
+        } catch {
+          // Keep current state if reconciliation fails.
+        }
+      } else {
+        dispatch({ type: 'hydrate', items: readCart() });
+      }
+      throw err;
     }
-
-    dispatch({ type: 'add', item });
   }, []);
 
   const setQuantity = useCallback(
     async (productId: string, size: string | null, color: string | null, quantity: number) => {
       const currentUserId = userIdRef.current;
-
-      if (currentUserId) {
-        await updateCartItemQuantity(currentUserId, productId, size, color, quantity);
+      try {
+        if (currentUserId) {
+          await updateCartItemQuantity(currentUserId, productId, size, color, quantity);
+        }
+        dispatch({ type: 'setQuantity', key: lineKey(productId, size, color), quantity });
+      } catch (err) {
+        if (currentUserId) {
+          try {
+            const dbItems = await loadCartFromSupabase(currentUserId);
+            dispatch({ type: 'hydrate', items: dbItems });
+          } catch {
+            // keep state
+          }
+        } else {
+          dispatch({ type: 'hydrate', items: readCart() });
+        }
+        throw err;
       }
-
-      dispatch({ type: 'setQuantity', key: lineKey(productId, size, color), quantity });
     },
     [],
   );
@@ -203,26 +230,50 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const removeItem = useCallback(
     async (productId: string, size: string | null, color: string | null) => {
       const currentUserId = userIdRef.current;
-
-      if (currentUserId) {
-        await deleteCartItem(currentUserId, productId, size, color);
+      try {
+        if (currentUserId) {
+          await deleteCartItem(currentUserId, productId, size, color);
+        }
+        dispatch({ type: 'remove', key: lineKey(productId, size, color) });
+      } catch (err) {
+        if (currentUserId) {
+          try {
+            const dbItems = await loadCartFromSupabase(currentUserId);
+            dispatch({ type: 'hydrate', items: dbItems });
+          } catch {
+            // keep state
+          }
+        } else {
+          dispatch({ type: 'hydrate', items: readCart() });
+        }
+        throw err;
       }
-
-      dispatch({ type: 'remove', key: lineKey(productId, size, color) });
     },
     [],
   );
 
   const clearCart = useCallback(async () => {
     const currentUserId = userIdRef.current;
-
-    if (currentUserId) {
-      await clearCartFromSupabase(currentUserId);
-    } else {
-      clearStoredCart();
+    try {
+      if (currentUserId) {
+        await clearCartFromSupabase(currentUserId);
+      } else {
+        clearStoredCart();
+      }
+      dispatch({ type: 'clear' });
+    } catch (err) {
+      if (currentUserId) {
+        try {
+          const dbItems = await loadCartFromSupabase(currentUserId);
+          dispatch({ type: 'hydrate', items: dbItems });
+        } catch {
+          // keep state
+        }
+      } else {
+        dispatch({ type: 'hydrate', items: readCart() });
+      }
+      throw err;
     }
-
-    dispatch({ type: 'clear' });
   }, []);
 
   const openCart = useCallback(() => setIsOpen(true), []);
