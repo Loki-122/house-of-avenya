@@ -1,5 +1,6 @@
 import { createSupabaseServerClient } from './supabase-server';
 import type { Product, ProductImage, ProductColor, ProductDetail } from './products';
+import { sanitizeProductImages } from './image-utils';
 
 export type DbProduct = {
   id: string;
@@ -70,6 +71,12 @@ function mapDbProductToProduct(db: DbProduct): Product {
   const sizeMap = new Map(db.sizes.map(s => [s.id, s.name]));
   const totalStock = db.variants.reduce((sum, v) => sum + v.stock, 0);
 
+  const rawImages = db.images
+    .sort((a, b) => a.display_order - b.display_order)
+    .map(img => ({ src: img.src, alt: img.alt }));
+
+  const images = sanitizeProductImages(rawImages, db.id, db.slug);
+
   return {
     id: db.id,
     slug: db.slug,
@@ -78,9 +85,7 @@ function mapDbProductToProduct(db: DbProduct): Product {
     description: db.description,
     price: db.price,
     compareAtPrice: db.compare_at_price ?? undefined,
-    images: db.images
-      .sort((a, b) => a.display_order - b.display_order)
-      .map(img => ({ src: img.src, alt: img.alt })),
+    images,
     sizes: db.sizes
       .sort((a, b) => a.display_order - b.display_order)
       .map(s => s.name),

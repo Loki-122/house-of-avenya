@@ -1,4 +1,5 @@
 ﻿import Link from 'next/link'
+import Hero from '@/components/Hero'
 import Footer from '@/components/Footer'
 import Newsletter from '@/components/Newsletter'
 import ProductCard from '@/components/ProductCard'
@@ -11,118 +12,7 @@ export default async function Home() {
     <>
       <main className="min-h-screen overflow-x-clip">
       {/* Hero Section */}
-      <section
-        aria-labelledby="hero-heading"
-        className="relative isolate min-h-[100svh] overflow-hidden bg-brand-espresso"
-      >
-        {/* Editorial image — full bleed so the photograph blends across the whole hero rather than sitting in a right-hand panel */}
-        <div className="absolute inset-0">
-          <img
-            src="https://images.pexels.com/photos/38876958/pexels-photo-38876958.jpeg?auto=compress&cs=tinysrgb&w=2200"
-            alt="Model in an embellished Indian lehenga, lit in warm low light against a plain backdrop"
-            className="h-full w-full animate-reveal object-cover object-center lg:object-[70%_center]"
-            loading="eager"
-            fetchPriority="high"
-          />
-        </div>
-
-        {/* Cinematic treatment */}
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-t from-brand-espresso via-brand-espresso/75 to-brand-espresso/20 lg:hidden"
-        />
-        {/* Uniform warm espresso tint — strongest on small screens so the copy stays readable, easing off on larger ones */}
-        <div aria-hidden="true" className="absolute inset-0 bg-brand-espresso/45 md:bg-brand-espresso/30" />
-        <div aria-hidden="true" className="absolute inset-0 bg-brand-terracotta/10" />
-        {/* Horizontal blend — opaque at the far left, opening to fully transparent well before the right edge. Softer and longer on tablet. */}
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 hidden md:block md:bg-gradient-to-r md:from-brand-espresso md:from-[0%] md:via-brand-espresso/65 md:via-[45%] md:to-transparent md:to-[82%] lg:via-brand-espresso/80 lg:via-[30%] lg:to-transparent lg:to-[58%]"
-        />
-        {/* Left-side density for copy contrast — reaches zero opacity at 46% (tablet 55%), so the right of the hero is unchanged and the composite curve stays smooth with no edge */}
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 hidden md:block md:bg-gradient-to-r md:from-brand-espresso/45 md:from-[0%] md:via-brand-espresso/28 md:via-[25%] md:to-transparent md:to-[55%] lg:from-brand-espresso/50 lg:from-[0%] lg:via-brand-espresso/30 lg:via-[20%] lg:to-transparent lg:to-[46%]"
-        />
-        <div aria-hidden="true" className="absolute inset-0 bg-jaali-pattern opacity-70" />
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-b from-brand-espresso/70 via-transparent to-brand-espresso/60"
-        />
-
-        {/* Copy */}
-        <div className="relative z-10 mx-auto flex min-h-[100svh] w-full max-w-7xl flex-col justify-end px-6 pb-20 pt-36 sm:px-8 lg:justify-center lg:px-10 lg:py-0">
-          <div className="max-w-4xl">
-            <p className="flex animate-fade-in items-center gap-4 font-sans text-[0.625rem] uppercase tracking-[0.45em] text-brand-antiqueGold">
-              <span aria-hidden="true" className="h-px w-10 bg-brand-antiqueGold/50" />
-              House of Avenya
-            </p>
-
-            <h1
-              id="hero-heading"
-              className="mt-6 max-w-full break-words animate-slide-up font-display text-[clamp(2.125rem,7.5vw,4.75rem)] font-light uppercase leading-[0.95] tracking-[-0.02em] text-brand-ivory text-balance"
-              style={{ animationDelay: '120ms' }}
-            >
-              Timeless India,
-              <br />
-              <span className="text-brand-terracottaLight">Reimagined.</span>
-            </h1>
-
-            <p
-              className="mt-8 max-w-xl animate-slide-up font-sans text-editorial-md text-brand-ivory/75"
-              style={{ animationDelay: '260ms' }}
-            >
-              Contemporary silhouettes shaped by Indian craftsmanship, heritage and modern expression.
-            </p>
-
-            <div
-              className="mt-10 flex animate-slide-up flex-col items-stretch gap-4 sm:flex-row sm:items-center"
-              style={{ animationDelay: '380ms' }}
-            >
-              <Link
-                href="/collections"
-                className="group inline-flex w-full items-center justify-center gap-3 bg-brand-ivory px-6 py-4 text-center text-[0.6875rem] uppercase tracking-[0.25em] text-brand-espresso transition-colors duration-300 hover:bg-brand-terracotta hover:text-brand-ivory sm:w-auto sm:px-10"
-              >
-                Explore the Collection
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                  className="transition-transform duration-300 group-hover:translate-x-1"
-                >
-                  <line x1="5" y1="12" x2="19" y2="12" />
-                  <polyline points="12 5 19 12 12 19" />
-                </svg>
-              </Link>
-
-              <Link
-                href="/new-arrivals"
-                className="inline-flex w-full items-center justify-center gap-3 border border-brand-antiqueGold/50 px-6 py-4 text-center text-[0.6875rem] uppercase tracking-[0.25em] text-brand-ivory transition-colors duration-300 hover:border-brand-antiqueGold hover:bg-brand-antiqueGold/10 hover:text-brand-antiqueGold sm:w-auto sm:px-10"
-              >
-                Discover the Edit
-              </Link>
-            </div>
-          </div>
-        </div>
-
-        {/* Scroll cue */}
-        <div
-          aria-hidden="true"
-          className="absolute bottom-8 right-6 z-10 hidden animate-fade-in flex-col items-center gap-3 text-brand-ivory/50 lg:flex"
-          style={{ animationDelay: '900ms' }}
-        >
-          <span className="font-sans text-[0.5625rem] uppercase tracking-[0.35em] [writing-mode:vertical-rl]">
-            Scroll
-          </span>
-          <span className="h-16 w-px bg-gradient-to-b from-brand-antiqueGold/60 to-transparent" />
-        </div>
-      </section>
+      <Hero />
 
       {/* Featured Collections */}
       <section aria-labelledby="collections-heading" className="bg-brand-cream py-24 md:py-32">
@@ -201,8 +91,8 @@ export default async function Home() {
           <Reveal>
             <div className="group relative aspect-[4/5] overflow-hidden bg-brand-cream lg:aspect-[3/4]">
               <img
-                src="https://images.pexels.com/photos/28382914/pexels-photo-28382914.jpeg?auto=compress&cs=tinysrgb&w=1600"
-                alt="A skilled artisan weaving fabric on a traditional handloom"
+                src="/images/client-shoot/shoot2/_TSS2187-full.webp"
+                alt="Skilled artisan working on traditional Indian textile craftsmanship"
                 loading="lazy"
                 className="h-full w-full object-cover transition-transform duration-[1200ms] ease-out group-hover:scale-[1.04]"
               />
@@ -239,8 +129,8 @@ export default async function Home() {
                   contemporary design.
                 </p>
                 <p>
-                  Every silhouette is thoughtfully considered â€” from the texture of the fabric to the smallest
-                  embroidered detail â€” creating pieces that feel rooted in tradition while belonging entirely to
+                  Every silhouette is thoughtfully considered — from the texture of the fabric to the smallest
+                  embroidered detail — creating pieces that feel rooted in tradition while belonging entirely to
                   the present.
                 </p>
               </div>
@@ -282,7 +172,7 @@ export default async function Home() {
       </section>
 
       {/* About Section */}
-      <section className="py-20 px-4 bg-neutral-900">
+      <section className="py-20 px-4 bg-brand-espresso">
         <div className="max-w-4xl mx-auto text-center">
           <h2 className="text-3xl md:text-5xl font-light text-white mb-8 tracking-wider">
             Our <span className="font-medium">Story</span>

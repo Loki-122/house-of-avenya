@@ -1,0 +1,2891 @@
+[
+  {
+    "original": "_TSS1853.jpg",
+    "shoot": "shoot1",
+    "originalWidth": 4672,
+    "originalHeight": 7008,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS1853-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot1/_TSS1853-full.webp",
+        "sizeKB": 222
+      },
+      "card": {
+        "filename": "_TSS1853-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot1/_TSS1853-card.webp",
+        "sizeKB": 50
+      },
+      "thumb": {
+        "filename": "_TSS1853-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot1/_TSS1853-thumb.webp",
+        "sizeKB": 20
+      }
+    }
+  },
+  {
+    "original": "_TSS1860.jpg",
+    "shoot": "shoot1",
+    "originalWidth": 4672,
+    "originalHeight": 7008,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS1860-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot1/_TSS1860-full.webp",
+        "sizeKB": 180
+      },
+      "card": {
+        "filename": "_TSS1860-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot1/_TSS1860-card.webp",
+        "sizeKB": 45
+      },
+      "thumb": {
+        "filename": "_TSS1860-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot1/_TSS1860-thumb.webp",
+        "sizeKB": 19
+      }
+    }
+  },
+  {
+    "original": "_TSS1861.jpg",
+    "shoot": "shoot1",
+    "originalWidth": 4672,
+    "originalHeight": 7008,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS1861-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot1/_TSS1861-full.webp",
+        "sizeKB": 180
+      },
+      "card": {
+        "filename": "_TSS1861-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot1/_TSS1861-card.webp",
+        "sizeKB": 49
+      },
+      "thumb": {
+        "filename": "_TSS1861-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot1/_TSS1861-thumb.webp",
+        "sizeKB": 20
+      }
+    }
+  },
+  {
+    "original": "_TSS1869.jpg",
+    "shoot": "shoot1",
+    "originalWidth": 4518,
+    "originalHeight": 6777,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS1869-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot1/_TSS1869-full.webp",
+        "sizeKB": 164
+      },
+      "card": {
+        "filename": "_TSS1869-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot1/_TSS1869-card.webp",
+        "sizeKB": 38
+      },
+      "thumb": {
+        "filename": "_TSS1869-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot1/_TSS1869-thumb.webp",
+        "sizeKB": 15
+      }
+    }
+  },
+  {
+    "original": "_TSS1874.jpg",
+    "shoot": "shoot1",
+    "originalWidth": 4514,
+    "originalHeight": 6581,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS1874-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot1/_TSS1874-full.webp",
+        "sizeKB": 172
+      },
+      "card": {
+        "filename": "_TSS1874-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot1/_TSS1874-card.webp",
+        "sizeKB": 45
+      },
+      "thumb": {
+        "filename": "_TSS1874-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot1/_TSS1874-thumb.webp",
+        "sizeKB": 19
+      }
+    }
+  },
+  {
+    "original": "_TSS1875.jpg",
+    "shoot": "shoot1",
+    "originalWidth": 4182,
+    "originalHeight": 6375,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS1875-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot1/_TSS1875-full.webp",
+        "sizeKB": 178
+      },
+      "card": {
+        "filename": "_TSS1875-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot1/_TSS1875-card.webp",
+        "sizeKB": 46
+      },
+      "thumb": {
+        "filename": "_TSS1875-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot1/_TSS1875-thumb.webp",
+        "sizeKB": 19
+      }
+    }
+  },
+  {
+    "original": "_TSS1876.jpg",
+    "shoot": "shoot1",
+    "originalWidth": 4419,
+    "originalHeight": 6755,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS1876-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot1/_TSS1876-full.webp",
+        "sizeKB": 195
+      },
+      "card": {
+        "filename": "_TSS1876-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot1/_TSS1876-card.webp",
+        "sizeKB": 49
+      },
+      "thumb": {
+        "filename": "_TSS1876-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot1/_TSS1876-thumb.webp",
+        "sizeKB": 21
+      }
+    }
+  },
+  {
+    "original": "_TSS1896.jpg",
+    "shoot": "shoot1",
+    "originalWidth": 4672,
+    "originalHeight": 7008,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS1896-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot1/_TSS1896-full.webp",
+        "sizeKB": 197
+      },
+      "card": {
+        "filename": "_TSS1896-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot1/_TSS1896-card.webp",
+        "sizeKB": 53
+      },
+      "thumb": {
+        "filename": "_TSS1896-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot1/_TSS1896-thumb.webp",
+        "sizeKB": 22
+      }
+    }
+  },
+  {
+    "original": "_TSS1902.jpg",
+    "shoot": "shoot1",
+    "originalWidth": 7008,
+    "originalHeight": 4672,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS1902-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot1/_TSS1902-full.webp",
+        "sizeKB": 166
+      },
+      "card": {
+        "filename": "_TSS1902-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot1/_TSS1902-card.webp",
+        "sizeKB": 43
+      },
+      "thumb": {
+        "filename": "_TSS1902-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot1/_TSS1902-thumb.webp",
+        "sizeKB": 16
+      }
+    }
+  },
+  {
+    "original": "_TSS1907.jpg",
+    "shoot": "shoot1",
+    "originalWidth": 4672,
+    "originalHeight": 7008,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS1907-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot1/_TSS1907-full.webp",
+        "sizeKB": 279
+      },
+      "card": {
+        "filename": "_TSS1907-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot1/_TSS1907-card.webp",
+        "sizeKB": 73
+      },
+      "thumb": {
+        "filename": "_TSS1907-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot1/_TSS1907-thumb.webp",
+        "sizeKB": 28
+      }
+    }
+  },
+  {
+    "original": "_TSS1909.jpg",
+    "shoot": "shoot1",
+    "originalWidth": 4672,
+    "originalHeight": 7008,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS1909-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot1/_TSS1909-full.webp",
+        "sizeKB": 149
+      },
+      "card": {
+        "filename": "_TSS1909-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot1/_TSS1909-card.webp",
+        "sizeKB": 37
+      },
+      "thumb": {
+        "filename": "_TSS1909-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot1/_TSS1909-thumb.webp",
+        "sizeKB": 15
+      }
+    }
+  },
+  {
+    "original": "_TSS1910.jpg",
+    "shoot": "shoot1",
+    "originalWidth": 4672,
+    "originalHeight": 7008,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS1910-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot1/_TSS1910-full.webp",
+        "sizeKB": 146
+      },
+      "card": {
+        "filename": "_TSS1910-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot1/_TSS1910-card.webp",
+        "sizeKB": 36
+      },
+      "thumb": {
+        "filename": "_TSS1910-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot1/_TSS1910-thumb.webp",
+        "sizeKB": 15
+      }
+    }
+  },
+  {
+    "original": "_TSS1949.jpg",
+    "shoot": "shoot1",
+    "originalWidth": 4521,
+    "originalHeight": 6781,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS1949-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot1/_TSS1949-full.webp",
+        "sizeKB": 111
+      },
+      "card": {
+        "filename": "_TSS1949-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot1/_TSS1949-card.webp",
+        "sizeKB": 31
+      },
+      "thumb": {
+        "filename": "_TSS1949-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot1/_TSS1949-thumb.webp",
+        "sizeKB": 12
+      }
+    }
+  },
+  {
+    "original": "_TSS1954.jpg",
+    "shoot": "shoot1",
+    "originalWidth": 4672,
+    "originalHeight": 7008,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS1954-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot1/_TSS1954-full.webp",
+        "sizeKB": 181
+      },
+      "card": {
+        "filename": "_TSS1954-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot1/_TSS1954-card.webp",
+        "sizeKB": 50
+      },
+      "thumb": {
+        "filename": "_TSS1954-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot1/_TSS1954-thumb.webp",
+        "sizeKB": 21
+      }
+    }
+  },
+  {
+    "original": "_TSS1957.jpg",
+    "shoot": "shoot1",
+    "originalWidth": 4672,
+    "originalHeight": 7008,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS1957-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot1/_TSS1957-full.webp",
+        "sizeKB": 226
+      },
+      "card": {
+        "filename": "_TSS1957-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot1/_TSS1957-card.webp",
+        "sizeKB": 58
+      },
+      "thumb": {
+        "filename": "_TSS1957-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot1/_TSS1957-thumb.webp",
+        "sizeKB": 23
+      }
+    }
+  },
+  {
+    "original": "_TSS1963.jpg",
+    "shoot": "shoot1",
+    "originalWidth": 4672,
+    "originalHeight": 7008,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS1963-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot1/_TSS1963-full.webp",
+        "sizeKB": 127
+      },
+      "card": {
+        "filename": "_TSS1963-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot1/_TSS1963-card.webp",
+        "sizeKB": 33
+      },
+      "thumb": {
+        "filename": "_TSS1963-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot1/_TSS1963-thumb.webp",
+        "sizeKB": 13
+      }
+    }
+  },
+  {
+    "original": "_TSS1970.jpg",
+    "shoot": "shoot1",
+    "originalWidth": 4672,
+    "originalHeight": 7008,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS1970-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot1/_TSS1970-full.webp",
+        "sizeKB": 232
+      },
+      "card": {
+        "filename": "_TSS1970-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot1/_TSS1970-card.webp",
+        "sizeKB": 66
+      },
+      "thumb": {
+        "filename": "_TSS1970-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot1/_TSS1970-thumb.webp",
+        "sizeKB": 27
+      }
+    }
+  },
+  {
+    "original": "_TSS1974.jpg",
+    "shoot": "shoot1",
+    "originalWidth": 4672,
+    "originalHeight": 7008,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS1974-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot1/_TSS1974-full.webp",
+        "sizeKB": 184
+      },
+      "card": {
+        "filename": "_TSS1974-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot1/_TSS1974-card.webp",
+        "sizeKB": 44
+      },
+      "thumb": {
+        "filename": "_TSS1974-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot1/_TSS1974-thumb.webp",
+        "sizeKB": 18
+      }
+    }
+  },
+  {
+    "original": "_TSS1979.jpg",
+    "shoot": "shoot1",
+    "originalWidth": 4672,
+    "originalHeight": 7008,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS1979-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot1/_TSS1979-full.webp",
+        "sizeKB": 139
+      },
+      "card": {
+        "filename": "_TSS1979-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot1/_TSS1979-card.webp",
+        "sizeKB": 35
+      },
+      "thumb": {
+        "filename": "_TSS1979-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot1/_TSS1979-thumb.webp",
+        "sizeKB": 14
+      }
+    }
+  },
+  {
+    "original": "_TSS2011.jpg",
+    "shoot": "shoot1",
+    "originalWidth": 4672,
+    "originalHeight": 7008,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS2011-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot1/_TSS2011-full.webp",
+        "sizeKB": 123
+      },
+      "card": {
+        "filename": "_TSS2011-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot1/_TSS2011-card.webp",
+        "sizeKB": 25
+      },
+      "thumb": {
+        "filename": "_TSS2011-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot1/_TSS2011-thumb.webp",
+        "sizeKB": 9
+      }
+    }
+  },
+  {
+    "original": "_TSS2015.jpg",
+    "shoot": "shoot1",
+    "originalWidth": 4672,
+    "originalHeight": 7008,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS2015-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot1/_TSS2015-full.webp",
+        "sizeKB": 163
+      },
+      "card": {
+        "filename": "_TSS2015-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot1/_TSS2015-card.webp",
+        "sizeKB": 30
+      },
+      "thumb": {
+        "filename": "_TSS2015-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot1/_TSS2015-thumb.webp",
+        "sizeKB": 11
+      }
+    }
+  },
+  {
+    "original": "_TSS2017.jpg",
+    "shoot": "shoot1",
+    "originalWidth": 4672,
+    "originalHeight": 6913,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS2017-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot1/_TSS2017-full.webp",
+        "sizeKB": 108
+      },
+      "card": {
+        "filename": "_TSS2017-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot1/_TSS2017-card.webp",
+        "sizeKB": 24
+      },
+      "thumb": {
+        "filename": "_TSS2017-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot1/_TSS2017-thumb.webp",
+        "sizeKB": 9
+      }
+    }
+  },
+  {
+    "original": "_TSS2018.jpg",
+    "shoot": "shoot1",
+    "originalWidth": 4672,
+    "originalHeight": 7008,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS2018-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot1/_TSS2018-full.webp",
+        "sizeKB": 122
+      },
+      "card": {
+        "filename": "_TSS2018-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot1/_TSS2018-card.webp",
+        "sizeKB": 26
+      },
+      "thumb": {
+        "filename": "_TSS2018-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot1/_TSS2018-thumb.webp",
+        "sizeKB": 10
+      }
+    }
+  },
+  {
+    "original": "_TSS2023.jpg",
+    "shoot": "shoot1",
+    "originalWidth": 4519,
+    "originalHeight": 6779,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS2023-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot1/_TSS2023-full.webp",
+        "sizeKB": 199
+      },
+      "card": {
+        "filename": "_TSS2023-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot1/_TSS2023-card.webp",
+        "sizeKB": 45
+      },
+      "thumb": {
+        "filename": "_TSS2023-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot1/_TSS2023-thumb.webp",
+        "sizeKB": 19
+      }
+    }
+  },
+  {
+    "original": "_TSS2026.jpg",
+    "shoot": "shoot1",
+    "originalWidth": 4672,
+    "originalHeight": 7008,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS2026-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot1/_TSS2026-full.webp",
+        "sizeKB": 190
+      },
+      "card": {
+        "filename": "_TSS2026-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot1/_TSS2026-card.webp",
+        "sizeKB": 43
+      },
+      "thumb": {
+        "filename": "_TSS2026-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot1/_TSS2026-thumb.webp",
+        "sizeKB": 17
+      }
+    }
+  },
+  {
+    "original": "_TSS2030.jpg",
+    "shoot": "shoot1",
+    "originalWidth": 4672,
+    "originalHeight": 7008,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS2030-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot1/_TSS2030-full.webp",
+        "sizeKB": 229
+      },
+      "card": {
+        "filename": "_TSS2030-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot1/_TSS2030-card.webp",
+        "sizeKB": 47
+      },
+      "thumb": {
+        "filename": "_TSS2030-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot1/_TSS2030-thumb.webp",
+        "sizeKB": 18
+      }
+    }
+  },
+  {
+    "original": "_TSS2034.jpg",
+    "shoot": "shoot1",
+    "originalWidth": 4498,
+    "originalHeight": 6866,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS2034-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot1/_TSS2034-full.webp",
+        "sizeKB": 335
+      },
+      "card": {
+        "filename": "_TSS2034-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot1/_TSS2034-card.webp",
+        "sizeKB": 66
+      },
+      "thumb": {
+        "filename": "_TSS2034-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot1/_TSS2034-thumb.webp",
+        "sizeKB": 24
+      }
+    }
+  },
+  {
+    "original": "_TSS2054.jpg",
+    "shoot": "shoot1",
+    "originalWidth": 4672,
+    "originalHeight": 7008,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS2054-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot1/_TSS2054-full.webp",
+        "sizeKB": 219
+      },
+      "card": {
+        "filename": "_TSS2054-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot1/_TSS2054-card.webp",
+        "sizeKB": 52
+      },
+      "thumb": {
+        "filename": "_TSS2054-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot1/_TSS2054-thumb.webp",
+        "sizeKB": 20
+      }
+    }
+  },
+  {
+    "original": "_TSS2062.jpg",
+    "shoot": "shoot2",
+    "originalWidth": 4672,
+    "originalHeight": 7008,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS2062-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot2/_TSS2062-full.webp",
+        "sizeKB": 292
+      },
+      "card": {
+        "filename": "_TSS2062-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot2/_TSS2062-card.webp",
+        "sizeKB": 69
+      },
+      "thumb": {
+        "filename": "_TSS2062-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot2/_TSS2062-thumb.webp",
+        "sizeKB": 26
+      }
+    }
+  },
+  {
+    "original": "_TSS2073.jpg",
+    "shoot": "shoot2",
+    "originalWidth": 4672,
+    "originalHeight": 7008,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS2073-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot2/_TSS2073-full.webp",
+        "sizeKB": 152
+      },
+      "card": {
+        "filename": "_TSS2073-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot2/_TSS2073-card.webp",
+        "sizeKB": 36
+      },
+      "thumb": {
+        "filename": "_TSS2073-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot2/_TSS2073-thumb.webp",
+        "sizeKB": 15
+      }
+    }
+  },
+  {
+    "original": "_TSS2074.jpg",
+    "shoot": "shoot2",
+    "originalWidth": 4672,
+    "originalHeight": 7008,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS2074-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot2/_TSS2074-full.webp",
+        "sizeKB": 223
+      },
+      "card": {
+        "filename": "_TSS2074-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot2/_TSS2074-card.webp",
+        "sizeKB": 42
+      },
+      "thumb": {
+        "filename": "_TSS2074-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot2/_TSS2074-thumb.webp",
+        "sizeKB": 15
+      }
+    }
+  },
+  {
+    "original": "_TSS2075.jpg",
+    "shoot": "shoot2",
+    "originalWidth": 4672,
+    "originalHeight": 7008,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS2075-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot2/_TSS2075-full.webp",
+        "sizeKB": 129
+      },
+      "card": {
+        "filename": "_TSS2075-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot2/_TSS2075-card.webp",
+        "sizeKB": 33
+      },
+      "thumb": {
+        "filename": "_TSS2075-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot2/_TSS2075-thumb.webp",
+        "sizeKB": 12
+      }
+    }
+  },
+  {
+    "original": "_TSS2077.jpg",
+    "shoot": "shoot2",
+    "originalWidth": 4672,
+    "originalHeight": 7008,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS2077-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot2/_TSS2077-full.webp",
+        "sizeKB": 117
+      },
+      "card": {
+        "filename": "_TSS2077-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot2/_TSS2077-card.webp",
+        "sizeKB": 29
+      },
+      "thumb": {
+        "filename": "_TSS2077-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot2/_TSS2077-thumb.webp",
+        "sizeKB": 12
+      }
+    }
+  },
+  {
+    "original": "_TSS2078.jpg",
+    "shoot": "shoot2",
+    "originalWidth": 4672,
+    "originalHeight": 7008,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS2078-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot2/_TSS2078-full.webp",
+        "sizeKB": 149
+      },
+      "card": {
+        "filename": "_TSS2078-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot2/_TSS2078-card.webp",
+        "sizeKB": 37
+      },
+      "thumb": {
+        "filename": "_TSS2078-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot2/_TSS2078-thumb.webp",
+        "sizeKB": 14
+      }
+    }
+  },
+  {
+    "original": "_TSS2081.jpg",
+    "shoot": "shoot2",
+    "originalWidth": 4672,
+    "originalHeight": 7008,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS2081-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot2/_TSS2081-full.webp",
+        "sizeKB": 153
+      },
+      "card": {
+        "filename": "_TSS2081-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot2/_TSS2081-card.webp",
+        "sizeKB": 34
+      },
+      "thumb": {
+        "filename": "_TSS2081-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot2/_TSS2081-thumb.webp",
+        "sizeKB": 13
+      }
+    }
+  },
+  {
+    "original": "_TSS2103.jpg",
+    "shoot": "shoot2",
+    "originalWidth": 4672,
+    "originalHeight": 7008,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS2103-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot2/_TSS2103-full.webp",
+        "sizeKB": 102
+      },
+      "card": {
+        "filename": "_TSS2103-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot2/_TSS2103-card.webp",
+        "sizeKB": 24
+      },
+      "thumb": {
+        "filename": "_TSS2103-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot2/_TSS2103-thumb.webp",
+        "sizeKB": 10
+      }
+    }
+  },
+  {
+    "original": "_TSS2108.jpg",
+    "shoot": "shoot2",
+    "originalWidth": 4672,
+    "originalHeight": 7008,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS2108-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot2/_TSS2108-full.webp",
+        "sizeKB": 151
+      },
+      "card": {
+        "filename": "_TSS2108-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot2/_TSS2108-card.webp",
+        "sizeKB": 34
+      },
+      "thumb": {
+        "filename": "_TSS2108-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot2/_TSS2108-thumb.webp",
+        "sizeKB": 13
+      }
+    }
+  },
+  {
+    "original": "_TSS2109.jpg",
+    "shoot": "shoot2",
+    "originalWidth": 4672,
+    "originalHeight": 7008,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS2109-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot2/_TSS2109-full.webp",
+        "sizeKB": 141
+      },
+      "card": {
+        "filename": "_TSS2109-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot2/_TSS2109-card.webp",
+        "sizeKB": 33
+      },
+      "thumb": {
+        "filename": "_TSS2109-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot2/_TSS2109-thumb.webp",
+        "sizeKB": 13
+      }
+    }
+  },
+  {
+    "original": "_TSS2114.jpg",
+    "shoot": "shoot2",
+    "originalWidth": 4672,
+    "originalHeight": 7008,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS2114-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot2/_TSS2114-full.webp",
+        "sizeKB": 160
+      },
+      "card": {
+        "filename": "_TSS2114-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot2/_TSS2114-card.webp",
+        "sizeKB": 35
+      },
+      "thumb": {
+        "filename": "_TSS2114-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot2/_TSS2114-thumb.webp",
+        "sizeKB": 13
+      }
+    }
+  },
+  {
+    "original": "_TSS2116.jpg",
+    "shoot": "shoot2",
+    "originalWidth": 4672,
+    "originalHeight": 7008,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS2116-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot2/_TSS2116-full.webp",
+        "sizeKB": 191
+      },
+      "card": {
+        "filename": "_TSS2116-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot2/_TSS2116-card.webp",
+        "sizeKB": 37
+      },
+      "thumb": {
+        "filename": "_TSS2116-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot2/_TSS2116-thumb.webp",
+        "sizeKB": 13
+      }
+    }
+  },
+  {
+    "original": "_TSS2129.jpg",
+    "shoot": "shoot2",
+    "originalWidth": 4672,
+    "originalHeight": 7008,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS2129-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot2/_TSS2129-full.webp",
+        "sizeKB": 235
+      },
+      "card": {
+        "filename": "_TSS2129-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot2/_TSS2129-card.webp",
+        "sizeKB": 58
+      },
+      "thumb": {
+        "filename": "_TSS2129-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot2/_TSS2129-thumb.webp",
+        "sizeKB": 22
+      }
+    }
+  },
+  {
+    "original": "_TSS2157.jpg",
+    "shoot": "shoot2",
+    "originalWidth": 4672,
+    "originalHeight": 7008,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS2157-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot2/_TSS2157-full.webp",
+        "sizeKB": 172
+      },
+      "card": {
+        "filename": "_TSS2157-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot2/_TSS2157-card.webp",
+        "sizeKB": 31
+      },
+      "thumb": {
+        "filename": "_TSS2157-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot2/_TSS2157-thumb.webp",
+        "sizeKB": 12
+      }
+    }
+  },
+  {
+    "original": "_TSS2158.jpg",
+    "shoot": "shoot2",
+    "originalWidth": 4561,
+    "originalHeight": 6842,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS2158-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot2/_TSS2158-full.webp",
+        "sizeKB": 116
+      },
+      "card": {
+        "filename": "_TSS2158-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot2/_TSS2158-card.webp",
+        "sizeKB": 30
+      },
+      "thumb": {
+        "filename": "_TSS2158-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot2/_TSS2158-thumb.webp",
+        "sizeKB": 13
+      }
+    }
+  },
+  {
+    "original": "_TSS2187.jpg",
+    "shoot": "shoot2",
+    "originalWidth": 4672,
+    "originalHeight": 7008,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS2187-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot2/_TSS2187-full.webp",
+        "sizeKB": 347
+      },
+      "card": {
+        "filename": "_TSS2187-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot2/_TSS2187-card.webp",
+        "sizeKB": 62
+      },
+      "thumb": {
+        "filename": "_TSS2187-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot2/_TSS2187-thumb.webp",
+        "sizeKB": 23
+      }
+    }
+  },
+  {
+    "original": "_TSS2188.jpg",
+    "shoot": "shoot2",
+    "originalWidth": 4672,
+    "originalHeight": 7008,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS2188-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot2/_TSS2188-full.webp",
+        "sizeKB": 318
+      },
+      "card": {
+        "filename": "_TSS2188-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot2/_TSS2188-card.webp",
+        "sizeKB": 62
+      },
+      "thumb": {
+        "filename": "_TSS2188-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot2/_TSS2188-thumb.webp",
+        "sizeKB": 23
+      }
+    }
+  },
+  {
+    "original": "_TSS2197.jpg",
+    "shoot": "shoot2",
+    "originalWidth": 4672,
+    "originalHeight": 7008,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS2197-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot2/_TSS2197-full.webp",
+        "sizeKB": 234
+      },
+      "card": {
+        "filename": "_TSS2197-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot2/_TSS2197-card.webp",
+        "sizeKB": 60
+      },
+      "thumb": {
+        "filename": "_TSS2197-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot2/_TSS2197-thumb.webp",
+        "sizeKB": 24
+      }
+    }
+  },
+  {
+    "original": "_TSS2201.jpg",
+    "shoot": "shoot2",
+    "originalWidth": 4672,
+    "originalHeight": 7008,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS2201-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot2/_TSS2201-full.webp",
+        "sizeKB": 186
+      },
+      "card": {
+        "filename": "_TSS2201-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot2/_TSS2201-card.webp",
+        "sizeKB": 42
+      },
+      "thumb": {
+        "filename": "_TSS2201-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot2/_TSS2201-thumb.webp",
+        "sizeKB": 15
+      }
+    }
+  },
+  {
+    "original": "_TSS2202.jpg",
+    "shoot": "shoot2",
+    "originalWidth": 4672,
+    "originalHeight": 7008,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS2202-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot2/_TSS2202-full.webp",
+        "sizeKB": 176
+      },
+      "card": {
+        "filename": "_TSS2202-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot2/_TSS2202-card.webp",
+        "sizeKB": 41
+      },
+      "thumb": {
+        "filename": "_TSS2202-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot2/_TSS2202-thumb.webp",
+        "sizeKB": 16
+      }
+    }
+  },
+  {
+    "original": "_TSS2222.jpg",
+    "shoot": "shoot2",
+    "originalWidth": 4672,
+    "originalHeight": 7008,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS2222-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot2/_TSS2222-full.webp",
+        "sizeKB": 173
+      },
+      "card": {
+        "filename": "_TSS2222-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot2/_TSS2222-card.webp",
+        "sizeKB": 41
+      },
+      "thumb": {
+        "filename": "_TSS2222-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot2/_TSS2222-thumb.webp",
+        "sizeKB": 16
+      }
+    }
+  },
+  {
+    "original": "_TSS2223.jpg",
+    "shoot": "shoot2",
+    "originalWidth": 4672,
+    "originalHeight": 7008,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS2223-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot2/_TSS2223-full.webp",
+        "sizeKB": 179
+      },
+      "card": {
+        "filename": "_TSS2223-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot2/_TSS2223-card.webp",
+        "sizeKB": 46
+      },
+      "thumb": {
+        "filename": "_TSS2223-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot2/_TSS2223-thumb.webp",
+        "sizeKB": 19
+      }
+    }
+  },
+  {
+    "original": "_TSS2229.jpg",
+    "shoot": "shoot2",
+    "originalWidth": 4672,
+    "originalHeight": 7008,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS2229-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot2/_TSS2229-full.webp",
+        "sizeKB": 180
+      },
+      "card": {
+        "filename": "_TSS2229-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot2/_TSS2229-card.webp",
+        "sizeKB": 47
+      },
+      "thumb": {
+        "filename": "_TSS2229-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot2/_TSS2229-thumb.webp",
+        "sizeKB": 19
+      }
+    }
+  },
+  {
+    "original": "_TSS2233.jpg",
+    "shoot": "shoot2",
+    "originalWidth": 4672,
+    "originalHeight": 7008,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS2233-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot2/_TSS2233-full.webp",
+        "sizeKB": 166
+      },
+      "card": {
+        "filename": "_TSS2233-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot2/_TSS2233-card.webp",
+        "sizeKB": 45
+      },
+      "thumb": {
+        "filename": "_TSS2233-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot2/_TSS2233-thumb.webp",
+        "sizeKB": 19
+      }
+    }
+  },
+  {
+    "original": "_TSS2237.jpg",
+    "shoot": "shoot2",
+    "originalWidth": 4672,
+    "originalHeight": 7008,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS2237-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot2/_TSS2237-full.webp",
+        "sizeKB": 417
+      },
+      "card": {
+        "filename": "_TSS2237-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot2/_TSS2237-card.webp",
+        "sizeKB": 71
+      },
+      "thumb": {
+        "filename": "_TSS2237-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot2/_TSS2237-thumb.webp",
+        "sizeKB": 22
+      }
+    }
+  },
+  {
+    "original": "_TSS2249.jpg",
+    "shoot": "shoot2",
+    "originalWidth": 4672,
+    "originalHeight": 7008,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS2249-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot2/_TSS2249-full.webp",
+        "sizeKB": 252
+      },
+      "card": {
+        "filename": "_TSS2249-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot2/_TSS2249-card.webp",
+        "sizeKB": 42
+      },
+      "thumb": {
+        "filename": "_TSS2249-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot2/_TSS2249-thumb.webp",
+        "sizeKB": 14
+      }
+    }
+  },
+  {
+    "original": "_TSS2276.jpg",
+    "shoot": "shoot2",
+    "originalWidth": 6776,
+    "originalHeight": 4672,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS2276-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot2/_TSS2276-full.webp",
+        "sizeKB": 108
+      },
+      "card": {
+        "filename": "_TSS2276-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot2/_TSS2276-card.webp",
+        "sizeKB": 26
+      },
+      "thumb": {
+        "filename": "_TSS2276-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot2/_TSS2276-thumb.webp",
+        "sizeKB": 10
+      }
+    }
+  },
+  {
+    "original": "_TSS2284.jpg",
+    "shoot": "shoot2",
+    "originalWidth": 4672,
+    "originalHeight": 7008,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS2284-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot2/_TSS2284-full.webp",
+        "sizeKB": 456
+      },
+      "card": {
+        "filename": "_TSS2284-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot2/_TSS2284-card.webp",
+        "sizeKB": 74
+      },
+      "thumb": {
+        "filename": "_TSS2284-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot2/_TSS2284-thumb.webp",
+        "sizeKB": 24
+      }
+    }
+  },
+  {
+    "original": "_TSS2313.jpg",
+    "shoot": "shoot2",
+    "originalWidth": 4614,
+    "originalHeight": 6921,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS2313-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot2/_TSS2313-full.webp",
+        "sizeKB": 269
+      },
+      "card": {
+        "filename": "_TSS2313-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot2/_TSS2313-card.webp",
+        "sizeKB": 53
+      },
+      "thumb": {
+        "filename": "_TSS2313-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot2/_TSS2313-thumb.webp",
+        "sizeKB": 19
+      }
+    }
+  },
+  {
+    "original": "_TSS2315.jpg",
+    "shoot": "shoot2",
+    "originalWidth": 4588,
+    "originalHeight": 6882,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS2315-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot2/_TSS2315-full.webp",
+        "sizeKB": 305
+      },
+      "card": {
+        "filename": "_TSS2315-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot2/_TSS2315-card.webp",
+        "sizeKB": 69
+      },
+      "thumb": {
+        "filename": "_TSS2315-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot2/_TSS2315-thumb.webp",
+        "sizeKB": 24
+      }
+    }
+  },
+  {
+    "original": "_TSS2323.jpg",
+    "shoot": "shoot2",
+    "originalWidth": 4672,
+    "originalHeight": 7008,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS2323-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot2/_TSS2323-full.webp",
+        "sizeKB": 377
+      },
+      "card": {
+        "filename": "_TSS2323-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot2/_TSS2323-card.webp",
+        "sizeKB": 62
+      },
+      "thumb": {
+        "filename": "_TSS2323-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot2/_TSS2323-thumb.webp",
+        "sizeKB": 19
+      }
+    }
+  },
+  {
+    "original": "_TSS2324.jpg",
+    "shoot": "shoot2",
+    "originalWidth": 4672,
+    "originalHeight": 7008,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS2324-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot2/_TSS2324-full.webp",
+        "sizeKB": 301
+      },
+      "card": {
+        "filename": "_TSS2324-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot2/_TSS2324-card.webp",
+        "sizeKB": 58
+      },
+      "thumb": {
+        "filename": "_TSS2324-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot2/_TSS2324-thumb.webp",
+        "sizeKB": 19
+      }
+    }
+  },
+  {
+    "original": "_TSS2332.jpg",
+    "shoot": "shoot2",
+    "originalWidth": 4672,
+    "originalHeight": 7008,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS2332-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot2/_TSS2332-full.webp",
+        "sizeKB": 310
+      },
+      "card": {
+        "filename": "_TSS2332-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot2/_TSS2332-card.webp",
+        "sizeKB": 60
+      },
+      "thumb": {
+        "filename": "_TSS2332-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot2/_TSS2332-thumb.webp",
+        "sizeKB": 20
+      }
+    }
+  },
+  {
+    "original": "_TSS2399.jpg",
+    "shoot": "shoot2",
+    "originalWidth": 7008,
+    "originalHeight": 4672,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS2399-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot2/_TSS2399-full.webp",
+        "sizeKB": 190
+      },
+      "card": {
+        "filename": "_TSS2399-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot2/_TSS2399-card.webp",
+        "sizeKB": 44
+      },
+      "thumb": {
+        "filename": "_TSS2399-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot2/_TSS2399-thumb.webp",
+        "sizeKB": 16
+      }
+    }
+  },
+  {
+    "original": "_TSS2407.jpg",
+    "shoot": "shoot2",
+    "originalWidth": 4672,
+    "originalHeight": 7008,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS2407-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot2/_TSS2407-full.webp",
+        "sizeKB": 466
+      },
+      "card": {
+        "filename": "_TSS2407-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot2/_TSS2407-card.webp",
+        "sizeKB": 101
+      },
+      "thumb": {
+        "filename": "_TSS2407-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot2/_TSS2407-thumb.webp",
+        "sizeKB": 34
+      }
+    }
+  },
+  {
+    "original": "_TSS1293.jpg",
+    "shoot": "shoot3",
+    "originalWidth": 4672,
+    "originalHeight": 7008,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS1293-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot3/_TSS1293-full.webp",
+        "sizeKB": 120
+      },
+      "card": {
+        "filename": "_TSS1293-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot3/_TSS1293-card.webp",
+        "sizeKB": 32
+      },
+      "thumb": {
+        "filename": "_TSS1293-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot3/_TSS1293-thumb.webp",
+        "sizeKB": 13
+      }
+    }
+  },
+  {
+    "original": "_TSS1299.jpg",
+    "shoot": "shoot3",
+    "originalWidth": 4609,
+    "originalHeight": 6914,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS1299-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot3/_TSS1299-full.webp",
+        "sizeKB": 188
+      },
+      "card": {
+        "filename": "_TSS1299-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot3/_TSS1299-card.webp",
+        "sizeKB": 51
+      },
+      "thumb": {
+        "filename": "_TSS1299-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot3/_TSS1299-thumb.webp",
+        "sizeKB": 21
+      }
+    }
+  },
+  {
+    "original": "_TSS1301.jpg",
+    "shoot": "shoot3",
+    "originalWidth": 4672,
+    "originalHeight": 7008,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS1301-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot3/_TSS1301-full.webp",
+        "sizeKB": 259
+      },
+      "card": {
+        "filename": "_TSS1301-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot3/_TSS1301-card.webp",
+        "sizeKB": 65
+      },
+      "thumb": {
+        "filename": "_TSS1301-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot3/_TSS1301-thumb.webp",
+        "sizeKB": 25
+      }
+    }
+  },
+  {
+    "original": "_TSS1304.jpg",
+    "shoot": "shoot3",
+    "originalWidth": 4672,
+    "originalHeight": 7008,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS1304-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot3/_TSS1304-full.webp",
+        "sizeKB": 253
+      },
+      "card": {
+        "filename": "_TSS1304-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot3/_TSS1304-card.webp",
+        "sizeKB": 60
+      },
+      "thumb": {
+        "filename": "_TSS1304-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot3/_TSS1304-thumb.webp",
+        "sizeKB": 23
+      }
+    }
+  },
+  {
+    "original": "_TSS1308.jpg",
+    "shoot": "shoot3",
+    "originalWidth": 4672,
+    "originalHeight": 7008,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS1308-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot3/_TSS1308-full.webp",
+        "sizeKB": 190
+      },
+      "card": {
+        "filename": "_TSS1308-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot3/_TSS1308-card.webp",
+        "sizeKB": 50
+      },
+      "thumb": {
+        "filename": "_TSS1308-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot3/_TSS1308-thumb.webp",
+        "sizeKB": 20
+      }
+    }
+  },
+  {
+    "original": "_TSS1309.jpg",
+    "shoot": "shoot3",
+    "originalWidth": 4672,
+    "originalHeight": 7008,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS1309-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot3/_TSS1309-full.webp",
+        "sizeKB": 159
+      },
+      "card": {
+        "filename": "_TSS1309-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot3/_TSS1309-card.webp",
+        "sizeKB": 45
+      },
+      "thumb": {
+        "filename": "_TSS1309-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot3/_TSS1309-thumb.webp",
+        "sizeKB": 19
+      }
+    }
+  },
+  {
+    "original": "_TSS1352.jpg",
+    "shoot": "shoot3",
+    "originalWidth": 4672,
+    "originalHeight": 7008,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS1352-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot3/_TSS1352-full.webp",
+        "sizeKB": 110
+      },
+      "card": {
+        "filename": "_TSS1352-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot3/_TSS1352-card.webp",
+        "sizeKB": 28
+      },
+      "thumb": {
+        "filename": "_TSS1352-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot3/_TSS1352-thumb.webp",
+        "sizeKB": 11
+      }
+    }
+  },
+  {
+    "original": "_TSS1370.jpg",
+    "shoot": "shoot3",
+    "originalWidth": 4672,
+    "originalHeight": 7008,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS1370-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot3/_TSS1370-full.webp",
+        "sizeKB": 152
+      },
+      "card": {
+        "filename": "_TSS1370-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot3/_TSS1370-card.webp",
+        "sizeKB": 45
+      },
+      "thumb": {
+        "filename": "_TSS1370-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot3/_TSS1370-thumb.webp",
+        "sizeKB": 18
+      }
+    }
+  },
+  {
+    "original": "_TSS1400.jpg",
+    "shoot": "shoot3",
+    "originalWidth": 4401,
+    "originalHeight": 6601,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS1400-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot3/_TSS1400-full.webp",
+        "sizeKB": 216
+      },
+      "card": {
+        "filename": "_TSS1400-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot3/_TSS1400-card.webp",
+        "sizeKB": 53
+      },
+      "thumb": {
+        "filename": "_TSS1400-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot3/_TSS1400-thumb.webp",
+        "sizeKB": 19
+      }
+    }
+  },
+  {
+    "original": "_TSS1413.jpg",
+    "shoot": "shoot3",
+    "originalWidth": 4672,
+    "originalHeight": 7008,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS1413-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot3/_TSS1413-full.webp",
+        "sizeKB": 297
+      },
+      "card": {
+        "filename": "_TSS1413-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot3/_TSS1413-card.webp",
+        "sizeKB": 66
+      },
+      "thumb": {
+        "filename": "_TSS1413-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot3/_TSS1413-thumb.webp",
+        "sizeKB": 21
+      }
+    }
+  },
+  {
+    "original": "_TSS1414.jpg",
+    "shoot": "shoot3",
+    "originalWidth": 4672,
+    "originalHeight": 7008,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS1414-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot3/_TSS1414-full.webp",
+        "sizeKB": 297
+      },
+      "card": {
+        "filename": "_TSS1414-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot3/_TSS1414-card.webp",
+        "sizeKB": 66
+      },
+      "thumb": {
+        "filename": "_TSS1414-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot3/_TSS1414-thumb.webp",
+        "sizeKB": 22
+      }
+    }
+  },
+  {
+    "original": "_TSS1471.jpg",
+    "shoot": "shoot3",
+    "originalWidth": 4672,
+    "originalHeight": 7008,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS1471-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot3/_TSS1471-full.webp",
+        "sizeKB": 183
+      },
+      "card": {
+        "filename": "_TSS1471-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot3/_TSS1471-card.webp",
+        "sizeKB": 48
+      },
+      "thumb": {
+        "filename": "_TSS1471-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot3/_TSS1471-thumb.webp",
+        "sizeKB": 18
+      }
+    }
+  },
+  {
+    "original": "_TSS1475.jpg",
+    "shoot": "shoot3",
+    "originalWidth": 4672,
+    "originalHeight": 7008,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS1475-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot3/_TSS1475-full.webp",
+        "sizeKB": 105
+      },
+      "card": {
+        "filename": "_TSS1475-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot3/_TSS1475-card.webp",
+        "sizeKB": 26
+      },
+      "thumb": {
+        "filename": "_TSS1475-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot3/_TSS1475-thumb.webp",
+        "sizeKB": 11
+      }
+    }
+  },
+  {
+    "original": "_TSS1495.jpg",
+    "shoot": "shoot3",
+    "originalWidth": 4672,
+    "originalHeight": 7008,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS1495-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot3/_TSS1495-full.webp",
+        "sizeKB": 349
+      },
+      "card": {
+        "filename": "_TSS1495-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot3/_TSS1495-card.webp",
+        "sizeKB": 90
+      },
+      "thumb": {
+        "filename": "_TSS1495-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot3/_TSS1495-thumb.webp",
+        "sizeKB": 32
+      }
+    }
+  },
+  {
+    "original": "_TSS1497.jpg",
+    "shoot": "shoot3",
+    "originalWidth": 4672,
+    "originalHeight": 7008,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS1497-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot3/_TSS1497-full.webp",
+        "sizeKB": 319
+      },
+      "card": {
+        "filename": "_TSS1497-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot3/_TSS1497-card.webp",
+        "sizeKB": 82
+      },
+      "thumb": {
+        "filename": "_TSS1497-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot3/_TSS1497-thumb.webp",
+        "sizeKB": 30
+      }
+    }
+  },
+  {
+    "original": "_TSS1507.jpg",
+    "shoot": "shoot3",
+    "originalWidth": 4425,
+    "originalHeight": 6263,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS1507-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot3/_TSS1507-full.webp",
+        "sizeKB": 378
+      },
+      "card": {
+        "filename": "_TSS1507-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot3/_TSS1507-card.webp",
+        "sizeKB": 96
+      },
+      "thumb": {
+        "filename": "_TSS1507-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot3/_TSS1507-thumb.webp",
+        "sizeKB": 32
+      }
+    }
+  },
+  {
+    "original": "_TSS1508.jpg",
+    "shoot": "shoot3",
+    "originalWidth": 4577,
+    "originalHeight": 6407,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS1508-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot3/_TSS1508-full.webp",
+        "sizeKB": 313
+      },
+      "card": {
+        "filename": "_TSS1508-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot3/_TSS1508-card.webp",
+        "sizeKB": 78
+      },
+      "thumb": {
+        "filename": "_TSS1508-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot3/_TSS1508-thumb.webp",
+        "sizeKB": 29
+      }
+    }
+  },
+  {
+    "original": "_TSS1517.jpg",
+    "shoot": "shoot3",
+    "originalWidth": 4672,
+    "originalHeight": 7008,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS1517-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot3/_TSS1517-full.webp",
+        "sizeKB": 246
+      },
+      "card": {
+        "filename": "_TSS1517-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot3/_TSS1517-card.webp",
+        "sizeKB": 62
+      },
+      "thumb": {
+        "filename": "_TSS1517-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot3/_TSS1517-thumb.webp",
+        "sizeKB": 23
+      }
+    }
+  },
+  {
+    "original": "_TSS1563.jpg",
+    "shoot": "shoot3",
+    "originalWidth": 4672,
+    "originalHeight": 7008,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS1563-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot3/_TSS1563-full.webp",
+        "sizeKB": 348
+      },
+      "card": {
+        "filename": "_TSS1563-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot3/_TSS1563-card.webp",
+        "sizeKB": 83
+      },
+      "thumb": {
+        "filename": "_TSS1563-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot3/_TSS1563-thumb.webp",
+        "sizeKB": 28
+      }
+    }
+  },
+  {
+    "original": "_TSS1564.jpg",
+    "shoot": "shoot3",
+    "originalWidth": 4672,
+    "originalHeight": 7008,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS1564-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot3/_TSS1564-full.webp",
+        "sizeKB": 345
+      },
+      "card": {
+        "filename": "_TSS1564-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot3/_TSS1564-card.webp",
+        "sizeKB": 83
+      },
+      "thumb": {
+        "filename": "_TSS1564-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot3/_TSS1564-thumb.webp",
+        "sizeKB": 29
+      }
+    }
+  },
+  {
+    "original": "_TSS1565.jpg",
+    "shoot": "shoot3",
+    "originalWidth": 4672,
+    "originalHeight": 7008,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS1565-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot3/_TSS1565-full.webp",
+        "sizeKB": 358
+      },
+      "card": {
+        "filename": "_TSS1565-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot3/_TSS1565-card.webp",
+        "sizeKB": 81
+      },
+      "thumb": {
+        "filename": "_TSS1565-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot3/_TSS1565-thumb.webp",
+        "sizeKB": 28
+      }
+    }
+  },
+  {
+    "original": "_TSS1601.jpg",
+    "shoot": "shoot3",
+    "originalWidth": 4672,
+    "originalHeight": 7008,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS1601-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot3/_TSS1601-full.webp",
+        "sizeKB": 164
+      },
+      "card": {
+        "filename": "_TSS1601-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot3/_TSS1601-card.webp",
+        "sizeKB": 46
+      },
+      "thumb": {
+        "filename": "_TSS1601-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot3/_TSS1601-thumb.webp",
+        "sizeKB": 18
+      }
+    }
+  },
+  {
+    "original": "_TSS1622.jpg",
+    "shoot": "shoot3",
+    "originalWidth": 4557,
+    "originalHeight": 6835,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS1622-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot3/_TSS1622-full.webp",
+        "sizeKB": 452
+      },
+      "card": {
+        "filename": "_TSS1622-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot3/_TSS1622-card.webp",
+        "sizeKB": 113
+      },
+      "thumb": {
+        "filename": "_TSS1622-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot3/_TSS1622-thumb.webp",
+        "sizeKB": 37
+      }
+    }
+  },
+  {
+    "original": "_TSS1642.jpg",
+    "shoot": "shoot3",
+    "originalWidth": 4672,
+    "originalHeight": 7008,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS1642-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot3/_TSS1642-full.webp",
+        "sizeKB": 163
+      },
+      "card": {
+        "filename": "_TSS1642-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot3/_TSS1642-card.webp",
+        "sizeKB": 41
+      },
+      "thumb": {
+        "filename": "_TSS1642-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot3/_TSS1642-thumb.webp",
+        "sizeKB": 18
+      }
+    }
+  },
+  {
+    "original": "_TSS1665.jpg",
+    "shoot": "shoot3",
+    "originalWidth": 4672,
+    "originalHeight": 7008,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS1665-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot3/_TSS1665-full.webp",
+        "sizeKB": 122
+      },
+      "card": {
+        "filename": "_TSS1665-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot3/_TSS1665-card.webp",
+        "sizeKB": 22
+      },
+      "thumb": {
+        "filename": "_TSS1665-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot3/_TSS1665-thumb.webp",
+        "sizeKB": 9
+      }
+    }
+  },
+  {
+    "original": "_TSS1736.jpg",
+    "shoot": "shoot3",
+    "originalWidth": 4422,
+    "originalHeight": 6047,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS1736-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot3/_TSS1736-full.webp",
+        "sizeKB": 94
+      },
+      "card": {
+        "filename": "_TSS1736-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot3/_TSS1736-card.webp",
+        "sizeKB": 24
+      },
+      "thumb": {
+        "filename": "_TSS1736-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot3/_TSS1736-thumb.webp",
+        "sizeKB": 10
+      }
+    }
+  },
+  {
+    "original": "_TSS1760.jpg",
+    "shoot": "shoot3",
+    "originalWidth": 4623,
+    "originalHeight": 6934,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS1760-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot3/_TSS1760-full.webp",
+        "sizeKB": 147
+      },
+      "card": {
+        "filename": "_TSS1760-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot3/_TSS1760-card.webp",
+        "sizeKB": 36
+      },
+      "thumb": {
+        "filename": "_TSS1760-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot3/_TSS1760-thumb.webp",
+        "sizeKB": 14
+      }
+    }
+  },
+  {
+    "original": "_TSS1761.jpg",
+    "shoot": "shoot3",
+    "originalWidth": 4672,
+    "originalHeight": 7008,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS1761-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot3/_TSS1761-full.webp",
+        "sizeKB": 156
+      },
+      "card": {
+        "filename": "_TSS1761-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot3/_TSS1761-card.webp",
+        "sizeKB": 36
+      },
+      "thumb": {
+        "filename": "_TSS1761-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot3/_TSS1761-thumb.webp",
+        "sizeKB": 14
+      }
+    }
+  },
+  {
+    "original": "_TSS1768.jpg",
+    "shoot": "shoot3",
+    "originalWidth": 4672,
+    "originalHeight": 7008,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS1768-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot3/_TSS1768-full.webp",
+        "sizeKB": 145
+      },
+      "card": {
+        "filename": "_TSS1768-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot3/_TSS1768-card.webp",
+        "sizeKB": 35
+      },
+      "thumb": {
+        "filename": "_TSS1768-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot3/_TSS1768-thumb.webp",
+        "sizeKB": 13
+      }
+    }
+  },
+  {
+    "original": "_TSS1780.jpg",
+    "shoot": "shoot3",
+    "originalWidth": 4643,
+    "originalHeight": 6964,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS1780-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot3/_TSS1780-full.webp",
+        "sizeKB": 279
+      },
+      "card": {
+        "filename": "_TSS1780-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot3/_TSS1780-card.webp",
+        "sizeKB": 77
+      },
+      "thumb": {
+        "filename": "_TSS1780-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot3/_TSS1780-thumb.webp",
+        "sizeKB": 31
+      }
+    }
+  },
+  {
+    "original": "_TSS1799.jpg",
+    "shoot": "shoot3",
+    "originalWidth": 4672,
+    "originalHeight": 7008,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS1799-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot3/_TSS1799-full.webp",
+        "sizeKB": 219
+      },
+      "card": {
+        "filename": "_TSS1799-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot3/_TSS1799-card.webp",
+        "sizeKB": 51
+      },
+      "thumb": {
+        "filename": "_TSS1799-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot3/_TSS1799-thumb.webp",
+        "sizeKB": 20
+      }
+    }
+  },
+  {
+    "original": "_TSS1802.jpg",
+    "shoot": "shoot3",
+    "originalWidth": 4672,
+    "originalHeight": 7008,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS1802-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot3/_TSS1802-full.webp",
+        "sizeKB": 269
+      },
+      "card": {
+        "filename": "_TSS1802-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot3/_TSS1802-card.webp",
+        "sizeKB": 69
+      },
+      "thumb": {
+        "filename": "_TSS1802-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot3/_TSS1802-thumb.webp",
+        "sizeKB": 28
+      }
+    }
+  },
+  {
+    "original": "_TSS1804.jpg",
+    "shoot": "shoot3",
+    "originalWidth": 7008,
+    "originalHeight": 4672,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS1804-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot3/_TSS1804-full.webp",
+        "sizeKB": 125
+      },
+      "card": {
+        "filename": "_TSS1804-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot3/_TSS1804-card.webp",
+        "sizeKB": 34
+      },
+      "thumb": {
+        "filename": "_TSS1804-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot3/_TSS1804-thumb.webp",
+        "sizeKB": 14
+      }
+    }
+  },
+  {
+    "original": "_TSS1808.jpg",
+    "shoot": "shoot3",
+    "originalWidth": 6841,
+    "originalHeight": 4561,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS1808-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot3/_TSS1808-full.webp",
+        "sizeKB": 102
+      },
+      "card": {
+        "filename": "_TSS1808-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot3/_TSS1808-card.webp",
+        "sizeKB": 28
+      },
+      "thumb": {
+        "filename": "_TSS1808-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot3/_TSS1808-thumb.webp",
+        "sizeKB": 12
+      }
+    }
+  },
+  {
+    "original": "_TSS1810.jpg",
+    "shoot": "shoot3",
+    "originalWidth": 4672,
+    "originalHeight": 7008,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS1810-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot3/_TSS1810-full.webp",
+        "sizeKB": 211
+      },
+      "card": {
+        "filename": "_TSS1810-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot3/_TSS1810-card.webp",
+        "sizeKB": 53
+      },
+      "thumb": {
+        "filename": "_TSS1810-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot3/_TSS1810-thumb.webp",
+        "sizeKB": 20
+      }
+    }
+  },
+  {
+    "original": "_TSS1813.jpg",
+    "shoot": "shoot3",
+    "originalWidth": 4363,
+    "originalHeight": 6545,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS1813-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot3/_TSS1813-full.webp",
+        "sizeKB": 158
+      },
+      "card": {
+        "filename": "_TSS1813-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot3/_TSS1813-card.webp",
+        "sizeKB": 43
+      },
+      "thumb": {
+        "filename": "_TSS1813-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot3/_TSS1813-thumb.webp",
+        "sizeKB": 18
+      }
+    }
+  },
+  {
+    "original": "_TSS1815.jpg",
+    "shoot": "shoot3",
+    "originalWidth": 4672,
+    "originalHeight": 7008,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS1815-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot3/_TSS1815-full.webp",
+        "sizeKB": 178
+      },
+      "card": {
+        "filename": "_TSS1815-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot3/_TSS1815-card.webp",
+        "sizeKB": 44
+      },
+      "thumb": {
+        "filename": "_TSS1815-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot3/_TSS1815-thumb.webp",
+        "sizeKB": 18
+      }
+    }
+  },
+  {
+    "original": "_TSS1819.jpg",
+    "shoot": "shoot3",
+    "originalWidth": 4672,
+    "originalHeight": 7008,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS1819-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot3/_TSS1819-full.webp",
+        "sizeKB": 191
+      },
+      "card": {
+        "filename": "_TSS1819-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot3/_TSS1819-card.webp",
+        "sizeKB": 49
+      },
+      "thumb": {
+        "filename": "_TSS1819-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot3/_TSS1819-thumb.webp",
+        "sizeKB": 20
+      }
+    }
+  },
+  {
+    "original": "_TSS1826.jpg",
+    "shoot": "shoot3",
+    "originalWidth": 4224,
+    "originalHeight": 6821,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS1826-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot3/_TSS1826-full.webp",
+        "sizeKB": 142
+      },
+      "card": {
+        "filename": "_TSS1826-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot3/_TSS1826-card.webp",
+        "sizeKB": 38
+      },
+      "thumb": {
+        "filename": "_TSS1826-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot3/_TSS1826-thumb.webp",
+        "sizeKB": 15
+      }
+    }
+  },
+  {
+    "original": "_TSS1830.jpg",
+    "shoot": "shoot3",
+    "originalWidth": 4438,
+    "originalHeight": 6657,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS1830-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot3/_TSS1830-full.webp",
+        "sizeKB": 125
+      },
+      "card": {
+        "filename": "_TSS1830-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot3/_TSS1830-card.webp",
+        "sizeKB": 33
+      },
+      "thumb": {
+        "filename": "_TSS1830-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot3/_TSS1830-thumb.webp",
+        "sizeKB": 14
+      }
+    }
+  },
+  {
+    "original": "_TSS1844.jpg",
+    "shoot": "shoot3",
+    "originalWidth": 7008,
+    "originalHeight": 4672,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS1844-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot3/_TSS1844-full.webp",
+        "sizeKB": 183
+      },
+      "card": {
+        "filename": "_TSS1844-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot3/_TSS1844-card.webp",
+        "sizeKB": 35
+      },
+      "thumb": {
+        "filename": "_TSS1844-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot3/_TSS1844-thumb.webp",
+        "sizeKB": 12
+      }
+    }
+  },
+  {
+    "original": "_TSS1845.jpg",
+    "shoot": "shoot3",
+    "originalWidth": 4672,
+    "originalHeight": 7008,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS1845-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot3/_TSS1845-full.webp",
+        "sizeKB": 286
+      },
+      "card": {
+        "filename": "_TSS1845-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot3/_TSS1845-card.webp",
+        "sizeKB": 69
+      },
+      "thumb": {
+        "filename": "_TSS1845-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot3/_TSS1845-thumb.webp",
+        "sizeKB": 24
+      }
+    }
+  },
+  {
+    "original": "_TSS1851.jpg",
+    "shoot": "shoot3",
+    "originalWidth": 7008,
+    "originalHeight": 4672,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS1851-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot3/_TSS1851-full.webp",
+        "sizeKB": 124
+      },
+      "card": {
+        "filename": "_TSS1851-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot3/_TSS1851-card.webp",
+        "sizeKB": 28
+      },
+      "thumb": {
+        "filename": "_TSS1851-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot3/_TSS1851-thumb.webp",
+        "sizeKB": 11
+      }
+    }
+  },
+  {
+    "original": "_TSS1852.jpg",
+    "shoot": "shoot3",
+    "originalWidth": 4672,
+    "originalHeight": 7008,
+    "originalSizeKB": null,
+    "variants": {
+      "full": {
+        "filename": "_TSS1852-full.webp",
+        "width": 1600,
+        "url": "/images/client-shoot/shoot3/_TSS1852-full.webp",
+        "sizeKB": 218
+      },
+      "card": {
+        "filename": "_TSS1852-card.webp",
+        "width": 600,
+        "url": "/images/client-shoot/shoot3/_TSS1852-card.webp",
+        "sizeKB": 48
+      },
+      "thumb": {
+        "filename": "_TSS1852-thumb.webp",
+        "width": 300,
+        "url": "/images/client-shoot/shoot3/_TSS1852-thumb.webp",
+        "sizeKB": 18
+      }
+    }
+  }
+]

@@ -30,6 +30,12 @@ import { products as staticProducts, categories as staticCategories, getRelatedP
 let productsCache: Product[] | null = null;
 let categoriesCache: string[] | null = null;
 
+export function invalidateCatalogueCache(): void {
+  productsCache = null;
+  categoriesCache = null;
+}
+
+
 async function getProductsSource(): Promise<Product[]> {
   if (productsCache) return productsCache;
 

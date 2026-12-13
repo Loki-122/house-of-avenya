@@ -44,7 +44,7 @@ export default function ProductGallery({
 
   return (
     <div className="flex flex-col-reverse gap-4 lg:flex-row lg:gap-6">
-      <ul className="flex shrink-0 gap-3 lg:w-20 lg:flex-col" aria-label={`${name} images`}>
+      <ul className="flex shrink-0 gap-3 lg:w-20 lg:self-start lg:flex-col" aria-label={`${name} images`}>
         {images.map((image, position) => {
           const isActive = position === index;
 
@@ -68,7 +68,7 @@ export default function ProductGallery({
         })}
       </ul>
 
-      <div className="relative flex-1 overflow-hidden bg-brand-warmWhite">
+      <div className="relative flex-1 overflow-hidden bg-brand-warmWhite lg:self-start">
         <div className="relative aspect-[4/5]">
           {/* Keying on the source restarts the fade so each image eases in rather than swapping. */}
           <img

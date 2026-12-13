@@ -5,21 +5,21 @@ import Link from 'next/link';
 export default function Hero() {
   return (
     <section className="relative min-h-screen flex items-center justify-center overflow-hidden pt-20">
-      {/* Background Image */}
+      {/* Background Image - Client photoshoot */}
       <div className="absolute inset-0 -z-10">
         <img
-          src="https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?q=80&w=2400&auto=format&fit=crop"
-          alt="House of Avenya editorial fashion - model in luxurious Indian-fusion silk ensemble"
-          className="w-full h-full object-cover animate-reveal"
+          src="/images/client-shoot/shoot1/_TSS1902-full.webp"
+          alt="House of Avenya editorial fashion - model in luxurious Indian-fusion ensemble"
+          className="w-full h-full object-cover object-center animate-reveal"
           loading="eager"
           fetchPriority="high"
         />
         {/* Gradient overlay for text readability */}
-        <div className="absolute inset-0 bg-gradient-to-b from-brand-espresso/30 via-brand-espresso/10 to-brand-espresso/40" />
+        <div className="absolute inset-0 bg-gradient-to-b from-brand-espresso/40 via-brand-espresso/15 to-brand-espresso/50" />
         {/* Subtle vignette */}
-        <div className="absolute inset-0 bg-gradient-to-r from-brand-espresso/20 via-transparent to-brand-espresso/20" />
+        <div className="absolute inset-0 bg-gradient-to-r from-brand-espresso/30 via-transparent to-brand-espresso/30" />
         {/* Jaali pattern overlay */}
-        <div className="absolute inset-0 bg-jaali-pattern opacity-50" />
+        <div className="absolute inset-0 bg-jaali-pattern opacity-40" />
       </div>
 
       {/* Content */}
@@ -32,7 +32,7 @@ export default function Hero() {
             </span>
             <span className="w-1 h-1 bg-brand-antiqueGold/50 rounded-full animate-pulse" />
             <span className="text-brand-ivory/80 uppercase tracking-widest text-xs font-medium">
-              Spring Summer 2025
+              Spring Summer 2027
             </span>
           </div>
 
@@ -67,28 +67,10 @@ export default function Hero() {
               Our Story
             </Link>
           </div>
-
-          {/* Scroll Indicator */}
-          <div className="absolute bottom-10 left-1/2 -translate-x-1/2 animate-slide-up" style={{ animationDelay: '600ms' }}>
-            <div className="flex flex-col items-center gap-2 text-brand-ivory/60">
-              <span className="text-xs uppercase tracking-widest font-medium">Explore</span>
-              <svg
-                width="24"
-                height="24"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="animate-bounce"
-              >
-                <polyline points="6 9 12 15 18 9" />
-              </svg>
-            </div>
-          </div>
         </div>
       </div>
+
+
 
       {/* Decorative arch element */}
       <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[300px] h-[150px] bg-arch-pattern opacity-30 pointer-events-none" />

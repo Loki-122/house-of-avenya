@@ -19,7 +19,7 @@ export default function CollectionsPage() {
           eyebrow="Curated Edits"
           title="Collections"
           description="Three distinct expressions of the same idea: Indian craft, seen through a contemporary lens."
-          image="https://images.pexels.com/photos/37975932/pexels-photo-37975932.jpeg?auto=compress&cs=tinysrgb&w=1600"
+          image="/images/client-shoot/shoot2/_TSS2114-full.webp"
           imageAlt="Intricately embroidered Indian textile in deep red thread"
         />
 

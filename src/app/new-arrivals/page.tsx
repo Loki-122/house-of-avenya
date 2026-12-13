@@ -19,8 +19,8 @@ export default async function NewArrivalsPage() {
           eyebrow="Just In"
           title="New Arrivals"
           description="The latest pieces to leave our atelier — considered silhouettes and hand-finished details, newly added."
-          image="https://images.pexels.com/photos/8886950/pexels-photo-8886950.jpeg?auto=compress&cs=tinysrgb&w=1600"
-          imageAlt="Hands holding richly embroidered red fabric in fine detail"
+          image="/images/client-shoot/shoot3/_TSS1471-full.webp"
+          imageAlt="Hands holding richly embroidered fabric in fine detail"
         />
 
         <section aria-labelledby="new-arrivals-list-heading" className="px-5 py-20 sm:px-8 md:py-28">

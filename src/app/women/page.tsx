@@ -20,7 +20,7 @@ export default async function WomenPage() {
           eyebrow="The Collection"
           title="For the Modern Woman"
           description="Sarees, kurta sets, hand-finished jackets and draped co-ords — every piece shaped by Indian craft and cut for how you actually dress."
-          image="https://images.pexels.com/photos/12725952/pexels-photo-12725952.jpeg?auto=compress&cs=tinysrgb&w=1600"
+          image="/images/client-shoot/shoot1/_TSS2034-full.webp"
           imageAlt="Woman wearing a flowing contemporary Indian ensemble in warm natural light"
         />
 
