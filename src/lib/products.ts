@@ -61,23 +61,6 @@ const PINK = { name: 'Pink', hex: '#e8a8b8' };
 const EMERALD_GREEN = { name: 'Emerald Green', hex: '#2f5d50' };
 const ROYAL_BLUE = { name: 'Royal Blue', hex: '#2b3a67' };
 const BLACK = { name: 'Black', hex: '#1a1a1a' };
-const MADRAS_RED = { name: 'Madras Red', hex: '#c45d3b' };
-const MADRAS_BLUE = { name: 'Madras Blue', hex: '#2b3a67' };
-const MADRAS_YELLOW = { name: 'Madras Yellow', hex: '#e0a458' };
-const GOLD = { name: 'Antique Gold', hex: '#c9a86b' };
-const IVORY = { name: 'Ivory', hex: '#f5efe3' };
-
-/**
- * Build product image array from client shoot WebP assets.
- * Uses full (1600px) for gallery, card (600px) for thumbnails.
- */
-function clientShootImages(baseName: string, shoot: 'shoot1' | 'shoot2' | 'shoot3', count: number): ProductImage[] {
-  const images: ProductImage[] = [];
-  for (let i = 0; i < count; i++) {
-    const name = baseName.replace('_TSS', `_TSS${String(i + 1).padStart(4, '0')}`);
-  }
-  return images;
-}
 
 /**
  * Create product images from assigned photo filenames.
@@ -113,18 +96,6 @@ function getShootForPhoto(filename: string): 'shoot1' | 'shoot2' | 'shoot3' {
     '_TSS2249.jpg', '_TSS2276.jpg', '_TSS2284.jpg', '_TSS2313.jpg', '_TSS2315.jpg',
     '_TSS2323.jpg', '_TSS2324.jpg', '_TSS2332.jpg', '_TSS2399.jpg', '_TSS2407.jpg'
   ]);
-  const shoot3Photos = new Set([
-    '_TSS1293.jpg', '_TSS1299.jpg', '_TSS1301.jpg', '_TSS1304.jpg', '_TSS1308.jpg',
-    '_TSS1309.jpg', '_TSS1352.jpg', '_TSS1370.jpg', '_TSS1400.jpg', '_TSS1413.jpg',
-    '_TSS1414.jpg', '_TSS1471.jpg', '_TSS1475.jpg', '_TSS1495.jpg', '_TSS1497.jpg',
-    '_TSS1507.jpg', '_TSS1508.jpg', '_TSS1517.jpg', '_TSS1563.jpg', '_TSS1564.jpg',
-    '_TSS1565.jpg', '_TSS1601.jpg', '_TSS1622.jpg', '_TSS1642.jpg', '_TSS1665.jpg',
-    '_TSS1736.jpg', '_TSS1760.jpg', '_TSS1761.jpg', '_TSS1768.jpg', '_TSS1780.jpg',
-    '_TSS1799.jpg', '_TSS1802.jpg', '_TSS1804.jpg', '_TSS1808.jpg', '_TSS1810.jpg',
-    '_TSS1813.jpg', '_TSS1815.jpg', '_TSS1819.jpg', '_TSS1826.jpg', '_TSS1830.jpg',
-    '_TSS1844.jpg', '_TSS1845.jpg', '_TSS1851.jpg', '_TSS1852.jpg'
-  ]);
-
   if (shoot1Photos.has(filename)) return 'shoot1';
   if (shoot2Photos.has(filename)) return 'shoot2';
   return 'shoot3';
@@ -175,7 +146,7 @@ export const products: Product[] = [
   {
     id: 'avn-pari',
     slug: 'pari-anarkali',
-    name: 'PARI — Aqua Green Anarkali',
+    name: 'PARI ANARKALI',
     category: 'Anarkali Sets',
     description:
       'Graceful, flowy and effortlessly elegant — the PARI Anarkali in aqua green and pink is perfect for every special occasion. Crafted in soft, flowy Georgette with delicate single-sequence embellishments on the Anarkali kurta and soft Georgette material for the dupatta. Features elegant back-knot detailing with beautiful tassels. Soft and comfortable lining for a smooth finish. Bottom not included (as per our store terms and conditions). Models wearing XS & XL.',

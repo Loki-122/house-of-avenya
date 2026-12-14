@@ -2,7 +2,7 @@ import type { ProductImage } from './products';
 
 const STOCK_IMAGE_HOSTS = ['images.pexels.com', 'images.unsplash.com'];
 
-const PLACEHOLDER_IMAGE = '/avenya-gold-logo-png.png';
+export const PLACEHOLDER_IMAGE = '/avenya-gold-logo-png.png';
 
 /**
  * Curated storefront galleries — the ONLY place to edit which photos a
@@ -15,13 +15,14 @@ const PLACEHOLDER_IMAGE = '/avenya-gold-logo-png.png';
  */
 export const CURATED_GALLERY: Record<string, string[]> = {
   'pari-anarkali': [
+    '/images/client-shoot/shoot3/_TSS1564-full.webp',
     '/images/client-shoot/shoot3/_TSS1308-full.webp',
     '/images/client-shoot/shoot3/_TSS1293-full.webp',
-    '/images/client-shoot/shoot3/_TSS1564-full.webp',
     '/images/client-shoot/shoot3/_TSS1736-full.webp',
     '/images/client-shoot/shoot3/_TSS1665-full.webp',
   ],
   'sitara-royal-blue-kurti': [
+    '/images/client-shoot/shoot3/_TSS1826-full.webp',
     '/images/client-shoot/shoot1/_TSS1910-full.webp',
     '/images/client-shoot/shoot1/_TSS1907-full.webp',
     '/images/client-shoot/shoot3/_TSS1804-full.webp',
@@ -29,6 +30,7 @@ export const CURATED_GALLERY: Record<string, string[]> = {
     '/images/client-shoot/shoot1/_TSS1869-full.webp',
   ],
   'suvarna-emerald-green-sharara': [
+    '/images/client-shoot/suvarna/suvarna-main.webp.jpeg',
     '/images/client-shoot/shoot2/_TSS2237-full.webp',
     '/images/client-shoot/shoot2/_TSS2249-full.webp',
     '/images/client-shoot/shoot2/_TSS2315-full.webp',
@@ -36,6 +38,7 @@ export const CURATED_GALLERY: Record<string, string[]> = {
     '/images/client-shoot/shoot2/_TSS2332-full.webp',
   ],
   'vannam-black-georgette-kurti': [
+    '/images/client-shoot/shoot1/_TSS2023-full.webp',
     '/images/client-shoot/shoot2/_TSS2081-full.webp',
     '/images/client-shoot/shoot2/_TSS2157-full.webp',
     '/images/client-shoot/shoot1/_TSS1970-full.webp',
@@ -84,6 +87,7 @@ function getStaticProductImages(productId: string, productSlug: string): Product
       { src: '/images/client-shoot/shoot3/_TSS1301-full.webp', alt: 'PARI Anarkali — pink dupatta detail' },
     ],
     'avn-suvarna': [
+      { src: '/images/client-shoot/suvarna/suvarna-main.webp.jpeg', alt: 'SUVARNA gold outfit' },
       { src: '/images/client-shoot/shoot2/_TSS2237-full.webp', alt: 'SUVARNA Sharara Set — emerald green front view' },
       { src: '/images/client-shoot/shoot2/_TSS2249-full.webp', alt: 'SUVARNA Sharara Set — emerald green side view' },
       { src: '/images/client-shoot/shoot2/_TSS2276-full.webp', alt: 'SUVARNA Sharara Set — metallic sheen detail' },

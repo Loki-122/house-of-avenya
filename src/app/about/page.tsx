@@ -12,18 +12,18 @@ export const metadata: Metadata = {
 const PRINCIPLES = [
   {
     label: '01',
-    title: 'Material First',
-    body: 'We begin with the cloth — handloom cotton, mulberry silk, natural dye — and let the fabric decide the silhouette.',
+    title: 'Thoughtfully Curated',
+    body: 'From effortless everyday kurtas to elegant Anarkalis and statement kurta sets, discover silhouettes that bring together timeless charm and contemporary style.',
   },
   {
     label: '02',
-    title: 'Made By Hand',
-    body: 'Every embroidered panel is worked by artisans we know by name, in small runs, to keep the finish genuinely precise.',
+    title: 'Dress For Every Moment',
+    body: 'Whether it’s a casual day out, a festive celebration or a special occasion, find pieces that make getting dressed feel beautiful and effortless.',
   },
   {
     label: '03',
-    title: 'Designed To Last',
-    body: 'We design for a decade of wear, not a season of attention. Fewer pieces, built properly, worn often.',
+    title: 'Timeless Style, Always',
+    body: 'We believe in pieces that go beyond fleeting trends. Versatile styles, beautiful details and flattering silhouettes designed to be loved and worn on repeat.',
   },
 ];
 
@@ -88,11 +88,11 @@ export default function AboutPage() {
             </div>
 
             <Link
-              href="/women"
+              href="/collections"
               className="group/cta mt-14 inline-flex items-center gap-3 font-sans text-[0.6875rem] uppercase tracking-[0.25em] text-brand-espresso"
             >
               <span className="relative">
-                Discover The Collection
+                DISCOVER THE COLLECTION
                 <span
                   aria-hidden="true"
                   className="absolute -bottom-1.5 left-0 h-px w-full origin-left scale-x-0 bg-brand-terracotta transition-transform duration-500 group-hover/cta:scale-x-100"

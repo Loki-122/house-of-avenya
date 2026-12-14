@@ -11,15 +11,15 @@ export const metadata: Metadata = {
 const CHANNELS = [
   {
     label: 'Email',
-    value: 'hello@houseofavenya.com',
-    href: 'mailto:hello@houseofavenya.com',
+    value: 'houseofavenya@gmail.com',
+    href: 'mailto:houseofavenya@gmail.com',
     note: 'For styling advice, order questions and everything else.',
   },
   {
     label: 'Atelier',
-    value: 'Mumbai, India',
+    value: 'Chennai, India',
     href: null,
-    note: 'Collections are shown by appointment in our studio.',
+    note: null,
   },
   {
     label: 'Hours',
@@ -73,7 +73,7 @@ export default function ContactPage() {
                       {channel.href ? (
                         <a
                           href={channel.href}
-                          className="group inline-flex items-center gap-3 font-display text-xl uppercase tracking-[0.04em] text-brand-espresso transition-colors duration-300 hover:text-brand-terracotta sm:text-2xl"
+                          className="group inline-flex items-center gap-3 font-display text-xl tracking-[0.04em] text-brand-espresso transition-colors duration-300 hover:text-brand-terracotta sm:text-2xl"
                         >
                           {channel.value}
                           <svg
@@ -97,9 +97,11 @@ export default function ContactPage() {
                           {channel.value}
                         </span>
                       )}
-                      <p className="mt-2 font-sans text-sm leading-relaxed text-brand-espresso/65">
-                        {channel.note}
-                      </p>
+                      {channel.note && (
+                        <p className="mt-2 font-sans text-sm leading-relaxed text-brand-espresso/65">
+                          {channel.note}
+                        </p>
+                      )}
                     </dd>
                   </div>
                 ))}
