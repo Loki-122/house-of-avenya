@@ -14,7 +14,7 @@ const STOCK_COPY = {
   'sold-out': { label: 'Sold out — join the waitlist soon', dot: 'bg-brand-burgundy' },
 } as const;
 
-const ASSURANCES = ['Free shipping over ₹15,000', 'Seven-day returns', 'Hand-finished in India'];
+const ASSURANCES = ['Shipping details at checkout', 'Seven-day returns', 'Hand-finished in India'];
 
 type Selection = {
   size: string | null;
@@ -111,12 +111,12 @@ export default function ProductBuyBox({ product }: { product: Product }) {
         {product.category}
       </p>
 
-      <h1 className="mt-4 font-display text-[clamp(2rem,4.5vw,3.25rem)] font-light uppercase leading-[1.04] tracking-[-0.01em] text-brand-espresso">
+      <h1 className="mt-4 font-display text-[clamp(2rem,4.5vw,3.25rem)] font-semibold uppercase leading-[1.04] tracking-[-0.01em] text-brand-espresso">
         {product.name}
       </h1>
 
       <div className="mt-6 flex flex-wrap items-baseline gap-3">
-        <p className="font-display text-2xl text-brand-espresso">{formatPrice(product.price)}</p>
+        <p className="font-display text-2xl text-black">{formatPrice(product.price)}</p>
         {product.compareAtPrice && product.compareAtPrice > product.price && (
           <>
             <p className="font-sans text-base text-brand-espresso/45 line-through tabular-nums">
@@ -134,44 +134,10 @@ export default function ProductBuyBox({ product }: { product: Product }) {
         Inclusive of all taxes
       </p>
 
-      <p className="mt-8 max-w-xl font-sans text-editorial-sm leading-relaxed text-brand-espresso/75">
-        {product.description}
-      </p>
-
       <div className="mt-8 flex items-center gap-3">
         <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${stock.dot}`} />
         <p className="font-sans text-[0.625rem] uppercase tracking-[0.25em] text-brand-espresso/70">{stock.label}</p>
       </div>
-
-      {hasSizeChoice(product) && (
-        <fieldset className="mt-9">
-          <legend className="font-sans text-[0.625rem] uppercase tracking-[0.3em] text-brand-espresso">
-            Size
-            {size && <span className="ml-3 text-brand-espresso/50">{size}</span>}
-          </legend>
-          <div className="mt-4 flex flex-wrap gap-2.5">
-            {product.sizes.map((option) => {
-              const isSelected = option === size;
-
-              return (
-                <button
-                  key={option}
-                  type="button"
-                  onClick={() => chooseVariant({ size: option })}
-                  aria-pressed={isSelected}
-                  className={`min-w-[3.5rem] border px-4 py-2.5 font-sans text-[0.6875rem] uppercase tracking-[0.2em] transition-colors duration-300 ${
-                    isSelected
-                      ? 'border-brand-espresso bg-brand-espresso text-brand-ivory'
-                      : 'border-brand-antiqueGold/40 text-brand-espresso/75 hover:border-brand-espresso'
-                  }`}
-                >
-                  {option}
-                </button>
-              );
-            })}
-          </div>
-        </fieldset>
-      )}
 
       {hasColorChoice(product) ? (
         <fieldset className="mt-9">
@@ -208,6 +174,40 @@ export default function ProductBuyBox({ product }: { product: Product }) {
           </p>
         )
       )}
+
+      {hasSizeChoice(product) && (
+        <fieldset className="mt-9">
+          <legend className="font-sans text-[0.625rem] uppercase tracking-[0.3em] text-brand-espresso">
+            Size
+            {size && <span className="ml-3 text-brand-espresso/50">{size}</span>}
+          </legend>
+          <div className="mt-4 flex flex-wrap gap-2.5">
+            {product.sizes.map((option) => {
+              const isSelected = option === size;
+
+              return (
+                <button
+                  key={option}
+                  type="button"
+                  onClick={() => chooseVariant({ size: option })}
+                  aria-pressed={isSelected}
+                  className={`min-w-[3.5rem] border px-4 py-2.5 font-sans text-[0.6875rem] uppercase tracking-[0.2em] transition-colors duration-300 ${
+                    isSelected
+                      ? 'border-brand-espresso bg-brand-espresso text-brand-ivory'
+                      : 'border-brand-antiqueGold/40 text-brand-espresso/75 hover:border-brand-espresso'
+                  }`}
+                >
+                  {option}
+                </button>
+              );
+            })}
+          </div>
+        </fieldset>
+      )}
+
+      <p className="mt-8 max-w-xl font-sans text-editorial-sm leading-relaxed text-brand-espresso/75">
+        {product.description}
+      </p>
 
       <div className="mt-9">
         <span className="font-sans text-[0.625rem] uppercase tracking-[0.3em] text-brand-espresso">Quantity</span>

@@ -91,7 +91,7 @@ export default async function Home() {
           <Reveal>
             <div className="group relative aspect-[4/5] overflow-hidden bg-brand-cream lg:aspect-[3/4]">
               <img
-                src="/images/client-shoot/shoot2/_TSS2187-full.webp"
+                src="/images/client-shoot/shoot3/_TSS1517-full.webp"
                 alt="Skilled artisan working on traditional Indian textile craftsmanship"
                 loading="lazy"
                 className="h-full w-full object-cover transition-transform duration-[1200ms] ease-out group-hover:scale-[1.04]"

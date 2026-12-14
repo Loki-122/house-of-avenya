@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import type { ProductImage } from '@/lib/products';
 
+const SUVARNA_MAIN_IMAGE = '/images/client-shoot/suvarna/suvarna-main.webp.jpeg';
+
 const ARROW_PROPS = {
   fill: 'none',
   stroke: 'currentColor',
@@ -39,6 +41,7 @@ export default function ProductGallery({
   const [index, setIndex] = useState(0);
   const active = images[index] ?? images[0];
   const total = images.length;
+  const imageFitClass = active.src === SUVARNA_MAIN_IMAGE ? 'object-contain' : 'object-cover';
 
   const goTo = (next: number) => setIndex((next + total) % total);
 
@@ -77,7 +80,7 @@ export default function ProductGallery({
             alt={active.alt}
             loading="eager"
             fetchPriority="high"
-            className="h-full w-full animate-fade-in object-cover"
+            className={`h-full w-full animate-fade-in ${imageFitClass}`}
           />
 
           {isNew && (

@@ -8,7 +8,7 @@ import ProductCard from '@/components/ProductCard';
 import Newsletter from '@/components/Newsletter';
 import Footer from '@/components/Footer';
 import { formatPrice } from '@/lib/format';
-import { getRelatedProducts, productHref, products, getProductBySlugAsync, getRelatedProductsAsync } from '@/lib/catalog';
+import { productHref, products, getProductBySlugAsync, getRelatedProductsAsync } from '@/lib/catalog';
 
 type ProductPageProps = {
   params: Promise<{ slug: string }>;
@@ -82,7 +82,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
               </ol>
             </nav>
 
-            <div className="mt-10 grid gap-12 lg:grid-cols-[1.05fr_1fr] lg:gap-16 xl:gap-24">
+            <div className="mt-10 grid grid-cols-1 gap-12 lg:grid-cols-[1.05fr_1fr] lg:gap-16 xl:gap-24">
               <ProductGallery images={product.images} name={product.name} isNew={product.isNew} />
               <div className="lg:pt-6">
                 <ProductBuyBox product={product} />

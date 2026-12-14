@@ -24,13 +24,6 @@ export default function ProductDetails({ product }: { product: Product }) {
         <div className="mt-14 grid gap-14 lg:grid-cols-2 lg:gap-20">
           <div>
             <h3 className="font-sans text-[0.625rem] uppercase tracking-[0.3em] text-brand-espresso">
-              The Piece
-            </h3>
-            <div className="mt-5 space-y-4 font-sans text-editorial-sm leading-relaxed text-brand-espresso/75">
-              <p>{product.description}</p>
-            </div>
-
-            <h3 className="mt-12 font-sans text-[0.625rem] uppercase tracking-[0.3em] text-brand-espresso">
               Specification
             </h3>
             <dl className="mt-4">
@@ -75,8 +68,7 @@ export default function ProductDetails({ product }: { product: Product }) {
             </h3>
             <div className="mt-5 space-y-4 font-sans text-editorial-sm leading-relaxed text-brand-espresso/75">
               <p>
-                Orders leave our atelier within three working days. Complimentary shipping applies above ₹15,000;
-                below that a flat ₹350 is charged.
+                Orders leave our atelier within three working days. Shipping details are shown at checkout.
               </p>
               <p>
                 Unworn pieces with their tags attached may be returned within seven days of delivery. Hand-worked
