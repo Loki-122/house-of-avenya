@@ -8,6 +8,7 @@
  * updates, with low-stock and sold-out alerts.
  */
 import { useEffect, useMemo, useState, useCallback } from 'react';
+import Image from 'next/image';
 import {
   getAdminInventory,
   updateVariantStock,
@@ -15,6 +16,7 @@ import {
   type AdminInventoryVariant,
 } from '@/lib/admin-products';
 import { AdminIcon } from '@/components/admin/AdminIcon';
+import { PLACEHOLDER_IMAGE } from '@/lib/image-utils';
 
 type StockStatus = 'all' | 'in_stock' | 'low_stock' | 'out_of_stock';
 type SortOption = 'product_asc' | 'product_desc' | 'stock_asc' | 'stock_desc' | 'updated_desc' | 'updated_asc';
@@ -63,6 +65,26 @@ function StatusBadge({ status }: { status: 'in_stock' | 'low_stock' | 'out_of_st
       <AdminIcon name="checkCircle" size={11} />
       In stock
     </span>
+  );
+}
+
+function InventoryThumbnail({ src }: { src: string | null }) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const imageSrc = src && failedSrc !== src ? src : PLACEHOLDER_IMAGE;
+
+  return (
+    <Image
+      src={imageSrc}
+      alt=""
+      width={48}
+      height={48}
+      sizes="48px"
+      loading="lazy"
+      onError={() => {
+        if (src && failedSrc !== src) setFailedSrc(src);
+      }}
+      className="h-12 w-12 rounded-md bg-brand-warmWhite object-cover"
+    />
   );
 }
 
@@ -456,6 +478,9 @@ export default function AdminInventoryPage() {
             <table className="w-full min-w-[960px] text-left text-sm">
               <thead>
                 <tr className="border-b border-brand-antiqueGold/15 bg-brand-cream/40">
+                  <th className="w-16 px-3 py-3.5 text-center text-[0.625rem] font-medium uppercase tracking-[0.2em] text-brand-espresso/50">
+                    Image
+                  </th>
                   <th className="px-5 py-3.5 text-[0.625rem] font-medium uppercase tracking-[0.2em] text-brand-espresso/50">
                     Product
                   </th>
@@ -492,6 +517,9 @@ export default function AdminInventoryPage() {
                         isDirty ? 'bg-brand-antiqueGold/[0.04]' : 'hover:bg-brand-cream/50'
                       }`}
                     >
+                      <td className="w-16 px-3 py-3.5">
+                        <InventoryThumbnail src={variant.product_image} />
+                      </td>
                       <td className="px-5 py-3.5">
                         <p className="font-display text-base font-light uppercase tracking-wide text-brand-espresso">
                           {variant.product_name}

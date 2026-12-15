@@ -1,11 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getCustomerSessionWithToken } from '@/lib/auth';
 import { createSupabaseServiceClient } from '@/lib/supabase-service';
-import { CUSTOMER_SESSION_COOKIE } from '@/lib/customer-cookie';
-
-function cookieAttributes(maxAge: number): string {
-  return ['Path=/', `Max-Age=${maxAge}`, 'SameSite=Lax', 'Secure'].join('; ');
-}
+import { clearCustomerSessionCookie } from '@/lib/session-cookies';
 
 export async function POST() {
   try {
@@ -24,7 +20,7 @@ export async function POST() {
     }
 
     const response = NextResponse.json({ ok: true });
-    response.headers.set('Set-Cookie', `${CUSTOMER_SESSION_COOKIE}=; ${cookieAttributes(0)}`);
+    clearCustomerSessionCookie(response);
     return response;
   } catch {
     return NextResponse.json({ error: 'Failed to delete account' }, { status: 500 });

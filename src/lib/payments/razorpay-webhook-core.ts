@@ -1,0 +1,524 @@
+/**
+ * Core Razorpay webhook logic.
+ *
+ * NO Next.js imports. NO framework dependencies. Safe to unit test in isolation
+ * with the Node test runner. Returns plain { status, body } objects; the route
+ * layer wraps them in NextResponse.
+ *
+ * Event coverage:
+ *   payment.captured   → confirm order (via confirm_order_payment RPC)
+ *   order.paid         → confirm order (same RPC, idempotent at DB level)
+ *   payment.failed     → fail order (via fail_order_payment RPC)
+ *   refund.created     → skip (refund not yet processed)
+ *   refund.failed      → skip (refund did not succeed)
+ *   refund.processed   → skip (cannot distinguish full vs partial refund;
+ *                        see limitation note below)
+ *   payment.authorized → skip (authorization hold only)
+ *   everything else    → skip
+ *
+ * LIMITATION — partial vs full refunds:
+ *   The orders table has payment_status IN ('pending','paid','failed','refunded')
+ *   with no separate refunds table and no refund amount stored on orders.
+ *   Razorpay refund events (refund.processed) include a refund amount, but the
+ *   webhook has no way to compare it against the captured payment amount because
+ *   payment amounts are not stored on the order row in a queryable refund ledger.
+ *   Therefore refund.processed does NOT transition payment_status to 'refunded';
+ *   it is logged and skipped. Refund finalization requires manual reconciliation
+ *   or a future refunds table migration.
+ */
+import { createSupabaseServiceClient } from '../supabase-service.ts';
+import {
+  computeRazorpaySignature,
+  verifyRazorpayWebhookSignature,
+} from './payment-security.ts';
+import { rpcWithRetries } from './db-retry.ts';
+
+interface RazorpayWebhookPayload {
+  id: string;
+  event: string;
+  payload?: {
+    payment?: {
+      entity: {
+        id: string;
+        order_id: string;
+        amount: number;
+        currency: string;
+        status: string;
+      };
+    };
+    order?: {
+      entity: {
+        id: string;
+        status: string;
+        amount: number;
+        currency: string;
+      };
+    };
+    refund?: {
+      entity: {
+        id: string;
+        order_id: string;
+        amount: number;
+        currency: string;
+        status: string;
+      };
+    };
+  };
+}
+
+export interface WebhookDeps {
+  supabaseService: ReturnType<typeof createSupabaseServiceClient>;
+  webhookSecret: string;
+  keySecret: string;
+}
+
+interface WebhookResult {
+  status: number;
+  body: Record<string, unknown>;
+}
+
+// Processing lease default TTL (milliseconds). A crashed worker leaves an
+// event in 'processing' until this lease expires, at which point another
+// worker may reclaim it.
+const LEASE_TTL_MS = 5 * 60 * 1000; // 5 minutes
+
+function logWebhook(event: string, detail: Record<string, unknown>): void {
+  console.error(JSON.stringify({ scope: 'razorpay.webhook', event, ...detail }));
+}
+
+function extractRazorpayOrderId(payload: RazorpayWebhookPayload): string | null {
+  const paymentOrderId = payload.payload?.payment?.entity?.order_id;
+  if (typeof paymentOrderId === 'string' && paymentOrderId.length > 0) {
+    return paymentOrderId;
+  }
+  const orderId = payload.payload?.order?.entity?.id;
+  if (typeof orderId === 'string' && orderId.length > 0) {
+    return orderId;
+  }
+  const refundOrderId = payload.payload?.refund?.entity?.order_id;
+  if (typeof refundOrderId === 'string' && refundOrderId.length > 0) {
+    return refundOrderId;
+  }
+  return null;
+}
+
+function extractPaymentId(payload: RazorpayWebhookPayload): string | null {
+  const paymentId = payload.payload?.payment?.entity?.id;
+  if (typeof paymentId === 'string' && paymentId.length > 0) {
+    return paymentId;
+  }
+  return null;
+}
+
+function extractRefundId(payload: RazorpayWebhookPayload): string | null {
+  const refundId = payload.payload?.refund?.entity?.id;
+  if (typeof refundId === 'string' && refundId.length > 0) {
+    return refundId;
+  }
+  return null;
+}
+
+function extractRefundAmount(payload: RazorpayWebhookPayload): number | null {
+  const amount = payload.payload?.refund?.entity?.amount;
+  if (typeof amount === 'number' && amount > 0) {
+    return amount;
+  }
+  return null;
+}
+
+interface WebhookEventInsertBuilder {
+  onConflict: (column: string) => {
+    select: (columns: string) => Promise<{
+      data: {
+        id: string;
+        status: string;
+        lease_expires_at: string | null;
+        attempt_count: number;
+        max_attempts: number;
+      }[] | null;
+      error: { code?: string } | null;
+    }>;
+  };
+}
+
+/**
+ * Claim a webhook event with a processing lease.
+ *
+ * Returns:
+ *   'owned' - this caller owns the event (newly inserted or reclaimed)
+ *   'duplicate_completed' - event already fully processed, skip
+ *   'duplicate_processing' - active lease held by another worker, skip
+ *   'error' - database error
+ *   'max_attempts_exceeded' - event failed too many times, skip permanently
+ */
+async function claimWebhookEvent(
+  supabaseService: WebhookDeps['supabaseService'],
+  eventId: string,
+  eventType: string,
+  orderId: string | null,
+): Promise<
+  | 'owned'
+  | 'duplicate_completed'
+  | 'duplicate_processing'
+  | 'error'
+  | 'max_attempts_exceeded'
+> {
+  try {
+    const leaseExpiresAt = new Date(Date.now() + LEASE_TTL_MS).toISOString();
+
+    const { data: inserted, error: insertError } = await (
+      supabaseService
+        .from('razorpay_webhook_events')
+        .insert({
+          event_id: eventId,
+          event_type: eventType,
+          order_id: orderId,
+          status: 'processing',
+          lease_expires_at: leaseExpiresAt,
+          attempt_count: 1,
+          max_attempts: 3,
+        }) as unknown as WebhookEventInsertBuilder
+    ).onConflict('event_id').select(
+      'id, status, lease_expires_at, attempt_count, max_attempts',
+    );
+
+    if (insertError) {
+      logWebhook('claim_insert_error', { eventId, code: insertError.code });
+      return 'error';
+    }
+
+    if (inserted && inserted.length > 0) {
+      return 'owned';
+    }
+
+    // Duplicate event: inspect existing record
+    const { data: existing, error: selectError } = await supabaseService
+      .from('razorpay_webhook_events')
+      .select(
+        'status, lease_expires_at, attempt_count, max_attempts',
+      )
+      .eq('event_id', eventId)
+      .single();
+
+    if (selectError || !existing) {
+      logWebhook('claim_select_error', { eventId, code: selectError?.code });
+      return 'error';
+    }
+
+    if (existing.status === 'completed') {
+      return 'duplicate_completed';
+    }
+
+    if (existing.status === 'processing') {
+      const leaseExpiry = existing.lease_expires_at
+        ? new Date(existing.lease_expires_at).getTime()
+        : 0;
+      if (Date.now() < leaseExpiry) {
+        // Active lease held by another worker
+        return 'duplicate_processing';
+      }
+      // Lease expired: reclaim for retry
+    }
+
+    if (existing.status === 'failed') {
+      const attemptCount = typeof existing.attempt_count === 'number'
+        ? existing.attempt_count
+        : 0;
+      const maxAttempts = typeof existing.max_attempts === 'number'
+        ? existing.max_attempts
+        : 3;
+      if (attemptCount >= maxAttempts) {
+        return 'max_attempts_exceeded';
+      }
+      // Reclaim for retry
+    }
+
+    // Reclaim: reset lease, increment attempt count
+    const nextAttemptCount =
+      (typeof existing.attempt_count === 'number'
+        ? existing.attempt_count
+        : 0) + 1;
+    await supabaseService
+      .from('razorpay_webhook_events')
+      .update({
+        status: 'processing',
+        lease_expires_at: leaseExpiresAt,
+        attempt_count: nextAttemptCount,
+        processed_at: null,
+      })
+      .eq('event_id', eventId);
+    return 'owned';
+  } catch {
+    logWebhook('claim_unexpected', { eventId });
+    return 'error';
+  }
+}
+
+async function markWebhookEventCompleted(
+  supabaseService: WebhookDeps['supabaseService'],
+  eventId: string,
+): Promise<void> {
+  await supabaseService
+    .from('razorpay_webhook_events')
+    .update({
+      status: 'completed',
+      processed_at: new Date().toISOString(),
+    })
+    .eq('event_id', eventId);
+}
+
+async function markWebhookEventFailed(
+  supabaseService: WebhookDeps['supabaseService'],
+  eventId: string,
+): Promise<void> {
+  await supabaseService
+    .from('razorpay_webhook_events')
+    .update({
+      status: 'failed',
+      processed_at: new Date().toISOString(),
+    })
+    .eq('event_id', eventId);
+}
+
+async function findOrderByRazorpayOrderId(
+  supabaseService: WebhookDeps['supabaseService'],
+  razorpayOrderId: string,
+) {
+  return supabaseService
+    .from('orders')
+    .select('id, user_id, razorpay_order_id, razorpay_payment_id, payment_status, status, total, order_number')
+    .eq('razorpay_order_id', razorpayOrderId)
+    .single();
+}
+
+/**
+ * Process a single Razorpay webhook event against the existing state machine.
+ * Reuses confirm_order_payment / fail_order_payment RPCs.
+ *
+ * Duplicate confirmation prevention:
+ *   The confirm_order_payment RPC returns 'already_paid' when
+ *   payment_status is already 'paid'. Both payment.captured and order.paid
+ *   for the same payment call the same RPC; the second call is a no-op at the
+ *   DB level. Stock deduction happens inside the RPC (once).
+ */
+async function processWebhookEvent(
+  deps: WebhookDeps,
+  eventType: string,
+  razorpayOrderId: string | null,
+  paymentId: string | null,
+): Promise<'confirm' | 'fail' | 'skip' | 'error'> {
+  const { supabaseService, keySecret } = deps;
+
+  // Events we do not act on: no state change, no retry.
+  if (eventType === 'payment.authorized') {
+    logWebhook('authorized_hold', { razorpayOrderId, paymentId });
+    return 'skip';
+  }
+
+  // Refund events: do NOT mark orders as refunded. See limitation note above.
+  if (eventType === 'refund.created') {
+    logWebhook('refund_created_skip', { razorpayOrderId });
+    return 'skip';
+  }
+  if (eventType === 'refund.failed') {
+    logWebhook('refund_failed_skip', { razorpayOrderId });
+    return 'skip';
+  }
+  if (eventType === 'refund.processed') {
+    logWebhook('refund_processed_skip_manual_review', {
+      razorpayOrderId,
+      reason: 'cannot_distinguish_full_vs_partial_refund',
+    });
+    return 'skip';
+  }
+
+  // Only payment.captured, order.paid, and payment.failed drive state transitions.
+  if (
+    eventType !== 'payment.captured' &&
+    eventType !== 'order.paid' &&
+    eventType !== 'payment.failed'
+  ) {
+    logWebhook('unknown_event', { eventType });
+    return 'skip';
+  }
+
+  if (!razorpayOrderId) {
+    logWebhook('missing_razorpay_order_id', { eventType });
+    return 'skip';
+  }
+
+  const { data: order, error: orderError } = await findOrderByRazorpayOrderId(
+    supabaseService,
+    razorpayOrderId,
+  );
+
+  if (orderError || !order) {
+    logWebhook('order_not_found', { razorpayOrderId, eventType });
+    return 'skip';
+  }
+
+  // Terminal local states: never overwrite.
+  if (order.payment_status === 'paid') {
+    logWebhook('already_paid', { orderId: order.id, eventType });
+    return 'skip';
+  }
+  if (order.payment_status === 'refunded') {
+    logWebhook('already_refunded', { orderId: order.id, eventType });
+    return 'skip';
+  }
+
+  // Confirmation path: payment.captured or order.paid.
+  if (eventType === 'payment.captured' || eventType === 'order.paid') {
+    let effectivePaymentId = paymentId;
+    // order.paid events carry payload.order.entity but not payload.payment.entity.
+    // Fall back to the order's stored razorpay_payment_id column.
+    if (!effectivePaymentId && eventType === 'order.paid' && order) {
+      effectivePaymentId = (order as { razorpay_payment_id?: string }).razorpay_payment_id ?? null;
+    }
+    if (!effectivePaymentId) {
+      logWebhook('confirm_without_payment_id', { razorpayOrderId, eventType });
+      return 'skip';
+    }
+    const paymentSignature = computeRazorpaySignature(
+      keySecret,
+      razorpayOrderId,
+      effectivePaymentId,
+    );
+    const { error } = await rpcWithRetries(async () =>
+      await supabaseService.rpc('confirm_order_payment', {
+        p_order_id: order.id,
+        p_payment_id: effectivePaymentId,
+        p_signature: paymentSignature,
+      }),
+    );
+    if (error) {
+      logWebhook('confirm_rpc_error', {
+        orderId: order.id,
+        code: error.code,
+      });
+      return 'error';
+    }
+    return 'confirm';
+  }
+
+  // Failure path: payment.failed
+  const { error } = await rpcWithRetries(async () =>
+    await supabaseService.rpc('fail_order_payment', {
+      p_order_id: order.id,
+      p_gateway_status: 'failed',
+      p_payment_id: paymentId ?? null,
+      p_signature_valid: true,
+    }),
+  );
+  if (error) {
+    logWebhook('fail_rpc_error', { orderId: order.id, code: error.code });
+    return 'error';
+  }
+  return 'fail';
+}
+
+/**
+ * Core webhook logic, injected with dependencies for testability.
+ *
+ * Returns { status, body } — the route layer wraps this in NextResponse.
+ */
+export async function handleWebhookCore(
+  request: Request,
+  deps: WebhookDeps,
+): Promise<WebhookResult> {
+  // 1. Read the raw body BEFORE any JSON parsing — the signature covers bytes.
+  const rawBody = await request.text();
+
+  // 2. Verify the webhook signature. Reject invalid signatures before parsing.
+  const signature = request.headers.get('x-razorpay-signature');
+  if (!signature) {
+    logWebhook('missing_signature', {});
+    return { status: 400, body: { error: 'Missing signature' } };
+  }
+
+  if (!verifyRazorpayWebhookSignature(deps.webhookSecret, rawBody, signature)) {
+    logWebhook('invalid_signature', {});
+    return { status: 401, body: { error: 'Invalid signature' } };
+  }
+
+  // 3. Parse the JSON payload.
+  let payload: RazorpayWebhookPayload;
+  try {
+    payload = JSON.parse(rawBody);
+  } catch {
+    logWebhook('invalid_body', {});
+    return { status: 400, body: { error: 'Invalid request body' } };
+  }
+
+  const { id: eventId, event: eventType } = payload;
+  if (!eventId || typeof eventId !== 'string') {
+    logWebhook('missing_event_id', {});
+    return { status: 400, body: { error: 'Missing event id' } };
+  }
+  if (!eventType || typeof eventType !== 'string') {
+    logWebhook('missing_event_type', {});
+    return { status: 400, body: { error: 'Missing event type' } };
+  }
+
+  const orderId = extractRazorpayOrderId(payload);
+  const paymentId = extractPaymentId(payload);
+  const refundId = extractRefundId(payload);
+  const refundAmount = extractRefundAmount(payload);
+
+  const { supabaseService } = deps;
+
+  // 4. Claim the event with a processing lease.
+  const claim = await claimWebhookEvent(
+    supabaseService,
+    eventId,
+    eventType,
+    orderId,
+  );
+
+  if (claim === 'error') {
+    return { status: 500, body: { error: 'Failed to claim webhook event' } };
+  }
+  if (claim === 'max_attempts_exceeded') {
+    logWebhook('max_attempts_exceeded', { eventId, eventType });
+    return {
+      status: 200,
+      body: { status: 'skipped', eventId, reason: 'max_attempts_exceeded' },
+    };
+  }
+  if (claim === 'duplicate_completed' || claim === 'duplicate_processing') {
+    logWebhook('duplicate_event', { eventId, eventType, claim });
+    return {
+      status: 200,
+      body: { status: 'duplicate', eventId, claim },
+    };
+  }
+
+  // 5. Process the event.
+  let result: 'confirm' | 'fail' | 'skip' | 'error';
+  try {
+    result = await processWebhookEvent(deps, eventType, orderId, paymentId);
+  } catch {
+    result = 'error';
+  }
+
+  // 6. Persist the outcome.
+  if (result === 'error') {
+    await markWebhookEventFailed(supabaseService, eventId);
+    logWebhook('event_processing_failed', { eventId, eventType });
+    return { status: 500, body: { error: 'Webhook processing failed' } };
+  }
+
+  await markWebhookEventCompleted(supabaseService, eventId);
+  logWebhook('event_processed', {
+    eventId,
+    eventType,
+    result,
+    paymentId,
+    refundId,
+    refundAmount,
+  });
+  return {
+    status: 200,
+    body: { status: 'processed', eventId, result },
+  };
+}

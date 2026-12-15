@@ -3,21 +3,26 @@ import { getCustomerSessionWithToken } from '@/lib/auth';
 import { createSupabaseServerClient } from '@/lib/supabase-server';
 import { createSupabaseServiceClient } from '@/lib/supabase-service';
 import { evaluatePayableOrder } from '@/lib/payments/payable-order';
+import { resolveRazorpayConfiguration } from '@/lib/payments/razorpay-config';
+import {
+  getOrCreateRazorpayOrder,
+  parseRazorpayOrderCreationClaim,
+  type ProviderOrderSnapshot,
+  type RazorpayOrderCreationResult,
+} from '@/lib/payments/razorpay-order-creation';
 import Razorpay from 'razorpay';
 
 export async function POST(request: Request) {
   try {
-    const razorpayKeyId = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
-    const razorpayKeySecret = process.env.RAZORPAY_KEY_SECRET;
-
-    if (!razorpayKeyId || !razorpayKeySecret) {
-      console.error('[razorpay] Missing RAZORPAY_KEY_ID or RAZORPAY_KEY_SECRET environment variables');
-      return NextResponse.json({ error: 'Payment gateway not configured' }, { status: 503 });
+    const configuration = resolveRazorpayConfiguration(process.env);
+    if (!configuration.ok) {
+      console.error('[razorpay] Configuration rejected', { reason: configuration.reason });
+      return NextResponse.json({ error: 'Payment gateway configuration error' }, { status: 503 });
     }
 
     const razorpay = new Razorpay({
-      key_id: razorpayKeyId,
-      key_secret: razorpayKeySecret,
+      key_id: configuration.keyId,
+      key_secret: configuration.keySecret,
     });
 
     const session = await getCustomerSessionWithToken();
@@ -74,36 +79,157 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: gate.error }, { status: gate.status });
     }
 
-    const amountInPaise = order.total * 100;
-
-    let rzpOrderId = order.razorpay_order_id;
-
-    if (!rzpOrderId) {
-      try {
-        const rzpOrder = await razorpay.orders.create({
-          amount: amountInPaise,
-          currency: 'INR',
-          receipt: order.order_number,
-          notes: {
-            avenya_order_id: order.id,
-            avenya_order_number: order.order_number,
+    const store = {
+      async claim(orderId: string, userId: string) {
+        const { data, error } = await supabaseService.rpc(
+          'claim_razorpay_order_creation',
+          { p_order_id: orderId, p_user_id: userId },
+        );
+        if (error) throw new Error('Unable to claim Razorpay order creation');
+        const claim = parseRazorpayOrderCreationClaim(data);
+        if (!claim) throw new Error('Invalid Razorpay order claim response');
+        return claim;
+      },
+      async finalize(
+        orderId: string,
+        claimToken: string,
+        razorpayOrderId: string,
+        providerReceipt: string,
+      ) {
+        const { data, error } = await supabaseService.rpc(
+          'finalize_razorpay_order_creation',
+          {
+            p_order_id: orderId,
+            p_claim_token: claimToken,
+            p_razorpay_order_id: razorpayOrderId,
+            p_provider_receipt: providerReceipt,
           },
-        });
-        rzpOrderId = rzpOrder.id;
-
-        const { error: updateError } = await supabaseService
-          .from('orders')
-          .update({ razorpay_order_id: rzpOrderId })
-          .eq('id', order.id);
-
-        if (updateError) {
-          console.error('[razorpay][create_order] Failed to store razorpay_order_id', updateError);
-          return NextResponse.json({ error: 'Failed to initialize payment' }, { status: 500 });
+        );
+        if (error) throw new Error('Unable to save Razorpay order');
+        if (
+          typeof data !== 'object' ||
+          data === null ||
+          !('status' in data) ||
+          (data.status !== 'created' && data.status !== 'already_created')
+        ) {
+          throw new Error('Razorpay order claim could not be finalized');
         }
-      } catch (rzpError) {
-        console.error('[razorpay][create_order] Razorpay order creation failed', rzpError);
-        return NextResponse.json({ error: 'Failed to initialize payment' }, { status: 500 });
+      },
+      async requireReconciliation(orderId: string, claimToken: string) {
+        const { data, error } = await supabaseService.rpc(
+          'mark_razorpay_order_creation_reconciliation_required',
+          { p_order_id: orderId, p_claim_token: claimToken },
+        );
+        if (error) throw new Error('Unable to mark Razorpay order for reconciliation');
+        if (
+          typeof data !== 'object' ||
+          data === null ||
+          !('status' in data) ||
+          data.status !== 'marked'
+        ) {
+          throw new Error('Razorpay order claim could not be marked for reconciliation');
+        }
+      },
+    };
+
+    const toSnapshot = (providerOrder: {
+      id: string;
+      amount: number | string;
+      currency: string;
+      receipt?: string | null;
+      status: string;
+      notes?: Record<string, string | number | null>;
+    }): ProviderOrderSnapshot => ({
+      id: providerOrder.id,
+      amount: Number(providerOrder.amount),
+      currency: providerOrder.currency,
+      receipt: providerOrder.receipt,
+      status: providerOrder.status,
+      notes: providerOrder.notes,
+    });
+
+    const gateway = {
+      async fetchById(razorpayOrderId: string) {
+        return toSnapshot(await razorpay.orders.fetch(razorpayOrderId));
+      },
+      async findByReceipt(receipt: string) {
+        const result = await razorpay.orders.all({ receipt, count: 100 });
+        return result.items
+          .filter((providerOrder) => providerOrder.receipt === receipt)
+          .map(toSnapshot);
+      },
+      async create(input: {
+        amount: number;
+        currency: 'INR';
+        receipt: string;
+        orderId: string;
+        orderNumber: string;
+      }) {
+        return toSnapshot(
+          await razorpay.orders.create({
+            amount: input.amount,
+            currency: input.currency,
+            receipt: input.receipt,
+            notes: {
+              avenya_order_id: input.orderId,
+              avenya_order_number: input.orderNumber,
+            },
+          }),
+        );
+      },
+    };
+
+    let resolution: RazorpayOrderCreationResult;
+    try {
+      resolution = await getOrCreateRazorpayOrder({
+        orderId: order.id,
+        userId: session.user.id,
+        store,
+        gateway,
+      });
+    } catch {
+      console.error('[razorpay][create_order] Idempotent creation failed');
+      return NextResponse.json(
+        { error: 'Failed to initialize payment. Please retry shortly.' },
+        { status: 503 },
+      );
+    }
+
+    if (resolution.status !== 'ready') {
+      if (resolution.status === 'in_progress') {
+        return NextResponse.json(
+          { error: 'Payment order is being prepared. Please retry shortly.' },
+          {
+            status: 409,
+            headers: { 'Retry-After': String(resolution.retryAfterSeconds) },
+          },
+        );
       }
+      if (resolution.status === 'not_found' || resolution.status === 'not_owned') {
+        return NextResponse.json({ error: 'Order not found' }, { status: 404 });
+      }
+      if (resolution.status === 'not_payable' || resolution.status === 'stock_restored') {
+        return NextResponse.json(
+          { error: 'This order can no longer be paid.' },
+          { status: 409 },
+        );
+      }
+      if (resolution.status === 'reconciliation_required') {
+        return NextResponse.json(
+          { error: 'Payment order requires reconciliation. Please contact support.' },
+          { status: 409 },
+        );
+      }
+      if (resolution.status === 'invalid_amount') {
+        return NextResponse.json(
+          { error: 'Invalid order amount. Please contact support.' },
+          { status: 409 },
+        );
+      }
+      return NextResponse.json(
+        { error: 'Payment service is temporarily unavailable. Please retry shortly.' },
+        { status: 503, headers: { 'Retry-After': '120' } },
+      );
     }
 
     const { data: profile } = await supabase
@@ -113,19 +239,19 @@ export async function POST(request: Request) {
       .single();
 
     return NextResponse.json({
-      razorpayOrderId: rzpOrderId,
-      amount: amountInPaise,
+      razorpayOrderId: resolution.razorpayOrderId,
+      amount: resolution.amountPaise,
       currency: 'INR',
-      keyId: razorpayKeyId,
-      orderNumber: order.order_number,
+      keyId: configuration.keyId,
+      orderNumber: resolution.orderNumber,
       customer: {
         name: profile?.full_name || '',
         email: profile?.email || session.user.email || '',
         contact: profile?.phone || '',
       },
     });
-  } catch (err) {
-    console.error('[razorpay][create_order] unexpected', err);
+  } catch {
+    console.error('[razorpay][create_order] unexpected error');
     return NextResponse.json({ error: 'Something went wrong' }, { status: 500 });
   }
 }

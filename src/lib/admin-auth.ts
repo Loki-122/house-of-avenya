@@ -2,10 +2,10 @@
  * Admin authentication and authorization.
  *
  * Model:
- *   1. Supabase Auth (auth.users) is the identity — email/password
- *      sign-in happens in the browser with the publishable anon key.
- *   2. After sign-in, the access token is mirrored into a cookie so
- *      the server can see the session on every admin request.
+ *   1. A same-origin server endpoint verifies submitted email/password
+ *      credentials through Supabase Auth and checks the user's admin role.
+ *   2. The endpoint stores a signed eight-hour absolute session in an
+ *      HttpOnly cookie; browser refresh tokens remain in memory only.
  *   3. On the server, the token is verified directly against
  *      Supabase Auth, and the caller's `profiles.role` is read under
  *      that user's Row Level Security context.
@@ -18,11 +18,11 @@
 import { redirect } from 'next/navigation';
 import { cookies } from 'next/headers';
 import { ADMIN_SESSION_COOKIE } from './admin-cookie';
-
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+import { verifyAdminSessionCookieValueDetailed } from './admin-session-cookie';
+import { verifySupabaseAccessTokenDetailed } from './supabase-session';
 
 export type AdminSession = {
+  expiresAt: number;
   user: {
     id: string;
     email: string | null;
@@ -44,66 +44,9 @@ async function readAdminSessionToken(): Promise<string | null> {
   return cookieStore.get(ADMIN_SESSION_COOKIE)?.value ?? null;
 }
 
-/* ------------------------------------------------------------------ */
-/* Server-side session verification                                    */
-/* ------------------------------------------------------------------ */
-
-type SupabaseUser = {
-  id: string;
-  email: string | null;
-};
-
-type ProfileRow = {
-  id: string;
-  email: string;
-  full_name: string | null;
-  role: string;
-};
-
-function authHeaders(accessToken: string): HeadersInit {
-  return {
-    apikey: supabaseAnonKey!,
-    Authorization: `Bearer ${accessToken}`,
-  };
-}
-
-/**
- * Verify the access token with Supabase Auth. Returns null for any
- * invalid, expired or missing token — the check fails closed.
- */
-async function fetchSupabaseUser(accessToken: string): Promise<SupabaseUser | null> {
-  try {
-    const response = await fetch(`${supabaseUrl}/auth/v1/user`, {
-      headers: authHeaders(accessToken),
-      cache: 'no-store',
-    });
-    if (!response.ok) return null;
-    return (await response.json()) as SupabaseUser;
-  } catch {
-    return null;
-  }
-}
-
-/**
- * Read the caller's own profile under Row Level Security. The
- * request carries the user's own token, so a customer can only
- * ever see their own row — and the role on that row is what
- * decides admin access.
- */
-async function fetchSessionProfile(
-  accessToken: string,
-  userId: string,
-): Promise<ProfileRow | null> {
-  try {
-    const response = await fetch(
-      `${supabaseUrl}/rest/v1/profiles?select=id,email,full_name,role&id=eq.${encodeURIComponent(userId)}`,
-      { headers: authHeaders(accessToken), cache: 'no-store' },
-    );
-    if (!response.ok) return null;
-    const rows = (await response.json()) as ProfileRow[];
-    return rows[0] ?? null;
-  } catch {
-    return null;
+function logAdminAuthFailure(reason: string): void {
+  if (process.env.NODE_ENV !== 'production') {
+    console.warn(`[admin-auth] rejected reason=${reason}`);
   }
 }
 
@@ -115,21 +58,43 @@ async function fetchSessionProfile(
 async function _getAdminSessionWithToken(): Promise<
   (AdminSession & { accessToken: string }) | null
 > {
-  if (!supabaseUrl || !supabaseAnonKey) return null;
+  const cookieValue = await readAdminSessionToken();
+  if (!cookieValue) {
+    logAdminAuthFailure('admin_cookie_missing');
+    return null;
+  }
 
-  const accessToken = await readAdminSessionToken();
-  if (!accessToken) return null;
+  const cookieVerification =
+    verifyAdminSessionCookieValueDetailed(cookieValue);
+  if (!cookieVerification.session) {
+    logAdminAuthFailure(cookieVerification.reason);
+    return null;
+  }
+  const adminCookie = cookieVerification.session;
 
-  const user = await fetchSupabaseUser(accessToken);
-  if (!user) return null;
-
-  const profile = await fetchSessionProfile(accessToken, user.id);
-  if (!profile) return null;
+  const supabaseVerification = await verifySupabaseAccessTokenDetailed(
+    adminCookie.accessToken,
+  );
+  if (!supabaseVerification.session) {
+    logAdminAuthFailure(supabaseVerification.reason);
+    return null;
+  }
+  const verified = supabaseVerification.session;
+  if (verified.user.id !== adminCookie.userId) {
+    logAdminAuthFailure('cookie_user_mismatch');
+    return null;
+  }
 
   return {
-    user: { id: user.id, email: user.email ?? null },
-    profile,
-    accessToken,
+    expiresAt: adminCookie.expiresAt,
+    user: verified.user,
+    profile: {
+      id: verified.profile.id,
+      email: verified.profile.email,
+      full_name: verified.profile.full_name,
+      role: verified.profile.role,
+    },
+    accessToken: adminCookie.accessToken,
   };
 }
 
@@ -141,7 +106,13 @@ async function _getAdminSessionWithToken(): Promise<
  */
 export async function getAdminSession(): Promise<AdminSession | null> {
   const session = await _getAdminSessionWithToken();
-  return session ? { user: session.user, profile: session.profile } : null;
+  return session
+    ? {
+        expiresAt: session.expiresAt,
+        user: session.user,
+        profile: session.profile,
+      }
+    : null;
 }
 
 /**
@@ -162,6 +133,7 @@ export async function requireAdmin(): Promise<AdminSession> {
   }
 
   if (session.profile.role !== 'admin') {
+    logAdminAuthFailure('profile_role_not_admin');
     redirect('/admin/login?error=access_denied');
   }
 
@@ -171,9 +143,9 @@ export async function requireAdmin(): Promise<AdminSession> {
 /**
  * Server-side authorization gate for admin server actions.
  *
- * Verifies the admin session cookie, checks the access token with
- * Supabase Auth, reads the caller's `profiles.role` under Row Level
- * Security, and throws a descriptive error when the caller is not an
+ * Verifies the signed admin cookie and its expiry, checks the access
+ * token with Supabase Auth, reads the caller's `profiles.role` under
+ * Row Level Security, and throws a descriptive error when the caller is not an
  * admin. Returns the verified access token so callers can use the
  * user's own JWT for PostgREST requests — this is what makes RLS
  * resolve `auth.uid()` to the signed-in admin.
@@ -190,6 +162,7 @@ export async function requireAdminToken(): Promise<string> {
   }
 
   if (session.profile.role !== 'admin') {
+    logAdminAuthFailure('profile_role_not_admin');
     throw new Error('Forbidden — admin access required');
   }
 

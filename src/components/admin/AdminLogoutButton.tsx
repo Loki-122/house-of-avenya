@@ -9,8 +9,8 @@
  * fail closed on the next request.
  */
 import { useRouter } from 'next/navigation';
-import { supabase } from '@/lib/supabase';
-import { clearAdminSessionCookie } from '@/lib/admin-cookie';
+import { adminSupabase } from '@/lib/admin-supabase';
+import { clearAdminAuthSessionCookie } from '@/lib/auth-session-client';
 import { AdminIcon } from './AdminIcon';
 
 export default function AdminLogoutButton({
@@ -25,9 +25,21 @@ export default function AdminLogoutButton({
   async function handleSignOut() {
     onSigningOutChange?.(true);
     try {
-      await supabase.auth.signOut();
+      const { error } = await adminSupabase.auth.signOut({ scope: 'local' });
+      if (error) {
+        console.error('Unable to clear the local admin auth session.');
+      }
+    } catch {
+      console.error('Admin sign-out failed; the server cookie will still be cleared.');
     } finally {
-      clearAdminSessionCookie();
+      try {
+        const response = await clearAdminAuthSessionCookie();
+        if (!response.ok) {
+          console.error('Failed to clear the admin session cookie.', response.status);
+        }
+      } catch {
+        console.error('Failed to clear the admin session cookie.');
+      }
       onSigningOutChange?.(false);
       router.push('/admin/login');
       router.refresh();

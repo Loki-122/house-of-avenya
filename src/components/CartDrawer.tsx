@@ -2,9 +2,10 @@
 
 import { useEffect, useRef } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useCart } from '@/lib/cart';
-import { formatPrice, FREE_SHIPPING_THRESHOLD } from '@/lib/format';
+import { formatPrice } from '@/lib/format';
 
 const CLOSE_ICON_PROPS = {
   fill: 'none',
@@ -57,8 +58,6 @@ export default function CartDrawer() {
   }, [isOpen, closeCart]);
 
   if (!isOpen) return null;
-
-  const remainingForFreeShipping = Math.max(0, FREE_SHIPPING_THRESHOLD - subtotal);
 
   return (
     <>
@@ -127,9 +126,15 @@ export default function CartDrawer() {
                     <Link
                       href={`/products/${item.slug}`}
                       onClick={closeCart}
-                      className="h-32 w-24 shrink-0 overflow-hidden bg-brand-warmWhite"
+                      className="relative h-32 w-24 shrink-0 overflow-hidden bg-brand-warmWhite"
                     >
-                      <img src={item.image} alt={item.imageAlt} loading="lazy" className="h-full w-full object-cover" />
+                      <Image
+                        src={item.image}
+                        alt={item.imageAlt}
+                        fill
+                        sizes="96px"
+                        className="object-cover"
+                      />
                     </Link>
 
                     <div className="flex min-w-0 flex-1 flex-col">
@@ -211,9 +216,7 @@ export default function CartDrawer() {
 
             <div className="border-t border-brand-antiqueGold/25 px-6 pb-8 pt-6">
               <p className="font-sans text-[0.625rem] uppercase tracking-[0.2em] text-brand-espresso/60">
-                {remainingForFreeShipping > 0
-                  ? `${formatPrice(remainingForFreeShipping)} away from complimentary shipping`
-                  : 'Complimentary shipping unlocked'}
+                Flat ₹100 shipping per order
               </p>
 
               <dl className="mt-5 space-y-2 font-sans text-sm">
@@ -223,7 +226,7 @@ export default function CartDrawer() {
                 </div>
                 <div className="flex items-center justify-between">
                   <dt className="text-brand-espresso/65">Shipping</dt>
-                  <dd className="tabular-nums text-brand-espresso">{shipping === 0 ? 'Complimentary' : formatPrice(shipping)}</dd>
+                  <dd className="tabular-nums text-brand-espresso">{formatPrice(shipping)}</dd>
                 </div>
                 <div className="flex items-center justify-between border-t border-brand-antiqueGold/25 pt-3">
                   <dt className="font-sans text-[0.625rem] uppercase tracking-[0.2em] text-brand-espresso">Total</dt>

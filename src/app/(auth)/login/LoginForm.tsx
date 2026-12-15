@@ -5,16 +5,15 @@
  *
  * Email/password authentication against Supabase Auth
  * with the publishable anon key. On success the
- * returned access token is mirrored into the customer
- * session cookie so the server can verify the
- * session.
+ * returned access token is sent to a same-origin endpoint
+ * that verifies the profile and issues an HttpOnly
+ * customer session cookie.
  */
 import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
-import { writeCustomerSessionCookie, clearCustomerSessionCookie } from '@/lib/customer-cookie';
-import { clearAdminSessionCookie } from '@/lib/admin-cookie';
+import { syncCustomerSessionCookie } from '@/lib/auth-session-client';
 import { PasswordInput } from '@/components/PasswordInput';
 
 const ERROR_MESSAGES: Record<string, string> = {
@@ -35,13 +34,7 @@ function friendlyError(message: string): string {
 const INPUT_CLASSES =
   'w-full rounded-md border border-brand-espresso/15 bg-white px-4 py-3 text-sm text-brand-espresso placeholder:text-brand-espresso/35 transition-colors focus:border-brand-antiqueGold focus:outline-none focus:ring-2 focus:ring-brand-antiqueGold/25';
 
-export default function LoginForm({
-  isAdmin,
-  adminEmail,
-}: {
-  isAdmin: boolean;
-  adminEmail: string | null;
-}) {
+export default function LoginForm() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -50,15 +43,29 @@ export default function LoginForm({
 
   useEffect(() => {
     let active = true;
-    void supabase.auth.getSession().then(({ data: { session } }) => {
-      if (!active) return;
-      if (session) {
-        writeCustomerSessionCookie(session.access_token, session.expires_at);
-        router.refresh();
-      }
-    });
+    const { data: listener } = supabase.auth.onAuthStateChange(
+      (event, session) => {
+        if (event !== 'INITIAL_SESSION' || !session) return;
+        void syncCustomerSessionCookie(session.access_token)
+          .then((response) => {
+            if (active && response.ok) {
+              router.replace('/account');
+              router.refresh();
+            } else if (active && response.status >= 500) {
+              setError('Unable to restore your session. Please try again.');
+            }
+          })
+          .catch(() => {
+            if (active) {
+              setError('Unable to restore your session. Please try again.');
+            }
+          });
+      },
+    );
+
     return () => {
       active = false;
+      listener.subscription.unsubscribe();
     };
   }, [router]);
 
@@ -77,30 +84,30 @@ export default function LoginForm({
         return;
       }
 
-      if (data.session) {
-        writeCustomerSessionCookie(
-          data.session.access_token,
-          data.session.expires_at,
-        );
+      if (!data.session) {
+        setError('Supabase did not return a customer session. Please try again.');
+        return;
       }
 
-      router.push('/account');
+      const sessionResponse = await syncCustomerSessionCookie(
+        data.session.access_token,
+      );
+      if (!sessionResponse.ok) {
+        const responseBody = await sessionResponse.json().catch(() => ({}));
+        setError(
+          typeof responseBody.error === 'string'
+            ? responseBody.error
+            : 'Unable to establish your session. Please try again.',
+        );
+        return;
+      }
+
+      router.replace('/account');
       router.refresh();
     } catch {
       setError('Something went wrong. Please try again in a moment.');
     } finally {
       setLoading(false);
-    }
-  }
-
-  async function handleSignOutAndSwitch() {
-    setLoading(true);
-    try {
-      await supabase.auth.signOut();
-    } finally {
-      clearCustomerSessionCookie();
-      clearAdminSessionCookie();
-      router.refresh();
     }
   }
 
@@ -128,43 +135,6 @@ export default function LoginForm({
             Sign in to your account to view orders, manage addresses and more.
           </p>
         </div>
-
-        {/* Admin switch account notice */}
-        {isAdmin && (
-          <div
-            role="alert"
-            className="mt-8 flex items-start gap-3 rounded-lg border border-brand-burgundy/25 bg-brand-burgundy/[0.06] px-4 py-3.5"
-          >
-            <svg
-              aria-hidden="true"
-              className="mt-0.5 shrink-0 h-5 w-5 text-brand-burgundy"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-            >
-              <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
-              <line x1="12" y1="9" x2="12" y2="13" />
-              <line x1="12" y1="17" x2="12.01" y2="17" />
-            </svg>
-            <div className="text-sm leading-relaxed text-brand-burgundy">
-              <p className="font-medium">Admin session detected</p>
-              <p className="mt-1 text-brand-burgundy/80">
-                {adminEmail
-                  ? `You are signed in as ${adminEmail} (admin). This account cannot access the customer dashboard.`
-                  : 'You are signed in as an admin. This account cannot access the customer dashboard.'}
-              </p>
-              <button
-                type="button"
-                onClick={handleSignOutAndSwitch}
-                disabled={loading}
-                className="mt-3 text-sm font-medium text-brand-antiqueGoldDark underline underline-offset-2 hover:text-brand-antiqueGold transition-colors disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                Sign out & switch account
-              </button>
-            </div>
-          </div>
-        )}
 
         <div className="mt-8 rounded-xl border border-brand-antiqueGold/25 bg-white shadow-[0_24px_60px_-30px_rgba(45,27,21,0.35)]">
           <form onSubmit={handleSubmit} className="px-6 py-8 sm:px-8">

@@ -2,7 +2,10 @@
 
 import { useState, type FormEvent } from 'react';
 import { supabase } from '@/lib/supabase';
-import { clearCustomerSessionCookie } from '@/lib/customer-cookie';
+import {
+  clearCustomerAuthSessionCookie,
+  signOutSupabaseSession,
+} from '@/lib/auth-session-client';
 import { useRouter } from 'next/navigation';
 import { PasswordInput } from '@/components/PasswordInput';
 
@@ -69,17 +72,32 @@ export default function SettingsForm() {
         throw new Error(data.error ?? 'Failed to delete account.');
       }
 
+      let signOutWarning = false;
       try {
-        await supabase.auth.signOut({ scope: 'local' });
-      } catch {
-        // Ignore sign-out errors after deletion
+        signOutWarning = await signOutSupabaseSession();
+      } catch (error) {
+        signOutWarning = true;
+        console.error(
+          'Account deletion succeeded, but the Supabase sign-out request failed.',
+          error,
+        );
+      } finally {
+        try {
+          const response = await clearCustomerAuthSessionCookie();
+          if (!response.ok) signOutWarning = true;
+        } catch (error) {
+          signOutWarning = true;
+          console.error(
+            'Account deletion succeeded, but authentication cookies could not be cleared.',
+            error,
+          );
+        }
       }
-      try {
-        clearCustomerSessionCookie();
-      } catch {
-        // Ignore cookie clearing errors
-      }
-      setDeleteMessage('Your account has been deleted.');
+      setDeleteMessage(
+        signOutWarning
+          ? 'Your account has been deleted. This device has been signed out, but other sessions may still need to be revoked.'
+          : 'Your account has been deleted.',
+      );
       setTimeout(() => {
         router.push('/');
         router.refresh();

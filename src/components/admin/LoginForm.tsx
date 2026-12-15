@@ -3,38 +3,19 @@
 /**
  * Admin sign-in form.
  *
- * Email/password authentication against Supabase Auth
- * with the publishable anon key. On success the
- * returned access token is mirrored into the admin
- * session cookie so the server can verify the
- * session; authorization itself is always decided
- * server-side by `requireAdmin()`.
+ * The server verifies credentials and the admin role with Supabase Auth.
+ * Returned tokens are installed only in the non-persistent admin client.
  */
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { supabase } from '@/lib/supabase';
-import {
-  clearAdminSessionCookie,
-  writeAdminSessionCookie,
-} from '@/lib/admin-cookie';
-import { clearCustomerSessionCookie } from '@/lib/customer-cookie';
-import { AdminIcon, type AdminIconName } from './AdminIcon';
+import { adminSupabase } from '@/lib/admin-supabase';
+import { clearAdminAuthSessionCookie } from '@/lib/auth-session-client';
+import { AdminIcon } from './AdminIcon';
 import { PasswordInput } from '@/components/PasswordInput';
 
-const ERROR_MESSAGES: Record<string, string> = {
-  'Invalid login credentials':
-    'Invalid email or password. Please check your details and try again.',
-  'Email not confirmed':
-    'Please confirm your email address before signing in.',
-  'Too many requests':
-    'Too many sign-in attempts. Please wait a moment and try again.',
-  'Invalid email or password':
-    'Invalid email or password. Please check your details and try again.',
-};
-
-function friendlyError(message: string): string {
-  return ERROR_MESSAGES[message] ?? message;
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 const INPUT_CLASSES =
@@ -42,12 +23,8 @@ const INPUT_CLASSES =
 
 export default function LoginForm({
   accessDenied,
-  signedInEmail,
-  isCustomer,
 }: {
   accessDenied: boolean;
-  signedInEmail: string | null;
-  isCustomer: boolean;
 }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -55,60 +32,61 @@ export default function LoginForm({
   const [loading, setLoading] = useState(false);
   const router = useRouter();
 
-  // A visitor may already hold a Supabase session in the
-  // browser's Supabase storage without the server-side
-  // cookie (fresh browser, other tab). Mirror it so the
-  // server wrapper can decide: admins go straight to the
-  // dashboard, customers see the access-denied notice.
-  useEffect(() => {
-    let active = true;
-    void supabase.auth.getSession().then(({ data: { session } }) => {
-      if (!active) return;
-      if (session) {
-        writeAdminSessionCookie(session.access_token, session.expires_at);
-        router.refresh();
-      }
-    });
-    return () => {
-      active = false;
-    };
-  }, [router]);
-
-  async function handleSignOutAndSwitch() {
-    setLoading(true);
-    try {
-      await supabase.auth.signOut();
-    } finally {
-      clearAdminSessionCookie();
-      clearCustomerSessionCookie();
-      router.refresh();
-    }
-  }
-
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
     setLoading(true);
 
     try {
-      const { data, error: signInError } = await supabase.auth.signInWithPassword(
-        { email, password },
-      );
+      const response = await fetch('/api/auth/admin-login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      });
+      const responseBody: unknown = await response.json().catch(() => null);
 
-      if (signInError) {
-        setError(friendlyError(signInError.message));
+      if (!response.ok) {
+        const message =
+          isRecord(responseBody) && typeof responseBody.error === 'string'
+            ? responseBody.error
+            : 'Unable to sign in. Please try again.';
+        setError(message);
         return;
       }
 
-      if (data.session) {
-        writeAdminSessionCookie(
-          data.session.access_token,
-          data.session.expires_at,
-        );
+      const sessionBody =
+        isRecord(responseBody) && isRecord(responseBody.session)
+          ? responseBody.session
+          : null;
+      if (
+        !sessionBody ||
+        typeof sessionBody.accessToken !== 'string' ||
+        typeof sessionBody.refreshToken !== 'string'
+      ) {
+        const clearResponse = await clearAdminAuthSessionCookie();
+        if (!clearResponse.ok) {
+          console.error('Unable to clear an incomplete admin session.');
+        }
+        setError('Unable to establish the admin session. Please try again.');
+        return;
       }
 
-      router.push('/admin');
-      router.refresh();
+      const { error: sessionError } = await adminSupabase.auth.setSession({
+        access_token: sessionBody.accessToken,
+        refresh_token: sessionBody.refreshToken,
+      });
+      if (sessionError) {
+        await adminSupabase.auth.signOut({ scope: 'local' });
+        const clearResponse = await clearAdminAuthSessionCookie();
+        if (!clearResponse.ok) {
+          console.error('Unable to clear the rejected admin session.');
+        }
+        setError('Unable to establish the admin session. Please try again.');
+        return;
+      }
+
+      setPassword('');
+      router.replace('/admin');
     } catch {
       setError('Something went wrong. Please try again in a moment.');
     } finally {
@@ -143,7 +121,7 @@ export default function LoginForm({
           </p>
         </div>
 
-        {/* Access-denied notice for signed-in customers */}
+        {/* Access-denied notice from the server-side role check */}
         {accessDenied && (
           <div
             role="alert"
@@ -157,20 +135,8 @@ export default function LoginForm({
             <div className="text-sm leading-relaxed text-brand-burgundy">
               <p className="font-medium">Admin access required</p>
               <p className="mt-1 text-brand-burgundy/80">
-                {signedInEmail
-                  ? `You are signed in as ${signedInEmail}, which does not have admin access.`
-                  : 'This account does not have admin access.'}
+                This account does not have admin access.
               </p>
-              {isCustomer && signedInEmail && (
-                <button
-                  type="button"
-                  onClick={handleSignOutAndSwitch}
-                  disabled={loading}
-                  className="mt-3 text-sm font-medium text-brand-antiqueGoldDark underline underline-offset-2 hover:text-brand-antiqueGold transition-colors disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  Sign out & switch account
-                </button>
-              )}
             </div>
           </div>
         )}

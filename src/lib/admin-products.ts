@@ -4,10 +4,9 @@
  * Server actions for admin product management.
  *
  * Every mutation in this file:
- *  1. Reads the admin session cookie directly.
- *  2. Verifies the access token with Supabase Auth.
- *  3. Checks profiles.role = 'admin' under Row Level Security.
- *  4. Uses the user's own JWT in the Authorization header so
+ *  1. Validates the signed admin cookie and its fixed eight-hour expiry.
+ *  2. Verifies the access token with Supabase Auth and checks the role under RLS.
+ *  3. Uses the user's own JWT in the Authorization header so
  *      PostgREST evaluates the request as `authenticated` and
  *      the admin RLS policies apply.
  *
@@ -18,9 +17,7 @@
  * in ./admin-auth — see that file for the shared implementation.
  */
 
-import { cookies } from 'next/headers';
 import { revalidatePath } from 'next/cache';
-import { ADMIN_SESSION_COOKIE } from './admin-cookie';
 import { requireAdminToken } from './admin-auth';
 import { invalidateCatalogueCache } from './catalog';
 
@@ -48,10 +45,7 @@ function revalidateCataloguePathsBestEffort(): void {
 /* ------------------------------------------------------------------ */
 
 async function getAccessToken(): Promise<string> {
-  const cookieStore = await cookies();
-  const token = cookieStore.get(ADMIN_SESSION_COOKIE)?.value;
-  if (!token) throw new Error('Not authenticated');
-  return token;
+  return requireAdminToken();
 }
 
 async function adminApi<T = unknown>(
@@ -627,6 +621,7 @@ export type AdminInventoryVariant = {
   product_name: string;
   product_slug: string;
   product_is_active: boolean;
+  product_image: string | null;
   size_id: string | null;
   size_name: string | null;
   color_id: string | null;
@@ -637,6 +632,58 @@ export type AdminInventoryVariant = {
   updated_at: string | null;
 };
 
+type AdminInventoryImage = {
+  src: string | null;
+  display_order: number | null;
+};
+
+type AdminInventoryVariantRow = {
+  id: string;
+  product_id: string;
+  size_id: string | null;
+  color_id: string | null;
+  stock: number;
+  sku: string | null;
+  updated_at: string | null;
+  product: {
+    name: string;
+    slug: string;
+    is_active: boolean;
+    images: AdminInventoryImage[] | null;
+  } | null;
+  size: { id: string; name: string } | null;
+  color: { id: string; name: string; hex: string } | null;
+};
+
+function isSupportedProductImageUrl(src: string): boolean {
+  if (src.startsWith('/') && !src.startsWith('//')) return true;
+
+  try {
+    const url = new URL(src);
+    const supabaseHostname = supabaseUrl ? new URL(supabaseUrl).hostname : null;
+    return url.protocol === 'https:' && (
+      url.hostname === supabaseHostname ||
+      url.hostname === 'cdn.shopify.com' ||
+      url.hostname === 'houseofavenya.com'
+    );
+  } catch {
+    return false;
+  }
+}
+
+function getPrimaryProductImage(images: AdminInventoryImage[] | null): string | null {
+  const primary = images
+    ?.filter(
+      (image): image is AdminInventoryImage & { display_order: number } =>
+        typeof image.display_order === 'number' && Number.isFinite(image.display_order),
+    )
+    .reduce((lowest, image) =>
+      image.display_order < lowest.display_order ? image : lowest,
+    );
+  const src = primary?.src?.trim();
+  return src && isSupportedProductImageUrl(src) ? src : null;
+}
+
 /**
  * Every variant across the catalogue, joined to its product and its
  * size/colour labels.
@@ -644,13 +691,34 @@ export type AdminInventoryVariant = {
 export async function getAdminInventory(): Promise<AdminInventoryVariant[]> {
   const token = await requireAdminToken();
 
-  const { data, error } = await adminApi<AdminInventoryVariant[]>(
-    `/rest/v1/product_variants?select=id,product_id,stock,sku,updated_at,product:products(id,name,slug,is_active),size:product_sizes(id,name),color:product_colors(id,name,hex)`,
+  const { data, error } = await adminApi<AdminInventoryVariantRow[]>(
+    `/rest/v1/product_variants?select=id,product_id,size_id,color_id,stock,sku,updated_at,product:products(id,name,slug,is_active,images:product_images(src,display_order)),size:product_sizes(id,name),color:product_colors(id,name,hex)`,
     { headers: { Authorization: `Bearer ${token}` } },
   );
 
   if (error) throw new Error(error.message ?? 'Failed to load inventory');
-  return data ?? [];
+  return (data ?? []).map((row) => {
+    if (!row.product) {
+      throw new Error(`Inventory variant ${row.id} is missing its product relation`);
+    }
+
+    return {
+      id: row.id,
+      product_id: row.product_id,
+      product_name: row.product.name,
+      product_slug: row.product.slug,
+      product_is_active: row.product.is_active,
+      product_image: getPrimaryProductImage(row.product.images),
+      size_id: row.size_id,
+      size_name: row.size?.name ?? null,
+      color_id: row.color_id,
+      color_name: row.color?.name ?? null,
+      color_hex: row.color?.hex ?? null,
+      stock: row.stock,
+      sku: row.sku,
+      updated_at: row.updated_at,
+    };
+  });
 }
 
 /** Update a single variant's stock level. */

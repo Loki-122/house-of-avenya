@@ -1,6 +1,4 @@
 import type { Metadata } from 'next';
-import { redirect } from 'next/navigation';
-import { getCustomerSession } from '@/lib/auth';
 import RegisterForm from './RegisterForm';
 
 export const metadata: Metadata = {
@@ -9,12 +7,6 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function RegisterPage() {
-  const session = await getCustomerSession();
-
-  if (session) {
-    redirect('/account');
-  }
-
+export default function RegisterPage() {
   return <RegisterForm />;
 }

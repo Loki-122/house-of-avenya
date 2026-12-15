@@ -4,10 +4,9 @@
  * Password reset form — reached from the email link.
  */
 import { useEffect, useState, type FormEvent } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
-import { writeCustomerSessionCookie, clearCustomerSessionCookie } from '@/lib/customer-cookie';
+import { syncCustomerSessionCookie } from '@/lib/auth-session-client';
 import { PasswordInput } from '@/components/PasswordInput';
 
 const ERROR_MESSAGES: Record<string, string> = {
@@ -40,7 +39,11 @@ export default function ResetPasswordForm() {
       const { data: { session } } = await supabase.auth.getSession();
       if (!active) return;
       if (session) {
-        writeCustomerSessionCookie(session.access_token, session.expires_at);
+        const response = await syncCustomerSessionCookie(session.access_token);
+        if (!active) return;
+        if (!response.ok) {
+          setError('Your session could not be restored. Please sign in again.');
+        }
       }
     })();
     return () => { active = false; };
