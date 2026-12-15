@@ -45,7 +45,10 @@ export default function AdminShell({
 
   return (
     <div className="min-h-screen bg-brand-ivory text-brand-espresso">
-      <AdminSessionKeeper />
+      <AdminSessionKeeper
+        userId={session.user.id}
+        expiresAt={session.expiresAt}
+      />
       <AdminSidebar
         session={session}
         open={sidebarOpen}

@@ -1,9 +1,10 @@
 'use client';
 
 import Link from 'next/link';
+import Image from 'next/image';
 import { useCart, MAX_LINE_QUANTITY } from '@/lib/cart';
 import { useRouter } from 'next/navigation';
-import { formatPrice, FREE_SHIPPING_THRESHOLD } from '@/lib/format';
+import { formatPrice } from '@/lib/format';
 
 /**
  * Every field the bag needs is already stored on the line itself, so this view
@@ -15,8 +16,6 @@ export default function CartView() {
   const { items, itemCount, subtotal, shipping, total, isHydrated, setQuantity, removeItem, clearCart } = useCart();
 
   const lineCount = items.length;
-  const remainingForFreeShipping = Math.max(0, FREE_SHIPPING_THRESHOLD - subtotal);
-
   if (!isHydrated) {
     return (
       <p role="status" className="font-sans text-[0.6875rem] uppercase tracking-[0.25em] text-brand-espresso/50">
@@ -101,13 +100,14 @@ export default function CartView() {
               >
                 <Link
                   href={`/products/${item.slug}`}
-                  className="aspect-[4/5] w-28 shrink-0 overflow-hidden bg-brand-warmWhite sm:w-36"
+                  className="relative aspect-[4/5] w-28 shrink-0 overflow-hidden bg-brand-warmWhite sm:w-36"
                 >
-                  <img
+                  <Image
                     src={item.image}
                     alt={item.imageAlt}
-                    loading="lazy"
-                    className="h-full w-full object-cover transition-transform duration-700 ease-out hover:scale-[1.04]"
+                    fill
+                    sizes="(min-width: 640px) 144px, 112px"
+                    className="object-cover transition-transform duration-700 ease-out hover:scale-[1.04]"
                   />
                 </Link>
 
@@ -267,7 +267,7 @@ export default function CartView() {
             <div className="flex items-center justify-between">
               <dt className="text-brand-espresso/65">Shipping</dt>
               <dd className="tabular-nums text-brand-espresso">
-                {shipping === 0 ? 'Complimentary' : formatPrice(shipping)}
+                {formatPrice(shipping)}
               </dd>
             </div>
             <div className="flex items-baseline justify-between border-t border-brand-antiqueGold/30 pt-4">
@@ -277,9 +277,7 @@ export default function CartView() {
           </dl>
 
           <p className="mt-6 font-sans text-[0.625rem] leading-relaxed text-brand-espresso/55">
-            {remainingForFreeShipping > 0
-              ? `${formatPrice(remainingForFreeShipping)} away from complimentary shipping.`
-              : 'Complimentary shipping applied.'}
+            A flat ₹100 shipping fee applies once per order.
           </p>
 
           <button
@@ -292,7 +290,7 @@ export default function CartView() {
         </div>
 
         <ul className="mt-8 flex flex-col gap-3">
-          {['Free shipping over ₹15,000', 'Seven-day returns', 'Hand-finished in India'].map((line) => (
+          {['Flat ₹100 shipping per order', 'Seven-day returns', 'Hand-finished in India'].map((line) => (
             <li key={line} className="flex items-center gap-2.5">
               <span aria-hidden="true" className="h-px w-5 bg-brand-terracotta" />
               <span className="font-sans text-[0.625rem] uppercase tracking-[0.2em] text-brand-espresso/65">

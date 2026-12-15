@@ -1,8 +1,7 @@
 'use client';
 
-import { useState, useEffect, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { supabase } from '@/lib/supabase';
-import { writeCustomerSessionCookie } from '@/lib/customer-cookie';
 
 const INPUT_CLASSES =
   'w-full rounded-md border border-brand-espresso/15 bg-brand-ivory px-4 py-3 text-sm text-brand-espresso placeholder:text-brand-espresso/35 transition-colors focus:border-brand-antiqueGold focus:outline-none focus:ring-2 focus:ring-brand-antiqueGold/25';

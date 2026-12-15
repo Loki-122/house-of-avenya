@@ -3,8 +3,10 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useRouter } from 'next/navigation';
-import { supabase } from '@/lib/supabase';
-import { clearCustomerSessionCookie } from '@/lib/customer-cookie';
+import {
+  clearCustomerAuthSessionCookie,
+  signOutSupabaseSession,
+} from '@/lib/auth-session-client';
 
 const NAV_ITEMS = [
   {
@@ -65,9 +67,23 @@ export default function AccountNavigation() {
 
   async function handleSignOut() {
     try {
-      await supabase.auth.signOut();
+      if (await signOutSupabaseSession()) {
+        console.error('Other Supabase sessions may still be active.');
+      }
+    } catch (error) {
+      console.error(
+        'Supabase sign-out failed; local authentication cookies will still be cleared.',
+        error,
+      );
     } finally {
-      clearCustomerSessionCookie();
+      try {
+        const response = await clearCustomerAuthSessionCookie();
+        if (!response.ok) {
+          console.error('Failed to clear authentication cookies.', response.status);
+        }
+      } catch (error) {
+        console.error('Failed to clear authentication cookies.', error);
+      }
       router.push('/');
       router.refresh();
     }

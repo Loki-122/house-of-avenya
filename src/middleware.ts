@@ -1,42 +1,87 @@
 /**
- * Middleware for the admin panel.
- *
- * A fast, unauthenticated gate for /admin/*: when there is
- * no admin session cookie at all, redirect to the login
- * page before any admin code renders.
- *
- * This is intentionally a presence check only — a cookie
- * proves nothing by itself. The authoritative check (token
- * verification against Supabase Auth + profiles.role under
- * Row Level Security) runs server-side in the
- * (dashboard) layout via requireAdmin(), so a forged or
- * stale cookie can never reach admin content.
+ * Middleware keeps full document visits behind fresh admin credentials.
+ * Non-document requests continue to the server-side admin layout/action checks;
+ * this middleware never treats cookie presence as authorization.
  */
 import { NextResponse, type NextRequest } from 'next/server';
-import { ADMIN_SESSION_COOKIE } from '@/lib/admin-cookie';
+import {
+  ADMIN_SESSION_COOKIE,
+  clearAdminSessionCookie,
+} from '@/lib/admin-cookie';
+import {
+  classifyAdminNavigation,
+  requiresFreshAdminLogin,
+} from '@/lib/admin-navigation';
+
+const PRIVATE_NO_STORE = 'private, no-store, max-age=0, must-revalidate';
 
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  // The login page is always reachable. Whether a signed-in
-  // visitor may use it (admins get sent to the dashboard,
-  // customers see an access-denied notice) is decided by
-  // the login page itself, server-side.
-  if (pathname === '/admin/login') {
-    return NextResponse.next();
-  }
-
-  const hasSessionCookie = Boolean(
+  const classification = classifyAdminNavigation(
+    request.headers,
+    request.nextUrl,
+  );
+  const hasAdminCookie = Boolean(
     request.cookies.get(ADMIN_SESSION_COOKIE)?.value,
   );
 
-  if (!hasSessionCookie) {
-    const url = request.nextUrl.clone();
-    url.pathname = '/admin/login';
-    return NextResponse.redirect(url);
+  // Keep the login form reachable and drop any admin session on entry.
+  if (pathname === '/admin/login') {
+    const response = NextResponse.next();
+    response.headers.set('Cache-Control', PRIVATE_NO_STORE);
+    clearAdminSessionCookie(response);
+    return response;
   }
 
-  return NextResponse.next();
+  const requiresFreshLogin = requiresFreshAdminLogin(
+    request.headers,
+    hasAdminCookie,
+    request.nextUrl,
+  );
+
+  if (process.env.NODE_ENV !== 'production') {
+    const accept = request.headers.get('accept') ?? '';
+    console.info(
+      '[admin-auth] middleware_request_diagnostic',
+      JSON.stringify({
+        pathname,
+        rscHeaderExists: request.headers.has('rsc'),
+        rscQueryExists: request.nextUrl.searchParams.has('_rsc'),
+        routerStateTreeExists: request.headers.has('next-router-state-tree'),
+        routerPrefetchExists: request.headers.has('next-router-prefetch'),
+        serverActionExists: request.headers.has('next-action'),
+        secFetchDest: request.headers.get('sec-fetch-dest'),
+        secFetchMode: request.headers.get('sec-fetch-mode'),
+        acceptContainsHtml: accept.includes('text/html'),
+        adminCookieExists: hasAdminCookie,
+        documentRequest: classification.isDocumentRequest,
+        navigationCondition: classification.condition,
+        requiresFreshLogin,
+      }),
+    );
+  }
+
+  if (requiresFreshLogin) {
+    if (process.env.NODE_ENV !== 'production') {
+      const reason = classification.isDocumentRequest
+        ? 'full_document_requires_fresh_login'
+        : 'admin_cookie_missing';
+      console.warn(`[admin-auth] middleware_redirect reason=${reason}`);
+    }
+
+    const url = request.nextUrl.clone();
+    url.pathname = '/admin/login';
+    url.search = '';
+    const response = NextResponse.redirect(url);
+    response.headers.set('Cache-Control', PRIVATE_NO_STORE);
+    clearAdminSessionCookie(response);
+    return response;
+  }
+
+  const response = NextResponse.next();
+  response.headers.set('Cache-Control', PRIVATE_NO_STORE);
+  return response;
 }
 
 export const config = {

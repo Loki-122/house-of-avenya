@@ -4,10 +4,9 @@
  * Server actions for admin order management.
  *
  * Every mutation in this file:
- *  1. Reads the admin session cookie directly.
- *  2. Verifies the access token with Supabase Auth.
- *  3. Checks profiles.role = 'admin' under Row Level Security.
- *  4. Uses the user's own JWT in the Authorization header so
+ *  1. Validates the signed admin cookie and its fixed eight-hour expiry.
+ *  2. Verifies the access token with Supabase Auth and checks the role under RLS.
+ *  3. Uses the user's own JWT in the Authorization header so
  *      PostgREST evaluates the request as `authenticated` and
  *      the admin RLS policies apply.
  *
@@ -18,8 +17,6 @@
  * in ./admin-auth — see that file for the shared implementation.
  */
 
-import { cookies } from 'next/headers';
-import { ADMIN_SESSION_COOKIE } from './admin-cookie';
 import { requireAdminToken } from './admin-auth';
 import {
   type OrderStatus,
@@ -36,10 +33,7 @@ const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 /* ------------------------------------------------------------------ */
 
 async function getAccessToken(): Promise<string> {
-  const cookieStore = await cookies();
-  const token = cookieStore.get(ADMIN_SESSION_COOKIE)?.value;
-  if (!token) throw new Error('Not authenticated');
-  return token;
+  return requireAdminToken();
 }
 
 async function adminApi<T = unknown>(

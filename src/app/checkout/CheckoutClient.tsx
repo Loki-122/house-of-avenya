@@ -1,13 +1,11 @@
 'use client';
 
-import { useState, useEffect, useMemo, useRef, type FormEvent } from 'react';
+import { useState, useMemo, useRef, type FormEvent } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { useCart, MAX_LINE_QUANTITY } from '@/lib/cart';
 import { formatPrice } from '@/lib/format';
-import {
-  checkoutShippingFor,
-  CHECKOUT_FREE_SHIPPING_THRESHOLD,
-} from '@/lib/checkout-shipping';
+import { checkoutShippingFor } from '@/lib/checkout-shipping';
 import { supabase } from '@/lib/supabase';
 import { resolveExistingOrderAction } from '@/lib/checkout-existing-order';
 import {
@@ -18,11 +16,105 @@ import {
 } from '@/lib/payment-failure';
 import ConfirmDialog from '@/components/ConfirmDialog';
 
+type RazorpayPaymentSuccessResponse = {
+  razorpay_payment_id: string;
+  razorpay_order_id: string;
+  razorpay_signature: string;
+};
+
+type RazorpayPaymentFailureResponse = {
+  error?: {
+    code?: string;
+    description?: string;
+    source?: string;
+    step?: string;
+    reason?: string;
+    metadata?: Record<string, unknown>;
+  };
+};
+
+type RazorpayCheckoutOptions = {
+  key: string;
+  amount: number;
+  currency: 'INR';
+  name: string;
+  description: string;
+  order_id: string;
+  prefill: {
+    name: string;
+    email: string;
+    contact: string;
+  };
+  theme: { color: string };
+  modal: { ondismiss: () => void };
+  handler: (response: RazorpayPaymentSuccessResponse) => void | Promise<void>;
+};
+
+type RazorpayCheckoutOrder = {
+  razorpayOrderId: string;
+  amount: number;
+  currency: 'INR';
+  keyId: string;
+  orderNumber: string;
+  customer: {
+    name: string;
+    email: string;
+    contact: string;
+  };
+};
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function parseRazorpayCheckoutOrder(value: unknown): RazorpayCheckoutOrder | null {
+  if (!isRecord(value) || !isRecord(value.customer)) return null;
+  if (
+    typeof value.razorpayOrderId !== 'string' ||
+    !value.razorpayOrderId ||
+    typeof value.amount !== 'number' ||
+    !Number.isSafeInteger(value.amount) ||
+    value.amount <= 0 ||
+    value.currency !== 'INR' ||
+    typeof value.keyId !== 'string' ||
+    !value.keyId ||
+    typeof value.orderNumber !== 'string' ||
+    !value.orderNumber ||
+    typeof value.customer.name !== 'string' ||
+    typeof value.customer.email !== 'string' ||
+    typeof value.customer.contact !== 'string'
+  ) {
+    return null;
+  }
+
+  return {
+    razorpayOrderId: value.razorpayOrderId,
+    amount: value.amount,
+    currency: value.currency,
+    keyId: value.keyId,
+    orderNumber: value.orderNumber,
+    customer: {
+      name: value.customer.name,
+      email: value.customer.email,
+      contact: value.customer.contact,
+    },
+  };
+}
+
+function responseError(value: unknown, fallback: string): string {
+  return isRecord(value) && typeof value.error === 'string'
+    ? value.error
+    : fallback;
+}
+
 declare global {
   interface Window {
-    Razorpay: new (options: Record<string, any>) => {
+    Razorpay: new (options: RazorpayCheckoutOptions) => {
       open: () => void;
-      on: (event: string, handler: (response: any) => void) => void;
+      on: (
+        event: 'payment.failed',
+        handler: (response: RazorpayPaymentFailureResponse) => void,
+      ) => void;
     };
   }
 }
@@ -115,7 +207,6 @@ function clearIdempotencyKey(): void {
 
 export default function CheckoutClient({ initialAddresses }: Props) {
   const { items, itemCount, subtotal, isHydrated, setQuantity, removeItem, clearCart } = useCart();
-
   const [addresses, setAddresses] = useState<Address[]>(initialAddresses);
   const [selectedAddressId, setSelectedAddressId] = useState<string | null>(null);
   const [showAddressForm, setShowAddressForm] = useState(false);
@@ -127,6 +218,14 @@ export default function CheckoutClient({ initialAddresses }: Props) {
   const [placingOrder, setPlacingOrder] = useState(false);
   const [orderError, setOrderError] = useState<string | null>(null);
   const [placedOrder, setPlacedOrder] = useState<{ orderId: string; orderNumber: string } | null>(null);
+  const activeSelectedAddressId =
+    (selectedAddressId && addresses.some((address) => address.id === selectedAddressId)
+      ? selectedAddressId
+      : null) ??
+    addresses.find((address) => address.is_default)?.id ??
+    addresses[0]?.id ??
+    null;
+  const isAddressFormVisible = showAddressForm || addresses.length === 0;
 
   // Razorpay payment states
   const [processingPayment, setProcessingPayment] = useState(false);
@@ -152,32 +251,6 @@ export default function CheckoutClient({ initialAddresses }: Props) {
 
   const shipping = checkoutShippingFor(subtotal);
   const total = subtotal + shipping;
-
-  useEffect(() => {
-    if (addresses.length === 0) {
-      if (selectedAddressId) {
-        setSelectedAddressId(null);
-      }
-      if (!showAddressForm) {
-        setShowAddressForm(true);
-      }
-    }
-  }, [addresses.length, showAddressForm, selectedAddressId]);
-
-  useEffect(() => {
-    if (selectedAddressId) {
-      const exists = addresses.some((a) => a.id === selectedAddressId);
-      if (!exists && addresses.length > 0) {
-        const defaultAddr = addresses.find((a) => a.is_default) || addresses[0];
-        setSelectedAddressId(defaultAddr.id);
-      }
-      return;
-    }
-    if (addresses.length > 0) {
-      const defaultAddr = addresses.find((a) => a.is_default) || addresses[0];
-      setSelectedAddressId(defaultAddr.id);
-    }
-  }, [addresses, selectedAddressId]);
 
   async function loadAddresses() {
     try {
@@ -214,7 +287,7 @@ export default function CheckoutClient({ initialAddresses }: Props) {
   }
 
   async function handlePlaceOrder() {
-    if (!selectedAddressId || placingOrder || placedOrder || processingPayment || submittingRef.current) return;
+    if (!activeSelectedAddressId || placingOrder || placedOrder || processingPayment || submittingRef.current) return;
 
     submittingRef.current = true;
     setPlacingOrder(true);
@@ -224,7 +297,7 @@ export default function CheckoutClient({ initialAddresses }: Props) {
       const response = await fetch('/api/checkout/orders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ addressId: selectedAddressId, idempotencyKey }),
+        body: JSON.stringify({ addressId: activeSelectedAddressId, idempotencyKey }),
         cache: 'no-store',
       });
 
@@ -284,10 +357,19 @@ export default function CheckoutClient({ initialAddresses }: Props) {
           cache: 'no-store',
         });
 
-        const rzpData = await rzpResponse.json();
+        const responseData: unknown = await rzpResponse.json();
 
         if (!rzpResponse.ok) {
-          setPaymentError(rzpData.error || 'Failed to initialize payment. Please try again.');
+          setPaymentError(
+            responseError(responseData, 'Failed to initialize payment. Please try again.'),
+          );
+          setProcessingPayment(false);
+          return;
+        }
+
+        const rzpData = parseRazorpayCheckoutOrder(responseData);
+        if (!rzpData) {
+          setPaymentError('Invalid payment response. Please try again.');
           setProcessingPayment(false);
           return;
         }
@@ -313,11 +395,7 @@ export default function CheckoutClient({ initialAddresses }: Props) {
               setPaymentError(paymentDismissMessage(paymentOutcomeRef.current));
             },
           },
-          handler: async (response: {
-            razorpay_payment_id: string;
-            razorpay_order_id: string;
-            razorpay_signature: string;
-          }) => {
+          handler: async (response: RazorpayPaymentSuccessResponse) => {
             if (paymentOutcomeRef.current === 'paid') return;
             paymentOutcomeRef.current = 'paid';
             try {
@@ -487,7 +565,8 @@ export default function CheckoutClient({ initialAddresses }: Props) {
     }
   }
 
-  const selectedAddress = addresses.find((a) => a.id === selectedAddressId) || null;
+  const selectedAddress =
+    addresses.find((address) => address.id === activeSelectedAddressId) || null;
   const pendingDeleteAddress = addresses.find((a) => a.id === pendingDeleteId) || null;
 
   if (!isHydrated) {
@@ -594,7 +673,7 @@ export default function CheckoutClient({ initialAddresses }: Props) {
                 Delivery Address
               </h2>
             </div>
-            {!showAddressForm && addresses.length > 0 && (
+            {!isAddressFormVisible && addresses.length > 0 && (
               <button
                 type="button"
                 onClick={() => setShowAddressForm(true)}
@@ -621,7 +700,7 @@ export default function CheckoutClient({ initialAddresses }: Props) {
           {addresses.length > 0 && (
             <ul className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2" aria-label="Saved addresses">
               {addresses.map((addr) => {
-                const isSelected = addr.id === selectedAddressId;
+                const isSelected = addr.id === activeSelectedAddressId;
 
                 return (
                   <li key={addr.id}>
@@ -688,7 +767,7 @@ export default function CheckoutClient({ initialAddresses }: Props) {
             </ul>
           )}
 
-          {showAddressForm && (
+          {isAddressFormVisible && (
             <form onSubmit={handleAddAddress} className="mt-6 space-y-4 rounded-lg border border-brand-espresso/10 bg-brand-cream/30 p-6">
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
@@ -804,9 +883,6 @@ export default function CheckoutClient({ initialAddresses }: Props) {
             </form>
           )}
 
-          {addresses.length === 0 && !showAddressForm && (
-            <p className="mt-6 text-sm text-brand-espresso/55">No saved addresses found. Add one above to continue.</p>
-          )}
         </section>
 
         <section aria-labelledby="bag-items-heading" className="mt-14">
@@ -832,13 +908,14 @@ export default function CheckoutClient({ initialAddresses }: Props) {
                 >
                   <Link
                     href={`/products/${item.slug}`}
-                    className="aspect-[4/5] w-28 shrink-0 overflow-hidden bg-brand-warmWhite sm:w-36"
+                    className="relative aspect-[4/5] w-28 shrink-0 overflow-hidden bg-brand-warmWhite sm:w-36"
                   >
-                    <img
+                    <Image
                       src={item.image}
                       alt={item.imageAlt}
-                      loading="lazy"
-                      className="h-full w-full object-cover transition-transform duration-700 ease-out hover:scale-[1.04]"
+                      fill
+                      sizes="(min-width: 640px) 144px, 112px"
+                      className="object-cover transition-transform duration-700 ease-out hover:scale-[1.04]"
                     />
                   </Link>
 
@@ -1000,7 +1077,7 @@ export default function CheckoutClient({ initialAddresses }: Props) {
             <div className="flex items-center justify-between">
               <dt className="text-brand-espresso/65">Shipping</dt>
               <dd className="tabular-nums text-brand-espresso">
-                {shipping === 0 ? 'Complimentary' : formatPrice(shipping)}
+                {formatPrice(shipping)}
               </dd>
             </div>
             <div className="flex items-baseline justify-between border-t border-brand-antiqueGold/30 pt-4">
@@ -1010,9 +1087,7 @@ export default function CheckoutClient({ initialAddresses }: Props) {
           </dl>
 
           <p className="mt-6 font-sans text-[0.625rem] leading-relaxed text-brand-espresso/55">
-            {subtotal < CHECKOUT_FREE_SHIPPING_THRESHOLD
-              ? `${formatPrice(CHECKOUT_FREE_SHIPPING_THRESHOLD - subtotal)} away from complimentary shipping.`
-              : 'Complimentary shipping applied.'}
+            A flat ₹100 shipping fee applies once per order.
           </p>
 
           {selectedAddress ? (
@@ -1104,7 +1179,7 @@ export default function CheckoutClient({ initialAddresses }: Props) {
         )}
 
         <ul className="mt-8 flex flex-col gap-3">
-          {['Free shipping over ₹2,000', 'Seven-day returns', 'Hand-finished in India'].map((line) => (
+          {['Flat ₹100 shipping per order', 'Seven-day returns', 'Hand-finished in India'].map((line) => (
             <li key={line} className="flex items-center gap-2.5">
               <span aria-hidden="true" className="h-px w-5 bg-brand-terracotta" />
               <span className="font-sans text-[0.625rem] uppercase tracking-[0.2em] text-brand-espresso/65">

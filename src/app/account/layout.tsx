@@ -1,6 +1,6 @@
-import { redirect } from 'next/navigation';
 import { requireCustomer } from '@/lib/auth';
 import AccountNavigation from '@/components/AccountNavigation';
+import CustomerSessionKeeper from '@/components/CustomerSessionKeeper';
 
 export default async function AccountLayout({
   children,
@@ -11,6 +11,7 @@ export default async function AccountLayout({
 
   return (
     <div className="min-h-screen bg-brand-ivory">
+      <CustomerSessionKeeper userId={session.user.id} />
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col gap-8 py-10 lg:flex-row lg:gap-12">
           <aside className="w-full shrink-0 lg:w-64">

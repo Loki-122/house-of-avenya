@@ -3,68 +3,122 @@
 /**
  * Keeps the server-side admin session cookie in sync with
  * the Supabase Auth session held by the browser client.
- *
- * The browser client keeps the session in its standard
- * Supabase storage and auto-refreshes the access token.
- * This component mirrors the current token into the
- * `avenya_admin_session` cookie (and re-mirrors it on
- * every refresh) so the server's verification in
- * `requireAdmin()` always sees a live token. Renders
- * nothing.
+ * Refreshes preserve the server-issued absolute expiry.
  */
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { supabase } from '@/lib/supabase';
+import { adminSupabase } from '@/lib/admin-supabase';
 import {
-  clearAdminSessionCookie,
-  writeAdminSessionCookie,
-} from '@/lib/admin-cookie';
+  clearAdminAuthSessionCookie,
+  syncAdminSessionCookie,
+} from '@/lib/auth-session-client';
 
-export default function AdminSessionKeeper() {
+export default function AdminSessionKeeper({
+  userId,
+  expiresAt,
+}: {
+  userId: string;
+  expiresAt: number;
+}) {
   const router = useRouter();
 
   useEffect(() => {
     let active = true;
 
-    const syncCookie = (
-      session: {
-        access_token: string;
-        expires_at?: number | null;
-      } | null,
-    ) => {
-      if (!active) return;
-      if (session) {
-        writeAdminSessionCookie(session.access_token, session.expires_at);
-      } else {
-        clearAdminSessionCookie();
+    const expireSession = async () => {
+      try {
+        const response = await clearAdminAuthSessionCookie();
+        if (!response.ok) {
+          console.error('Unable to clear the expired admin session cookie.', response.status);
+        }
+      } catch {
+        console.error('Unable to clear the expired admin session cookie.');
+      }
+
+      try {
+        const { error } = await adminSupabase.auth.signOut({ scope: 'local' });
+        if (error) {
+          console.error('Unable to clear the expired admin auth session.');
+        }
+      } catch {
+        console.error('Unable to clear the expired admin auth session.');
+      }
+
+      if (active) {
+        router.replace('/admin/login');
+        router.refresh();
       }
     };
 
-    // Mirror whatever session the SDK already holds (for
-    // example, a sign-in completed in another tab).
-    void supabase.auth.getSession().then(({ data: { session } }) => {
-      syncCookie(session);
-    });
+    const syncCookie = async (
+      session: {
+        access_token: string;
+        user: { id: string };
+      } | null,
+      redirectOnExpiry = false,
+    ) => {
+      if (!active) return;
+      if (!session || session.user.id !== userId) return;
 
-    const { data: listener } = supabase.auth.onAuthStateChange(
+      try {
+        const response = await syncAdminSessionCookie(
+          session.access_token,
+        );
+        if (response.ok) {
+          if (redirectOnExpiry) router.refresh();
+          return;
+        }
+        if (redirectOnExpiry && (response.status === 401 || response.status === 403)) {
+          await expireSession();
+        } else if (!response.ok) {
+          console.error('Unable to refresh the admin session cookie.', response.status);
+        }
+      } catch {
+        console.error('Unable to refresh the admin session cookie.');
+      }
+    };
+
+    const handlePageShow = (event: PageTransitionEvent) => {
+      if (!event.persisted) return;
+      void (async () => {
+        try {
+          await clearAdminAuthSessionCookie();
+          await adminSupabase.auth.signOut({ scope: 'local' });
+        } finally {
+          window.location.replace('/admin/login');
+        }
+      })().catch(() => {
+        window.location.replace('/admin/login');
+      });
+    };
+
+    window.addEventListener('pageshow', handlePageShow);
+
+    const { data: listener } = adminSupabase.auth.onAuthStateChange(
       (event, session) => {
         if (event === 'TOKEN_REFRESHED') {
-          syncCookie(session);
-          // Let the server re-verify with the fresh token.
-          void router.refresh();
-        } else if (event === 'SIGNED_IN') {
-          syncCookie(session);
+          void syncCookie(session, true);
+        } else if (event === 'INITIAL_SESSION') {
+          void syncCookie(session);
         } else if (event === 'SIGNED_OUT') {
-          syncCookie(null);
+          void clearAdminAuthSessionCookie().catch(() => {
+            console.error('Unable to clear admin session cookies.');
+          });
         }
       },
     );
 
+    const expiryTimer = window.setTimeout(() => {
+      void expireSession();
+    }, Math.max(0, expiresAt * 1000 - Date.now()));
+
     return () => {
       active = false;
+      window.clearTimeout(expiryTimer);
+      window.removeEventListener('pageshow', handlePageShow);
       listener.subscription.unsubscribe();
     };
-  }, [router]);
+  }, [expiresAt, router, userId]);
 
   return null;
 }

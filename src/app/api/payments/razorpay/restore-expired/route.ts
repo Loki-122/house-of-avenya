@@ -6,17 +6,19 @@ import {
   reconcileOrderAttempts,
   type ExpireAction,
   type GatewayClient,
-  type OrderSnapshot,
 } from '@/lib/payments/razorpay-reconcile';
 import { authorizeCron, computeRazorpaySignature } from '@/lib/payments/payment-security';
 import { rpcWithRetries } from '@/lib/payments/db-retry';
 import { expireRpcName } from '@/lib/payments/payment-responses';
+import { resolveRazorpayConfiguration } from '@/lib/payments/razorpay-config';
+import {
+  parseExpiredRecoveryBatch,
+  type ExpiredRecoveryCandidate,
+} from '@/lib/payments/expired-recovery-batch';
 
 const GRACE_PERIOD_MS = 30 * 60 * 1000;
 const EXPECTED_CURRENCY = 'INR';
 const BATCH_LIMIT = 100;
-
-type CandidateOrder = OrderSnapshot & { razorpay_order_id: string | null };
 
 interface OrderOutcome {
   orderId: string;
@@ -65,7 +67,7 @@ async function processOrder(params: {
   supabaseService: ReturnType<typeof createSupabaseServiceClient>;
   gateway: GatewayClient | null;
   keySecret: string | undefined;
-  order: CandidateOrder;
+  order: ExpiredRecoveryCandidate;
 }): Promise<OrderOutcome> {
   const { supabaseService, gateway, keySecret, order } = params;
 
@@ -182,28 +184,34 @@ async function handle(request: Request): Promise<NextResponse> {
 
   const supabaseService = createSupabaseServiceClient();
 
-  const keyId = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
-  const keySecret = process.env.RAZORPAY_KEY_SECRET;
-  const gateway =
-    keyId && keySecret ? createRazorpayGateway(keyId, keySecret) : null;
+  const configuration = resolveRazorpayConfiguration(process.env);
+  const gateway = configuration.ok
+    ? createRazorpayGateway(configuration.keyId, configuration.keySecret)
+    : null;
+  const keySecret = configuration.ok ? configuration.keySecret : undefined;
+  if (!configuration.ok) {
+    logWorker('gateway_configuration_rejected', { reason: configuration.reason });
+  }
 
   // Candidate selection uses the app clock as a coarse pre-filter only; the DB
   // restore function is the authoritative grace-period + pending check.
   const cutoff = new Date(Date.now() - GRACE_PERIOD_MS).toISOString();
 
-  const { data: orders, error } = await supabaseService
-    .from('orders')
-    .select('id, razorpay_order_id, payment_status, status, total')
-    .eq('payment_status', 'pending')
-    .lt('created_at', cutoff)
-    .limit(BATCH_LIMIT);
+  const { data: orders, error } = await supabaseService.rpc(
+    'claim_payment_recovery_batch',
+    { p_cutoff: cutoff, p_batch_limit: BATCH_LIMIT },
+  );
 
   if (error) {
     logWorker('query_failed', { code: error.code });
     return NextResponse.json({ error: 'Failed to query orders' }, { status: 500 });
   }
 
-  const candidates = (orders ?? []) as CandidateOrder[];
+  const candidates = parseExpiredRecoveryBatch(orders);
+  if (!candidates) {
+    logWorker('invalid_batch_response', {});
+    return NextResponse.json({ error: 'Invalid recovery batch' }, { status: 500 });
+  }
   const outcomes: OrderOutcome[] = [];
 
   for (const order of candidates) {
@@ -211,10 +219,9 @@ async function handle(request: Request): Promise<NextResponse> {
       outcomes.push(
         await processOrder({ supabaseService, gateway, keySecret, order }),
       );
-    } catch (err) {
+    } catch {
       logWorker('process_failed', {
         orderId: order.id,
-        message: (err as Error)?.message,
       });
       outcomes.push({ orderId: order.id, action: 'error', error: 'processing_failed' });
     }

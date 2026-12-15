@@ -40,6 +40,32 @@ export function verifyRazorpaySignature(
 }
 
 /**
+ * Razorpay webhook signature: HMAC-SHA256(rawBody, webhook_secret).
+ * Verifies the webhook payload originated from Razorpay. The secret is the
+ * dedicated RAZORPAY_WEBHOOK_SECRET, not the API key secret.
+ */
+export function computeRazorpayWebhookSignature(secret: string, rawBody: string): string {
+  return createHmac('sha256', secret).update(rawBody).digest('hex');
+}
+
+/**
+ * Constant-time verification of a Razorpay webhook signature.
+ * Returns false (never throws) on malformed input.
+ */
+export function verifyRazorpayWebhookSignature(
+  secret: string,
+  rawBody: string,
+  providedSignature: string,
+): boolean {
+  if (!secret || !providedSignature) return false;
+  const expected = computeRazorpayWebhookSignature(secret, rawBody);
+  const a = Buffer.from(expected, 'utf8');
+  const b = Buffer.from(providedSignature, 'utf8');
+  if (a.length !== b.length) return false;
+  return timingSafeEqual(a, b);
+}
+
+/**
  * Fail-closed cron authorization. Returns true only when a secret is configured
  * AND the Authorization header is an exact `Bearer <secret>` match.
  *

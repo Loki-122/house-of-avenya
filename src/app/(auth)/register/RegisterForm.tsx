@@ -3,11 +3,10 @@
 /**
  * Customer registration form.
  */
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
-import { writeCustomerSessionCookie } from '@/lib/customer-cookie';
+import { syncCustomerSessionCookie } from '@/lib/auth-session-client';
 import { PasswordInput } from '@/components/PasswordInput';
 
 const ERROR_MESSAGES: Record<string, string> = {
@@ -42,7 +41,6 @@ export default function RegisterForm() {
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
-  const router = useRouter();
 
   function validate(): boolean {
     const errors: FieldErrors = {};
@@ -79,7 +77,13 @@ export default function RegisterForm() {
       }
 
       if (data.session) {
-        writeCustomerSessionCookie(data.session.access_token, data.session.expires_at);
+        const sessionResponse = await syncCustomerSessionCookie(
+          data.session.access_token,
+        );
+        if (!sessionResponse.ok) {
+          setError('Account created, but the session could not be established. Please sign in.');
+          return;
+        }
       }
 
       setSuccess(true);

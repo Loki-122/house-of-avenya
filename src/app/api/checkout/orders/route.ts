@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createSupabaseServerClient } from '@/lib/supabase-server';
 import { getCustomerSessionWithToken } from '@/lib/auth';
+import { parseCheckoutOrderInput } from '@/lib/checkout-order-input';
 
 export async function POST(request: Request) {
   try {
@@ -9,20 +10,22 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    let body: { addressId?: string; idempotencyKey?: string };
+    let body: unknown;
     try {
       body = await request.json();
     } catch {
       return NextResponse.json({ error: 'Invalid request body' }, { status: 400 });
     }
 
-    const { addressId, idempotencyKey } = body;
-    if (!addressId || typeof addressId !== 'string') {
-      return NextResponse.json({ error: 'Address is required' }, { status: 400 });
+    const parsedInput = parseCheckoutOrderInput(body);
+    if (!parsedInput.ok) {
+      const error =
+        parsedInput.error === 'address_required'
+          ? 'Address is required'
+          : 'Idempotency key is required';
+      return NextResponse.json({ error }, { status: 400 });
     }
-    if (!idempotencyKey || typeof idempotencyKey !== 'string') {
-      return NextResponse.json({ error: 'Idempotency key is required' }, { status: 400 });
-    }
+    const { addressId, idempotencyKey } = parsedInput.input;
 
     const supabase = createSupabaseServerClient(session.accessToken);
 

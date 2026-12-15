@@ -10,6 +10,7 @@ import {
 import { verifyHttpResponse } from '@/lib/payments/payment-responses';
 import { computeRazorpaySignature, verifyRazorpaySignature } from '@/lib/payments/payment-security';
 import { rpcWithRetries } from '@/lib/payments/db-retry';
+import { resolveRazorpayConfiguration } from '@/lib/payments/razorpay-config';
 
 const EXPECTED_CURRENCY = 'INR';
 
@@ -46,12 +47,12 @@ export async function POST(request: Request) {
       );
     }
 
-    const razorpayKeySecret = process.env.RAZORPAY_KEY_SECRET;
-    const razorpayKeyId = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
-    if (!razorpayKeySecret || !razorpayKeyId) {
-      logVerify('not_configured', {});
-      return NextResponse.json({ error: 'Payment gateway not configured' }, { status: 503 });
+    const configuration = resolveRazorpayConfiguration(process.env);
+    if (!configuration.ok) {
+      logVerify('configuration_rejected', { reason: configuration.reason });
+      return NextResponse.json({ error: 'Payment gateway configuration error' }, { status: 503 });
     }
+    const { keyId: razorpayKeyId, keySecret: razorpayKeySecret } = configuration;
 
     const supabase = createSupabaseServerClient(session.accessToken);
     const supabaseService = createSupabaseServiceClient();
@@ -182,8 +183,8 @@ export async function POST(request: Request) {
       rpcStatus,
     });
     return NextResponse.json(response.body, { status: response.status });
-  } catch (err) {
-    logVerify('unexpected', { message: (err as Error)?.message });
+  } catch {
+    logVerify('unexpected', {});
     return NextResponse.json({ error: 'Something went wrong' }, { status: 500 });
   }
 }
