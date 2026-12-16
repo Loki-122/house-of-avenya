@@ -25,7 +25,7 @@ export {
 } from './products';
 
 import { getAllProducts, getProductBySlug, getProductById, getNewArrivals, getFeaturedProducts, getCategories } from './supabase-products';
-import { products as staticProducts, categories as staticCategories, getRelatedProducts, getStockStatus, isInStock, hasSizeChoice, hasColorChoice, productHref, collections, isNewArrival, type Product, type Collection } from './products';
+import { products as staticProducts, categories as staticCategories, type Product } from './products';
 
 let productsCache: Product[] | null = null;
 let categoriesCache: string[] | null = null;

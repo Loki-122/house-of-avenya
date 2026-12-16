@@ -70,6 +70,9 @@ export interface WebhookDeps {
   supabaseService: ReturnType<typeof createSupabaseServiceClient>;
   webhookSecret: string;
   keySecret: string;
+  findCapturedPayment?: (
+    razorpayOrderId: string,
+  ) => Promise<{ id: string; amount: number; currency: string } | null>;
 }
 
 interface WebhookResult {
@@ -108,6 +111,16 @@ function extractPaymentId(payload: RazorpayWebhookPayload): string | null {
     return paymentId;
   }
   return null;
+}
+
+function extractPaymentAmount(payload: RazorpayWebhookPayload): number | null {
+  const amount = payload.payload?.payment?.entity?.amount;
+  return typeof amount === 'number' && Number.isFinite(amount) && amount > 0 ? amount : null;
+}
+
+function extractPaymentCurrency(payload: RazorpayWebhookPayload): string | null {
+  const currency = payload.payload?.payment?.entity?.currency;
+  return typeof currency === 'string' && currency.length > 0 ? currency : null;
 }
 
 function extractRefundId(payload: RazorpayWebhookPayload): string | null {
@@ -306,6 +319,8 @@ async function processWebhookEvent(
   eventType: string,
   razorpayOrderId: string | null,
   paymentId: string | null,
+  paymentAmount: number | null,
+  paymentCurrency: string | null,
 ): Promise<'confirm' | 'fail' | 'skip' | 'error'> {
   const { supabaseService, keySecret } = deps;
 
@@ -369,11 +384,37 @@ async function processWebhookEvent(
 
   // Confirmation path: payment.captured or order.paid.
   if (eventType === 'payment.captured' || eventType === 'order.paid') {
+    if (
+      paymentAmount !== null &&
+      paymentCurrency !== null &&
+      (paymentAmount !== order.total * 100 || paymentCurrency !== 'INR')
+    ) {
+      logWebhook('amount_or_currency_mismatch', {
+        orderId: order.id,
+        eventType,
+        paymentAmount,
+        paymentCurrency,
+      });
+      return 'skip';
+    }
+
     let effectivePaymentId = paymentId;
-    // order.paid events carry payload.order.entity but not payload.payment.entity.
-    // Fall back to the order's stored razorpay_payment_id column.
     if (!effectivePaymentId && eventType === 'order.paid' && order) {
       effectivePaymentId = (order as { razorpay_payment_id?: string }).razorpay_payment_id ?? null;
+    }
+    if (!effectivePaymentId && eventType === 'order.paid' && deps.findCapturedPayment) {
+      try {
+        const found = await deps.findCapturedPayment(razorpayOrderId);
+        if (
+          found &&
+          found.amount === order.total * 100 &&
+          found.currency === 'INR'
+        ) {
+          effectivePaymentId = found.id;
+        }
+      } catch {
+        logWebhook('gateway_lookup_failed', { razorpayOrderId, eventType });
+      }
     }
     if (!effectivePaymentId) {
       logWebhook('confirm_without_payment_id', { razorpayOrderId, eventType });
@@ -462,6 +503,8 @@ export async function handleWebhookCore(
 
   const orderId = extractRazorpayOrderId(payload);
   const paymentId = extractPaymentId(payload);
+  const paymentAmount = extractPaymentAmount(payload);
+  const paymentCurrency = extractPaymentCurrency(payload);
   const refundId = extractRefundId(payload);
   const refundAmount = extractRefundAmount(payload);
 
@@ -496,7 +539,7 @@ export async function handleWebhookCore(
   // 5. Process the event.
   let result: 'confirm' | 'fail' | 'skip' | 'error';
   try {
-    result = await processWebhookEvent(deps, eventType, orderId, paymentId);
+    result = await processWebhookEvent(deps, eventType, orderId, paymentId, paymentAmount, paymentCurrency);
   } catch {
     result = 'error';
   }

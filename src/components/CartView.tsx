@@ -91,7 +91,7 @@ export default function CartView() {
       <div>
         <ul aria-label="Bag items">
           {items.map((item) => {
-            const maxQuantity = Math.min(MAX_LINE_QUANTITY, Math.max(1, item.maxQuantity));
+            const maxQuantity = Math.min(MAX_LINE_QUANTITY, Math.max(0, item.maxQuantity));
 
             return (
               <li

@@ -119,7 +119,7 @@ declare global {
   }
 }
 
-type Address = {
+export type Address = {
   id: string;
   name: string;
   line1: string;
@@ -189,6 +189,51 @@ function clearIdempotencyKey(): void {
   }
 }
 
+const CHECKOUT_RESUME_STORAGE = 'avenya.checkout.resume';
+
+type CheckoutResume = {
+  fingerprint: string;
+  orderId: string;
+  orderNumber: string;
+};
+
+function readCheckoutResume(fingerprint: string): CheckoutResume | null {
+  if (typeof window === 'undefined' || !fingerprint) return null;
+  try {
+    const stored = sessionStorage.getItem(CHECKOUT_RESUME_STORAGE);
+    if (!stored) return null;
+    const parsed = JSON.parse(stored) as CheckoutResume;
+    if (
+      parsed.fingerprint === fingerprint &&
+      typeof parsed.orderId === 'string' && parsed.orderId &&
+      typeof parsed.orderNumber === 'string' && parsed.orderNumber
+    ) {
+      return parsed;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+function storeCheckoutResume(fingerprint: string, orderId: string, orderNumber: string): void {
+  if (typeof window === 'undefined') return;
+  try {
+    sessionStorage.setItem(
+      CHECKOUT_RESUME_STORAGE,
+      JSON.stringify({ fingerprint, orderId, orderNumber } satisfies CheckoutResume),
+    );
+  } catch {
+    return;
+  }
+}
+
+function clearCheckoutResume(): void {
+  if (typeof window !== 'undefined') {
+    sessionStorage.removeItem(CHECKOUT_RESUME_STORAGE);
+  }
+}
+
 // Create a stable fingerprint of the cart contents for idempotency key regeneration.
   // Changes when items are added/removed, quantities change, or size/color variants change.
   // Sort by productId, then size, then color for full determinism regardless of array order.
@@ -251,6 +296,9 @@ export default function CheckoutClient({ initialAddresses }: Props) {
 
   const shipping = checkoutShippingFor(subtotal);
   const total = subtotal + shipping;
+  const insufficientStockItem = items.find(
+    (item) => !Number.isFinite(item.maxQuantity) || item.maxQuantity <= 0 || item.quantity > item.maxQuantity,
+  );
 
   async function loadAddresses() {
     try {
@@ -289,29 +337,51 @@ export default function CheckoutClient({ initialAddresses }: Props) {
   async function handlePlaceOrder() {
     if (!activeSelectedAddressId || placingOrder || placedOrder || processingPayment || submittingRef.current) return;
 
+    if (insufficientStockItem) {
+      setOrderError(
+        insufficientStockItem.maxQuantity <= 0
+          ? `${insufficientStockItem.name} is sold out. Remove it from your bag to continue.`
+          : `Only ${insufficientStockItem.maxQuantity} available for ${insufficientStockItem.name}. Update its quantity to continue.`,
+      );
+      return;
+    }
+
     submittingRef.current = true;
     setPlacingOrder(true);
     setOrderError(null);
 
     try {
-      const response = await fetch('/api/checkout/orders', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ addressId: activeSelectedAddressId, idempotencyKey }),
-        cache: 'no-store',
-      });
+      let orderId: string | null = null;
+      let orderNumber: string | null = null;
+      let alreadyExists = false;
+      let existingPaymentStatus: unknown = null;
 
-      const data = await response.json();
+      const resume = readCheckoutResume(cartFingerprint);
+      if (resume) {
+        orderId = resume.orderId;
+        orderNumber = resume.orderNumber;
+        alreadyExists = true;
+        existingPaymentStatus = 'pending';
+      } else {
+        const response = await fetch('/api/checkout/orders', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ addressId: activeSelectedAddressId, idempotencyKey }),
+          cache: 'no-store',
+        });
 
-      if (!response.ok) {
-        setOrderError(data.error || 'Failed to place order. Please try again.');
-        return;
+        const data = await response.json();
+
+        if (!response.ok) {
+          setOrderError(data.error || 'Failed to place order. Please try again.');
+          return;
+        }
+
+        orderId = typeof data.order_id === 'string' ? data.order_id : null;
+        orderNumber = typeof data.order_number === 'string' ? data.order_number : null;
+        alreadyExists = data.already_exists === true;
+        existingPaymentStatus = data.payment_status ?? null;
       }
-
-      // Successful response from RPC - check if order already existed (idempotent retry)
-      const orderId = data.order_id;
-      const orderNumber = data.order_number;
-      const alreadyExists = data.already_exists === true;
 
       if (!orderId || !orderNumber) {
         setOrderError('Invalid response from server. Please try again.');
@@ -321,22 +391,26 @@ export default function CheckoutClient({ initialAddresses }: Props) {
       setPlacingOrder(false);
 
       if (alreadyExists) {
-        const action = resolveExistingOrderAction(data.payment_status);
+        const action = resolveExistingOrderAction(
+          typeof existingPaymentStatus === 'string' ? existingPaymentStatus : null,
+        );
         if (action === 'show-success') {
           setPlacedOrder({ orderId, orderNumber });
+          clearCheckoutResume();
           clearIdempotencyKey();
           return;
         }
         if (action === 'require-new-order') {
+          clearCheckoutResume();
           clearIdempotencyKey();
           setOrderError(
             'This order can no longer be paid. Please review your bag and place a new order.',
           );
           return;
         }
-        // Pending: fall through to the payment step below with the
-        // existing order (no new order is created).
       }
+
+      storeCheckoutResume(cartFingerprint, orderId, orderNumber);
 
       // New order created - proceed to payment
 
@@ -360,9 +434,11 @@ export default function CheckoutClient({ initialAddresses }: Props) {
         const responseData: unknown = await rzpResponse.json();
 
         if (!rzpResponse.ok) {
-          setPaymentError(
-            responseError(responseData, 'Failed to initialize payment. Please try again.'),
-          );
+          const message = responseError(responseData, 'Failed to initialize payment. Please try again.');
+          if (message.includes('stock was restored') || message.includes('no longer be paid')) {
+            clearCheckoutResume();
+          }
+          setPaymentError(message);
           setProcessingPayment(false);
           return;
         }
@@ -423,6 +499,7 @@ export default function CheckoutClient({ initialAddresses }: Props) {
                 orderId: verifyData.orderId,
                 orderNumber: verifyData.orderNumber,
               });
+              clearCheckoutResume();
               clearIdempotencyKey();
               setProcessingPayment(false);
             } catch {
@@ -898,7 +975,7 @@ export default function CheckoutClient({ initialAddresses }: Props) {
 
           <ul aria-label="Bag items" className="mt-8">
             {items.map((item) => {
-              const maxQuantity = Math.min(MAX_LINE_QUANTITY, Math.max(1, item.maxQuantity));
+              const maxQuantity = Math.min(MAX_LINE_QUANTITY, Math.max(0, item.maxQuantity));
               const lineTotal = item.price * item.quantity;
 
               return (

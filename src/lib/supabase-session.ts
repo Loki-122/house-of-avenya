@@ -1,3 +1,5 @@
+import { getSupabasePublicConfig } from './supabase-env';
+
 export type VerifiedSupabaseSession = {
   user: {
     id: string;
@@ -25,8 +27,15 @@ export type SupabaseSessionVerification =
         | 'supabase_request_failed';
     };
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+const supabaseConfig = (() => {
+  try {
+    return getSupabasePublicConfig();
+  } catch {
+    return null;
+  }
+})();
+const supabaseUrl = supabaseConfig?.url;
+const supabaseAnonKey = supabaseConfig?.anonKey;
 
 function authHeaders(accessToken: string): HeadersInit {
   return {

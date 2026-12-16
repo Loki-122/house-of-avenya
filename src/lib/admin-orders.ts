@@ -25,8 +25,9 @@ import {
   FULFILLMENT_STATUSES,
 } from './order-status';
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+import { getSupabasePublicConfig } from './supabase-env';
+
+const { url: supabaseUrl, anonKey: supabaseAnonKey } = getSupabasePublicConfig();
 
 /* ------------------------------------------------------------------ */
 /* Low-level authenticated fetch helper                               */
@@ -234,7 +235,7 @@ export async function getAdminOrders(
   const dataQuery = `/rest/v1/orders?select=*,profiles(id,full_name,email,phone)&limit=${limit}&offset=${offset}${filterFragment}${orderClause}`;
   const countQuery = `/rest/v1/orders?select=id${filterFragment}`;
 
-  const [{ data, error }, { data: countData, error: countError }] =
+  const [{ data, error }, { error: countError }] =
     await Promise.all([
       adminApi<AdminOrder[]>(dataQuery, {
         headers: { Authorization: `Bearer ${token}` },

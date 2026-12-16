@@ -9,6 +9,7 @@
  */
 
 import { curateImagesForSlug } from './image-utils';
+import { getVariantStock as resolveVariantStock, stockStatusForQuantity as resolveStockStatusForQuantity } from './stock-validation';
 
 export type ProductImage = {
   /** Root-relative for files in /public, absolute once these move to a CDN. */
@@ -27,6 +28,12 @@ export type ProductDetail = {
   value: string;
 };
 
+export type ProductVariantStock = {
+  size: string | null;
+  color: string | null;
+  stock: number;
+};
+
 export type Product = {
   id: string;
   slug: string;
@@ -43,6 +50,8 @@ export type Product = {
   colors: ProductColor[];
   /** Units on hand across all sizes. 0 renders as sold out. */
   stock: number;
+  /** Per size/colour availability when known (database catalogue). */
+  variantStock?: ProductVariantStock[];
   material: string;
   care: string[];
   details: ProductDetail[];
@@ -340,6 +349,18 @@ export function getStockStatus(product: Product): StockStatus {
   if (product.stock <= 0) return 'sold-out';
   if (product.stock <= 5) return 'low-stock';
   return 'in-stock';
+}
+
+export function getVariantStock(
+  product: Product,
+  size: string | null,
+  color: string | null,
+): number | null {
+  return resolveVariantStock(product.variantStock, size, color);
+}
+
+export function stockStatusForQuantity(stock: number): StockStatus {
+  return resolveStockStatusForQuantity(stock);
 }
 
 /** A single size run keeps the selector honest — there is nothing to choose. */

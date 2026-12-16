@@ -10,6 +10,7 @@
  * the features exist.
  */
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { AdminIcon, type AdminIconName } from './AdminIcon';
 import AdminLogoutButton from './AdminLogoutButton';
@@ -165,13 +166,13 @@ export default function AdminSidebar({
             onSigningOutChange={setSigningOut}
           />
         </div>
-        <a
+        <Link
           href="/"
           className="mt-4 flex items-center gap-2 text-xs text-brand-ivory/40 transition-colors hover:text-brand-ivory/70"
         >
           <AdminIcon name="arrowLeft" size={13} />
           Back to storefront
-        </a>
+        </Link>
       </div>
     </>
   );

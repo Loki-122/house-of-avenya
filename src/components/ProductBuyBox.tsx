@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import WishlistButton from './WishlistButton';
 import { useCart, MAX_LINE_QUANTITY } from '@/lib/cart';
 import { discountPercent, formatPrice } from '@/lib/format';
-import { getStockStatus, hasColorChoice, hasSizeChoice, type Product } from '@/lib/products';
+import { getStockStatus, getVariantStock, stockStatusForQuantity, hasColorChoice, hasSizeChoice, type Product } from '@/lib/products';
 
 const STOCK_COPY = {
   'in-stock': { label: 'In stock — ready to dispatch', dot: 'bg-brand-antiqueGold' },
@@ -14,7 +14,7 @@ const STOCK_COPY = {
   'sold-out': { label: 'Sold out — join the waitlist soon', dot: 'bg-brand-burgundy' },
 } as const;
 
-const ASSURANCES = ['Shipping details at checkout', 'Seven-day returns', 'Hand-finished in India'];
+const ASSURANCES = ['Flat ₹100 shipping per order', 'Seven-day returns', 'Hand-finished in India'];
 
 type Selection = {
   size: string | null;
@@ -42,21 +42,35 @@ export default function ProductBuyBox({ product }: { product: Product }) {
 
   const { size, color, quantity } = selection;
 
-  const status = getStockStatus(product);
-  const stock = STOCK_COPY[status];
-  const isSoldOut = status === 'sold-out';
-  const maxQuantity = Math.min(MAX_LINE_QUANTITY, Math.max(1, product.stock));
-  const savePercent = discountPercent(product.price, product.compareAtPrice);
-  const primary = product.images[0];
-
   const needsSize = hasSizeChoice(product) && size === null;
   const needsColor = hasColorChoice(product) && color === null;
 
-  // Changing a variant drops the previous feedback: the "added" line no longer
-  // matches the selection, and a stale "choose a size" prompt would no longer be
-  // true.
+  const variantStock = getVariantStock(product, size, color);
+  const selectionComplete = !needsSize && !needsColor;
+  const status = selectionComplete && variantStock !== null
+    ? stockStatusForQuantity(variantStock)
+    : getStockStatus(product);
+  const stock = STOCK_COPY[status];
+  const isSoldOut = status === 'sold-out' || (selectionComplete && variantStock !== null && variantStock <= 0);
+  const effectiveStock = selectionComplete && variantStock !== null ? variantStock : product.stock;
+  const maxQuantity = Math.min(MAX_LINE_QUANTITY, Math.max(0, effectiveStock));
+  const savePercent = discountPercent(product.price, product.compareAtPrice);
+  const primary = product.images[0];
+
   const chooseVariant = (patch: Partial<Selection>) => {
-    setSelection((current) => ({ ...current, ...patch }));
+    setSelection((current) => {
+      const nextSize = patch.size ?? current.size;
+      const nextColor = patch.color ?? current.color;
+      const nextVariantStock = getVariantStock(product, nextSize, nextColor);
+      const ceiling = Math.min(
+        MAX_LINE_QUANTITY,
+        Math.max(0, nextVariantStock ?? product.stock),
+      );
+      const nextQuantity = ceiling > 0
+        ? Math.min(Math.max(1, current.quantity), ceiling)
+        : 1;
+      return { ...current, ...patch, quantity: nextQuantity };
+    });
     setMessage(null);
     setIsAdded(false);
   };
@@ -78,6 +92,10 @@ export default function ProductBuyBox({ product }: { product: Product }) {
       setMessage('Please choose a colour to continue.');
       return;
     }
+    if (isSoldOut || maxQuantity <= 0) {
+      setMessage('This variant is sold out.');
+      return;
+    }
 
     try {
       await addItem({
@@ -85,7 +103,7 @@ export default function ProductBuyBox({ product }: { product: Product }) {
         slug: product.slug,
         name: product.name,
         category: product.category,
-        maxQuantity: product.stock,
+        maxQuantity: effectiveStock,
         price: product.price,
         image: primary.src,
         imageAlt: primary.alt,

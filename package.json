@@ -5,10 +5,12 @@
   "main": "index.js",
   "scripts": {
     "dev": "next dev",
+    "dev:staging": "node scripts/dev-staging.mjs",
     "build": "next build",
     "start": "next start",
     "qa:storefront": "playwright test tests/e2e/storefront-qa.spec.ts",
-    "qa:payments": "playwright test tests/e2e/checkout-qa-mocked.spec.ts"
+    "qa:payments": "playwright test tests/e2e/checkout-qa-mocked.spec.ts",
+    "test:unit": "node --import ./tests/unit/register-hooks.mjs --test \"tests/unit/*.test.mts\""
   },
   "keywords": [],
   "author": "",

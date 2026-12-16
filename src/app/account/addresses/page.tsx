@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { requireCustomer } from '@/lib/auth';
-import AddressesClient from './AddressesClient';
+import AddressesClient, { type Address } from './AddressesClient';
 
 export const metadata: Metadata = {
   title: 'Addresses — House of Avenya',
@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 export default async function AddressesPage() {
   const session = await requireCustomer();
 
-  let initialAddresses: any[] = [];
+  let initialAddresses: Address[] = [];
 
   try {
     const supabase = (await import('@/lib/supabase-server')).createSupabaseServerClient();

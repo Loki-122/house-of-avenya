@@ -1,7 +1,7 @@
 /**
  * Pure decision for an idempotent checkout retry.
  *
- * When create_order_from_cart returns already_exists, the client must not
+ * When the checkout endpoint returns an already-existing order, the client must not
  * assume the existing order was paid. The server supplies the order's
  * current payment_status (fetched owned by the authenticated user); this
  * maps it to a safe UI action. Unknown/missing statuses fail closed to

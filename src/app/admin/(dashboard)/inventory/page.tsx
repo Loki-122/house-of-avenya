@@ -17,6 +17,7 @@ import {
 } from '@/lib/admin-products';
 import { AdminIcon } from '@/components/admin/AdminIcon';
 import { PLACEHOLDER_IMAGE } from '@/lib/image-utils';
+import { parseStockInput } from '@/lib/stock-validation';
 
 type StockStatus = 'all' | 'in_stock' | 'low_stock' | 'out_of_stock';
 type SortOption = 'product_asc' | 'product_desc' | 'stock_asc' | 'stock_desc' | 'updated_desc' | 'updated_asc';
@@ -163,24 +164,38 @@ export default function AdminInventoryPage() {
   const [savingAll, setSavingAll] = useState(false);
 
   const [dirtyIds, setDirtyIds] = useState<Set<string>>(new Set());
+  const [draftStock, setDraftStock] = useState<Record<string, string>>({});
   const [confirmBulk, setConfirmBulk] = useState(false);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const data = await getAdminInventory();
-      setInventory(data);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load inventory');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const fetchInventory = useCallback(
+    () =>
+      getAdminInventory()
+        .then((data) => {
+          setError(null);
+          setInventory(data);
+          setDraftStock({});
+          setDirtyIds(new Set());
+        })
+        .catch((err: unknown) => {
+          setError(err instanceof Error ? err.message : 'Failed to load inventory');
+        })
+        .finally(() => {
+          setLoading(false);
+        }),
+    [],
+  );
+
+  const load = useCallback(
+    async (showLoading = true) => {
+      if (showLoading) setLoading(true);
+      await fetchInventory();
+    },
+    [fetchInventory],
+  );
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    void fetchInventory();
+  }, [fetchInventory]);
 
   const filtered = useMemo(() => {
     let result = [...inventory];
@@ -251,18 +266,24 @@ export default function AdminInventoryPage() {
   }
 
   async function saveEdit(variantId: string) {
-    const parsed = parseInt(editStock, 10);
-    if (Number.isNaN(parsed) || parsed < 0) {
-      setError('Stock must be a non-negative number');
+    const parsed = parseStockInput(editStock);
+    if (!parsed.ok) {
+      setError(parsed.error);
       return;
     }
+    const stock = parsed.stock;
     setSavingId(variantId);
     setError(null);
     try {
-      await updateVariantStock(variantId, parsed);
+      await updateVariantStock(variantId, stock);
       setInventory((prev) =>
-        prev.map((v) => (v.id === variantId ? { ...v, stock: parsed, updated_at: new Date().toISOString() } : v)),
+        prev.map((v) => (v.id === variantId ? { ...v, stock, updated_at: new Date().toISOString() } : v)),
       );
+      setDraftStock((prev) => {
+        const next = { ...prev };
+        delete next[variantId];
+        return next;
+      });
       setDirtyIds((prev) => {
         const next = new Set(prev);
         next.delete(variantId);
@@ -277,9 +298,17 @@ export default function AdminInventoryPage() {
   }
 
   async function handleBulkSave() {
-    const rows = inventory
-      .filter((v) => dirtyIds.has(v.id))
-      .map((v) => ({ id: v.id, stock: v.stock }));
+    const rows: { id: string; stock: number }[] = [];
+    for (const variant of inventory) {
+      if (!dirtyIds.has(variant.id)) continue;
+      const parsed = parseStockInput(draftStock[variant.id] ?? String(variant.stock));
+      if (!parsed.ok) {
+        setError(`Invalid stock for ${variant.product_name}: ${parsed.error}`);
+        setConfirmBulk(false);
+        return;
+      }
+      rows.push({ id: variant.id, stock: parsed.stock });
+    }
 
     if (rows.length === 0) return;
 
@@ -288,6 +317,7 @@ export default function AdminInventoryPage() {
     try {
       await bulkUpdateVariantStock(rows);
       setDirtyIds(new Set());
+      setDraftStock({});
       setConfirmBulk(false);
       await load();
     } catch (err) {
@@ -298,14 +328,15 @@ export default function AdminInventoryPage() {
   }
 
   function updateLocalStock(variantId: string, value: string) {
-    const parsed = parseInt(value, 10);
-    const stock = Number.isNaN(parsed) ? 0 : Math.max(0, parsed);
-    setInventory((prev) =>
-      prev.map((v) => (v.id === variantId ? { ...v, stock } : v)),
-    );
+    setDraftStock((prev) => ({ ...prev, [variantId]: value }));
+    const original = inventory.find((v) => v.id === variantId);
     setDirtyIds((prev) => {
       const next = new Set(prev);
-      next.add(variantId);
+      if (original && value.trim() === String(original.stock)) {
+        next.delete(variantId);
+      } else {
+        next.add(variantId);
+      }
       return next;
     });
   }
@@ -563,17 +594,19 @@ export default function AdminInventoryPage() {
                           />
                         ) : (
                           <div className="flex flex-col items-center gap-1.5">
-                            <span
-                              className={`font-mono text-sm ${
-                                status === 'out_of_stock'
-                                  ? 'text-brand-burgundy'
-                                  : status === 'low_stock'
-                                  ? 'text-amber-700'
-                                  : 'text-brand-espresso/80'
+                            <input
+                              type="number"
+                              value={draftStock[variant.id] ?? String(variant.stock)}
+                              onChange={(e) => updateLocalStock(variant.id, e.target.value)}
+                              min="0"
+                              step="1"
+                              aria-label={`Stock for ${variant.product_name}`}
+                              className={`w-20 rounded-md border px-2 py-1.5 text-center font-mono text-sm focus:outline-none focus:ring-2 ${
+                                isDirty
+                                  ? 'border-brand-antiqueGold bg-brand-antiqueGold/[0.06] text-brand-espresso focus:ring-brand-antiqueGold/25'
+                                  : 'border-brand-espresso/15 bg-white text-brand-espresso/80 focus:border-brand-antiqueGold focus:ring-brand-antiqueGold/25'
                               }`}
-                            >
-                              {variant.stock}
-                            </span>
+                            />
                             <StatusBadge status={status} />
                           </div>
                         )}

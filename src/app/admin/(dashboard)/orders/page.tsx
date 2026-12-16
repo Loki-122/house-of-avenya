@@ -154,22 +154,6 @@ export default async function AdminOrdersPage({
   const currentOrderStatus = orderStatus || 'All';
   const currentSort = sortMap[sortParam] ? sortParam : 'newest';
 
-  function buildHref(updates: Record<string, string | undefined>) {
-    const sp = new URLSearchParams();
-    const keep = {
-      q: query || undefined,
-      paymentStatus: paymentStatus || undefined,
-      status: orderStatus || undefined,
-      sort: sortParam,
-    };
-    const merged = { ...keep, ...updates };
-    for (const [k, v] of Object.entries(merged)) {
-      if (v) sp.set(k, v);
-    }
-    const qs = sp.toString();
-    return qs ? `/admin/orders?${qs}` : '/admin/orders';
-  }
-
   return (
     <div className="mx-auto max-w-7xl">
       {/* Page heading */}

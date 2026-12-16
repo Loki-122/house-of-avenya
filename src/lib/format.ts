@@ -21,12 +21,11 @@ export function discountPercent(price: number, compareAtPrice?: number): number 
  * Shipping rules live here rather than in the cart so both the server-rendered
  * pages and the client cart can read them without importing across the RSC
  * boundary.
- * Aligned with checkout-shipping.ts and the order-creation RPC.
+ * The order-creation RPC remains authoritative for persisted totals.
  */
-export const FREE_SHIPPING_THRESHOLD = 2000;
-export const FLAT_SHIPPING_RATE = 99;
+export const FLAT_SHIPPING_RATE = 100;
 
 export function shippingFor(subtotal: number): number {
-  if (subtotal <= 0) return 0;
-  return subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : FLAT_SHIPPING_RATE;
+  if (!Number.isFinite(subtotal) || subtotal <= 0) return 0;
+  return FLAT_SHIPPING_RATE;
 }

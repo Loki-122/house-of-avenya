@@ -20,9 +20,11 @@
 import { revalidatePath } from 'next/cache';
 import { requireAdminToken } from './admin-auth';
 import { invalidateCatalogueCache } from './catalog';
+import { validateBulkStockRows, validateStockValue, validateVariantId, type BulkStockRow } from './stock-validation';
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+import { getSupabasePublicConfig } from './supabase-env';
+
+const { url: supabaseUrl, anonKey: supabaseAnonKey } = getSupabasePublicConfig();
 
 function revalidateCataloguePaths(): void {
   revalidatePath('/');
@@ -233,6 +235,15 @@ export async function createProduct(form: FormData): Promise<{ id: string }> {
   if (!description) throw new Error('Description is required');
   if (price <= 0) throw new Error('Price must be greater than 0');
 
+  const variants = JSON.parse(String(form.get('variants') ?? '[]')) as ProductVariantInput[];
+  for (const variant of variants) {
+    const validated = validateStockValue(variant.stock);
+    if (!validated.ok) {
+      throw new Error(`Invalid stock for variant ${variant.size ?? ''} ${variant.color ?? ''}: ${validated.error}`);
+    }
+    variant.stock = validated.stock;
+  }
+
   let productId: string;
   let firstWriteSucceeded = false;
 
@@ -301,7 +312,6 @@ export async function createProduct(form: FormData): Promise<{ id: string }> {
     }
 
     // 4. Create variants
-    const variants = JSON.parse(String(form.get('variants') ?? '[]')) as ProductVariantInput[];
     if (variants.length > 0) {
       const { data: allSizes, error: sizesFetchError } = await adminApi<{ id: string; name: string }[]>(
         `/rest/v1/product_sizes?select=id,name&product_id=eq.${productId}`,
@@ -419,6 +429,15 @@ export async function updateProduct(id: string, form: FormData): Promise<void> {
   if (!description) throw new Error('Description is required');
   if (price <= 0) throw new Error('Price must be greater than 0');
 
+  const variants = JSON.parse(String(form.get('variants') ?? '[]')) as ProductVariantInput[];
+  for (const variant of variants) {
+    const validated = validateStockValue(variant.stock);
+    if (!validated.ok) {
+      throw new Error(`Invalid stock for variant ${variant.size ?? ''} ${variant.color ?? ''}: ${validated.error}`);
+    }
+    variant.stock = validated.stock;
+  }
+
   // 1. Update product
   const { error: updateError } = await adminApi(`/rest/v1/products?id=eq.${id}`, {
     method: 'PATCH',
@@ -477,7 +496,6 @@ export async function updateProduct(id: string, form: FormData): Promise<void> {
 
     // 4. Replace variants
     await deleteRelated(token, id, 'product_variants');
-    const variants = JSON.parse(String(form.get('variants') ?? '[]')) as ProductVariantInput[];
     if (variants.length > 0) {
       const { data: allSizes, error: sizesFetchError } = await adminApi<{ id: string; name: string }[]>(
         `/rest/v1/product_sizes?select=id,name&product_id=eq.${id}`,
@@ -727,15 +745,23 @@ export async function updateVariantStock(
   stock: number,
 ): Promise<void> {
   const token = await requireAdminToken();
-  const { error } = await adminApi(
-    `/rest/v1/product_variants?id=eq.${variantId}`,
+  const validatedId = validateVariantId(variantId);
+  if (!validatedId) throw new Error('A variant id is required');
+  const validatedStock = validateStockValue(stock);
+  if (!validatedStock.ok) throw new Error(validatedStock.error);
+
+  const { data, error } = await adminApi<{ id: string; stock: number }[]>(
+    `/rest/v1/product_variants?id=eq.${encodeURIComponent(validatedId)}`,
     {
       method: 'PATCH',
-      headers: { Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ stock: Math.max(0, Math.round(stock)) }),
+      headers: { Authorization: `Bearer ${token}`, Prefer: 'return=representation' },
+      body: JSON.stringify({ stock: validatedStock.stock }),
     },
   );
   if (error) throw new Error(error.message ?? 'Failed to update stock');
+  if (!Array.isArray(data) || data.length !== 1 || data[0].id !== validatedId) {
+    throw new Error('Variant not found');
+  }
   invalidateCatalogueCache();
   revalidateCataloguePathsBestEffort();
 }
@@ -744,36 +770,76 @@ export async function updateVariantStock(
 export async function bulkUpdateVariantStock(
   rows: { id: string; stock: number }[],
 ): Promise<void> {
-  if (rows.length === 0) return;
   const token = await requireAdminToken();
+  const validated = validateBulkStockRows(rows);
+  if (!validated.ok) throw new Error(validated.error);
+  const normalizedRows = validated.rows;
 
-  // PATCH one at a time — PostgREST has no batch-by-id helper and a
-  // single payload with no id filter would overwrite every row.
+  const originals = new Map<string, number>();
+  {
+    const ids = normalizedRows.map((row) => row.id).join(',');
+    const { data, error } = await adminApi<{ id: string; stock: number }[]>(
+      `/rest/v1/product_variants?select=id,stock&id=in.(${encodeURIComponent(ids)})`,
+      { headers: { Authorization: `Bearer ${token}` } },
+    );
+    if (error) throw new Error(error.message ?? 'Failed to load current stock');
+    for (const row of data ?? []) {
+      originals.set(row.id, row.stock);
+    }
+    const missing = normalizedRows.filter((row) => !originals.has(row.id));
+    if (missing.length > 0) {
+      throw new Error(`Variant not found: ${missing.map((row) => row.id).join(', ')}`);
+    }
+  }
+
+  const succeeded: BulkStockRow[] = [];
   let firstError: string | null = null;
-  let writeSucceeded = false;
-  try {
-    for (const row of rows) {
-      const { error } = await adminApi(
-        `/rest/v1/product_variants?id=eq.${row.id}`,
+  for (const row of normalizedRows) {
+    const { data, error } = await adminApi<{ id: string; stock: number }[]>(
+      `/rest/v1/product_variants?id=eq.${encodeURIComponent(row.id)}`,
+      {
+        method: 'PATCH',
+        headers: { Authorization: `Bearer ${token}`, Prefer: 'return=representation' },
+        body: JSON.stringify({ stock: row.stock }),
+      },
+    );
+    if (error) {
+      firstError = error.message ?? 'Failed to update stock';
+      break;
+    }
+    if (!Array.isArray(data) || data.length !== 1 || data[0].id !== row.id) {
+      firstError = `Variant not found: ${row.id}`;
+      break;
+    }
+    succeeded.push(row);
+  }
+
+  if (firstError) {
+    const rollbackFailures: string[] = [];
+    for (const row of succeeded) {
+      const original = originals.get(row.id);
+      if (original === undefined) continue;
+      const { error: rollbackError } = await adminApi(
+        `/rest/v1/product_variants?id=eq.${encodeURIComponent(row.id)}`,
         {
           method: 'PATCH',
           headers: { Authorization: `Bearer ${token}` },
-          body: JSON.stringify({ stock: Math.max(0, Math.round(row.stock)) }),
+          body: JSON.stringify({ stock: original }),
         },
       );
-      if (error && firstError === null) {
-        firstError = error.message ?? 'Failed to update stock';
-      } else if (!error) {
-        writeSucceeded = true;
+      if (rollbackError) {
+        rollbackFailures.push(row.id);
       }
     }
-    if (firstError) throw new Error(firstError);
-  } catch (error) {
-    if (writeSucceeded) {
+    if (succeeded.length > 0) {
       invalidateCatalogueCache();
       revalidateCataloguePathsBestEffort();
     }
-    throw error;
+    throw new Error(
+      rollbackFailures.length > 0
+        ? `${firstError}. Some changes could not be rolled back for variants: ${rollbackFailures.join(', ')}`
+        : firstError,
+    );
   }
 
   invalidateCatalogueCache();

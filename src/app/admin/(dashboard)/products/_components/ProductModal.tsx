@@ -12,7 +12,7 @@
  * uploads; the parent page commits them once the product
  * record exists.
  */
-import { useEffect, useRef, useState, type ChangeEvent, type DragEvent, type FormEvent } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type ChangeEvent, type DragEvent, type FormEvent } from 'react';
 import { AdminIcon } from '@/components/admin/AdminIcon';
 import { supabase } from '@/lib/supabase';
 import type { AdminProduct, AdminCategory, ProductVariantInput, ProductDetailInput, ProductCareInput, ProductImageInput } from '@/lib/admin-products';
@@ -61,6 +61,20 @@ function validateImage(file: File): string | null {
     return `“${file.name}” is too large — maximum 5 MB per image.`;
   }
   return null;
+}
+
+function subscribeReducedMotion(onChange: () => void): () => void {
+  const query = window.matchMedia('(prefers-reduced-motion: reduce)');
+  query.addEventListener('change', onChange);
+  return () => query.removeEventListener('change', onChange);
+}
+
+function getReducedMotion(): boolean {
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+function getServerReducedMotion(): boolean {
+  return false;
 }
 
 function queueToFormImage(p: PendingUpload): ProductImageInput {
@@ -200,7 +214,11 @@ export default function ProductModal({
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const titleRef = useRef<HTMLHeadingElement>(null);
   const [activeSection, setActiveSection] = useState<string>('basic');
-  const [reducedMotion, setReducedMotion] = useState(false);
+  const reducedMotion = useSyncExternalStore(
+    subscribeReducedMotion,
+    getReducedMotion,
+    getServerReducedMotion,
+  );
   const fileInputRef = useRef<HTMLInputElement>(null);
   // Stable per-modal folder inside the storage bucket. For a new
   // product the real ID does not exist yet, so we upload under a
@@ -209,40 +227,31 @@ export default function ProductModal({
   const pendingFolderRef = useRef<string>(`pending-${makeId()}`);
 
   // Pending image uploads (selected but not yet committed to the DB).
-  const [pendingUploads, setPendingUploads] = useState<PendingUpload[]>([]);
+  const [pendingUploads, setPendingUploads] = useState<PendingUpload[]>(() =>
+    (product?.images ?? []).map((img, i) => formImageToQueue(img, i)).filter(
+      (p): p is PendingUpload => p !== null,
+    ),
+  );
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState(false);
+  const [previousProduct, setPreviousProduct] = useState(product);
 
   useEffect(() => {
     titleRef.current?.focus();
   }, []);
 
-  useEffect(() => {
-    setReducedMotion(
-      typeof window !== 'undefined'
-        ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
-        : false,
+  if (product !== previousProduct) {
+    setPreviousProduct(product);
+    setForm(product ? productToForm(product) : emptyForm());
+    setPendingUploads(
+      (product?.images ?? []).map((img, i) => formImageToQueue(img, i)).filter(
+        (p): p is PendingUpload => p !== null,
+      ),
     );
-  }, []);
-
-  useEffect(() => {
-    if (product) {
-      setForm(productToForm(product));
-      // Existing images become "done" previews so the editor
-      // shows them without re-uploading.
-      setPendingUploads(
-        (product.images ?? []).map((img, i) => formImageToQueue(img, i)).filter(
-          (p): p is PendingUpload => p !== null,
-        ),
-      );
-    } else {
-      setForm(emptyForm());
-      setPendingUploads([]);
-    }
     setValidationMessage(null);
     setServerError(null);
     setUploadError(null);
-  }, [product]);
+  }
 
   function update<K extends keyof FormState>(key: K, value: FormState[K]) {
     setForm((f) => ({ ...f, [key]: value }));
@@ -549,17 +558,6 @@ export default function ProductModal({
       ],
     }));
     return updated;
-  }
-
-  function formImageToQueue(img: ProductImageInput, index: number): PendingUpload | null {
-    if (!img?.src) return null;
-    return {
-      id: `existing-${index}`,
-      file: new File([img.src], `existing-${index}`),
-      previewUrl: img.src,
-      status: 'done',
-      uploadedUrl: img.src,
-    };
   }
 
   /* ------------------------------------------------------------------ */

@@ -42,6 +42,13 @@ export async function loadCartFromSupabase(userId: string): Promise<CartItem[]> 
 
 export async function upsertCartItem(userId: string, item: CartItem): Promise<void> {
   return withRetry(async () => {
+    if (!Number.isFinite(item.maxQuantity) || item.maxQuantity <= 0) {
+      throw new Error('This item is sold out.');
+    }
+    if (!Number.isFinite(item.quantity) || item.quantity <= 0) {
+      throw new Error('Quantity must be greater than 0.');
+    }
+    const ceiling = Math.floor(item.maxQuantity);
     const key = lineKey(item.productId, item.size, item.color);
 
     const { data: existing, error: checkError } = await supabase
@@ -54,9 +61,10 @@ export async function upsertCartItem(userId: string, item: CartItem): Promise<vo
     if (checkError) throw new Error(`Failed to check cart item: ${checkError.message}`);
 
     if (existing) {
+      const nextQuantity = Math.min(existing.quantity + item.quantity, ceiling);
       const { error } = await supabase
         .from('cart_items')
-        .update({ quantity: existing.quantity + item.quantity, data: item })
+        .update({ quantity: nextQuantity, data: { ...item, quantity: nextQuantity } })
         .eq('user_id', userId)
         .eq('line_key', key);
       if (error) throw new Error(`Failed to update cart item: ${error.message}`);
@@ -65,8 +73,8 @@ export async function upsertCartItem(userId: string, item: CartItem): Promise<vo
         user_id: userId,
         line_key: key,
         product_id: item.productId,
-        quantity: item.quantity,
-        data: item,
+        quantity: Math.min(item.quantity, ceiling),
+        data: { ...item, quantity: Math.min(item.quantity, ceiling) },
       });
       if (error) throw new Error(`Failed to add cart item: ${error.message}`);
     }
@@ -79,16 +87,20 @@ export async function updateCartItemQuantity(
   size: string | null,
   color: string | null,
   quantity: number,
+  maxQuantity?: number,
 ): Promise<void> {
   return withRetry(async () => {
     const key = lineKey(productId, size, color);
-    if (quantity <= 0) {
+    const capped = typeof maxQuantity === 'number' && Number.isFinite(maxQuantity)
+      ? Math.min(quantity, Math.floor(maxQuantity))
+      : quantity;
+    if (capped <= 0 || !Number.isFinite(capped)) {
       const { error } = await supabase.from('cart_items').delete().eq('user_id', userId).eq('line_key', key);
       if (error) throw new Error(`Failed to remove cart item: ${error.message}`);
     } else {
       const { error } = await supabase
         .from('cart_items')
-        .update({ quantity })
+        .update({ quantity: capped })
         .eq('user_id', userId)
         .eq('line_key', key);
       if (error) throw new Error(`Failed to update quantity: ${error.message}`);

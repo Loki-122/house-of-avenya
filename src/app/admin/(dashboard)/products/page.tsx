@@ -9,7 +9,6 @@
  * require explicit confirmation.
  */
 import { useEffect, useMemo, useState, useCallback } from 'react';
-import Link from 'next/link';
 import {
   getAdminProducts,
   getAdminCategories,
@@ -20,7 +19,7 @@ import {
   type AdminCategory,
 } from '@/lib/admin-products';
 import { formatPrice } from '@/lib/format';
-import { AdminIcon, type AdminIconName } from '@/components/admin/AdminIcon';
+import { AdminIcon } from '@/components/admin/AdminIcon';
 import ProductModal from './_components/ProductModal';
 
 type StockStatus = 'all' | 'in_stock' | 'low_stock' | 'out_of_stock';
@@ -146,30 +145,36 @@ export default function AdminProductsPage() {
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   const [deleteTarget, setDeleteTarget] = useState<AdminProduct | null>(null);
-  const [deleting, setDeleting] = useState(false);
   const [archiveTarget, setArchiveTarget] = useState<AdminProduct | null>(null);
-  const [archiving, setArchiving] = useState(false);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const [allProducts, allCategories] = await Promise.all([
-        getAdminProducts(),
-        getAdminCategories(),
-      ]);
-      setProducts(allProducts);
-      setCategories(allCategories);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load products');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const fetchProducts = useCallback(
+    () =>
+      Promise.all([getAdminProducts(), getAdminCategories()])
+        .then(([allProducts, allCategories]) => {
+          setError(null);
+          setProducts(allProducts);
+          setCategories(allCategories);
+        })
+        .catch((err: unknown) => {
+          setError(err instanceof Error ? err.message : 'Failed to load products');
+        })
+        .finally(() => {
+          setLoading(false);
+        }),
+    [],
+  );
+
+  const load = useCallback(
+    async (showLoading = true) => {
+      if (showLoading) setLoading(true);
+      await fetchProducts();
+    },
+    [fetchProducts],
+  );
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    void fetchProducts();
+  }, [fetchProducts]);
 
   const filtered = useMemo(() => {
     let result = [...products];
@@ -284,7 +289,6 @@ export default function AdminProductsPage() {
 
   async function handleArchive() {
     if (!archiveTarget) return;
-    setArchiving(true);
     try {
       if (archiveTarget.is_active) {
         await archiveProduct(archiveTarget.id);
@@ -297,14 +301,11 @@ export default function AdminProductsPage() {
       setFormError(
         err instanceof Error ? err.message : 'Failed to update product status',
       );
-    } finally {
-      setArchiving(false);
     }
   }
 
   async function handleDelete() {
     if (!deleteTarget) return;
-    setDeleting(true);
     try {
       await deleteProduct(deleteTarget.id);
       setDeleteTarget(null);
@@ -313,8 +314,6 @@ export default function AdminProductsPage() {
       setFormError(
         err instanceof Error ? err.message : 'Failed to delete product',
       );
-    } finally {
-      setDeleting(false);
     }
   }
 

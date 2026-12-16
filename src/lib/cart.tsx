@@ -33,7 +33,11 @@ type CartAction =
 export const MAX_LINE_QUANTITY = 10;
 
 function clampQuantity(quantity: number, maxQuantity: number): number {
-  const ceiling = Math.min(MAX_LINE_QUANTITY, Math.max(1, maxQuantity));
+  if (!Number.isFinite(quantity) || !Number.isFinite(maxQuantity) || maxQuantity <= 0) {
+    return 0;
+  }
+  const ceiling = Math.min(MAX_LINE_QUANTITY, Math.floor(maxQuantity));
+  if (ceiling < 1) return 0;
   return Math.min(Math.max(1, Math.floor(quantity)), ceiling);
 }
 
@@ -47,14 +51,20 @@ function cartReducer(state: CartItem[], action: CartAction): CartItem[] {
       const existing = state.find(
         (line) => lineKey(line.productId, line.size, line.color) === key,
       );
+      const addedQuantity = clampQuantity(action.item.quantity, action.item.maxQuantity);
+      if (addedQuantity <= 0) {
+        return existing
+          ? state.filter((line) => lineKey(line.productId, line.size, line.color) !== key)
+          : state;
+      }
 
       if (!existing) {
-        return [...state, { ...action.item, quantity: clampQuantity(action.item.quantity, action.item.maxQuantity) }];
+        return [...state, { ...action.item, quantity: addedQuantity }];
       }
 
       return state.map((line) =>
         lineKey(line.productId, line.size, line.color) === key
-          ? { ...line, quantity: clampQuantity(line.quantity + action.item.quantity, line.maxQuantity) }
+          ? { ...line, quantity: clampQuantity(line.quantity + addedQuantity, line.maxQuantity) }
           : line,
       );
     }
@@ -64,11 +74,11 @@ function cartReducer(state: CartItem[], action: CartAction): CartItem[] {
         return state.filter((line) => lineKey(line.productId, line.size, line.color) !== action.key);
       }
 
-      return state.map((line) =>
-        lineKey(line.productId, line.size, line.color) === action.key
-          ? { ...line, quantity: clampQuantity(action.quantity, line.maxQuantity) }
-          : line,
-      );
+      return state.flatMap((line) => {
+        if (lineKey(line.productId, line.size, line.color) !== action.key) return [line];
+        const clamped = clampQuantity(action.quantity, line.maxQuantity);
+        return clamped > 0 ? [{ ...line, quantity: clamped }] : [];
+      });
     }
 
     case 'remove':
@@ -110,8 +120,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
   // React may batch setUserId, so state can lag — the ref never does.
   const userIdRef = useRef<string | null>(null);
   const itemsRef = useRef<CartItem[]>([]);
-  itemsRef.current = items;
   const syncGenerationRef = useRef(0);
+
+  useEffect(() => {
+    itemsRef.current = items;
+  }, [items]);
 
    // Single initialization + auth state handling.
    //
@@ -175,11 +188,17 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [items, isHydrated, userId]);
 
   const addItem = useCallback(async (input: AddToCartInput) => {
+    if (!Number.isFinite(input.maxQuantity) || input.maxQuantity <= 0) {
+      throw new Error('This item is sold out.');
+    }
     const currentUserId = userIdRef.current;
     const item: CartItem = {
       ...input,
       quantity: clampQuantity(input.quantity ?? 1, input.maxQuantity),
     };
+    if (item.quantity <= 0) {
+      throw new Error('This item is sold out.');
+    }
 
     try {
       if (currentUserId) {
@@ -205,11 +224,17 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const setQuantity = useCallback(
     async (productId: string, size: string | null, color: string | null, quantity: number) => {
       const currentUserId = userIdRef.current;
+      const line = itemsRef.current.find(
+        (item) => lineKey(item.productId, item.size, item.color) === lineKey(productId, size, color),
+      );
+      const effectiveQuantity = quantity > 0 && line
+        ? clampQuantity(quantity, line.maxQuantity)
+        : quantity;
       try {
         if (currentUserId) {
-          await updateCartItemQuantity(currentUserId, productId, size, color, quantity);
+          await updateCartItemQuantity(currentUserId, productId, size, color, effectiveQuantity, line?.maxQuantity);
         }
-        dispatch({ type: 'setQuantity', key: lineKey(productId, size, color), quantity });
+        dispatch({ type: 'setQuantity', key: lineKey(productId, size, color), quantity: effectiveQuantity });
       } catch (err) {
         if (currentUserId) {
           try {

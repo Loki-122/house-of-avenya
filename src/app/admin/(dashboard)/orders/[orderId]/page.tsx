@@ -16,18 +16,6 @@ export const metadata: Metadata = {
   description: 'House of Avenya admin — order details.',
 };
 
-function formatDateTime(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return '—';
-  return date.toLocaleString('en-IN', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-}
-
 function statusLabel(value: string): string {
   return value
     .split('_')
@@ -98,15 +86,10 @@ function formatAddress(addr: AdminOrder['shipping_address']): string {
 
 export default async function OrderDetailsPage({
   params,
-  searchParams,
 }: {
   params: Promise<{ orderId: string }>;
-  searchParams?: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { orderId } = await params;
-  const sp = (await searchParams) ?? {};
-  const success = typeof sp.success === 'string' ? sp.success : undefined;
-  const errorMsg = typeof sp.error === 'string' ? sp.error : undefined;
 
   let order: AdminOrder | null = null;
   let items: AdminOrderItem[] = [];

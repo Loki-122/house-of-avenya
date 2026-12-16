@@ -99,9 +99,9 @@ export default async function OrdersPage() {
         <div className="mt-8 rounded-lg border border-dashed border-brand-espresso/15 p-8 text-center">
           <p className="text-sm text-brand-espresso/55">You have no orders yet.</p>
           <p className="mt-2 text-sm">
-            <a href="/" className="font-medium text-brand-antiqueGoldDark underline underline-offset-4">
+            <Link href="/" className="font-medium text-brand-antiqueGoldDark underline underline-offset-4">
               Start shopping
-            </a>
+            </Link>
           </p>
         </div>
       )}

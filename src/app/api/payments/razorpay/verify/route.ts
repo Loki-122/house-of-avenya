@@ -40,7 +40,11 @@ export async function POST(request: Request) {
 
     const { razorpay_payment_id, razorpay_order_id, razorpay_signature } = body;
 
-    if (!razorpay_payment_id || !razorpay_order_id || !razorpay_signature) {
+    if (
+      typeof razorpay_payment_id !== 'string' || !razorpay_payment_id ||
+      typeof razorpay_order_id !== 'string' || !razorpay_order_id ||
+      typeof razorpay_signature !== 'string' || !razorpay_signature
+    ) {
       return NextResponse.json(
         { error: 'Missing payment verification parameters' },
         { status: 400 },

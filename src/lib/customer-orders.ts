@@ -66,17 +66,44 @@ export type CustomerOrderDetail = {
   items: CustomerOrderItem[];
 };
 
-function formatAddress(addr: any): CustomerOrderDetail['shippingAddress'] {
-  if (!addr) return null;
+type OrderListRow = {
+  id: string;
+  order_number: string;
+  status: string;
+  payment_status: string;
+  total: number;
+  created_at: string;
+  order_items: { count: number }[] | null;
+};
+
+type OrderItemRow = {
+  id: string;
+  product_id: string | null;
+  product_name: string;
+  product_slug: string;
+  category: string;
+  size: string | null;
+  color: string | null;
+  price: number;
+  quantity: number;
+  total: number;
+};
+
+function formatAddress(addr: unknown): CustomerOrderDetail['shippingAddress'] {
+  if (typeof addr !== 'object' || addr === null) return null;
+  const record = addr as Record<string, unknown>;
+  const text = (value: unknown): string => (typeof value === 'string' ? value : '');
+  const nullableText = (value: unknown): string | null =>
+    typeof value === 'string' ? value : null;
   return {
-    name: addr.name ?? '',
-    line1: addr.line1 ?? '',
-    line2: addr.line2 ?? null,
-    city: addr.city ?? '',
-    state: addr.state ?? '',
-    postalCode: addr.postal_code ?? '',
-    country: addr.country ?? '',
-    phone: addr.phone ?? null,
+    name: text(record.name),
+    line1: text(record.line1),
+    line2: nullableText(record.line2),
+    city: text(record.city),
+    state: text(record.state),
+    postalCode: text(record.postal_code),
+    country: text(record.country),
+    phone: nullableText(record.phone),
   };
 }
 
@@ -96,7 +123,7 @@ export async function getCustomerOrders(
     .order('created_at', { ascending: false });
 
   if (error) throw new Error(error.message ?? 'Failed to fetch orders');
-  return (data ?? []).map((o: any) => ({
+  return ((data ?? []) as unknown as OrderListRow[]).map((o) => ({
     id: o.id,
     orderNumber: o.order_number,
     status: o.status,
@@ -149,7 +176,7 @@ export async function getCustomerOrderById(
     createdAt: data.created_at,
     updatedAt: data.updated_at,
     shippingAddress: formatAddress(data.shipping_address),
-    items: (data.order_items ?? []).map((it: any) => ({
+    items: (((data as { order_items?: OrderItemRow[] }).order_items) ?? []).map((it) => ({
       id: it.id,
       productId: it.product_id ?? null,
       productName: it.product_name,

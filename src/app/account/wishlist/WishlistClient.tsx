@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { useWishlist } from '@/lib/wishlist';
 import Link from 'next/link';
 
-type WishlistItem = {
+export type WishlistItem = {
   id: string;
   product_id: string;
   products: {

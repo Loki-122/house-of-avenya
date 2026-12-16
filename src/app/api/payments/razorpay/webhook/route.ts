@@ -1,10 +1,11 @@
 import { NextResponse } from 'next/server';
 import { createSupabaseServiceClient } from '@/lib/supabase-service';
 import { resolveRazorpayConfiguration } from '@/lib/payments/razorpay-config';
+import { createRazorpayGateway } from '@/lib/payments/razorpay-gateway';
 import { handleWebhookCore, type WebhookDeps } from '@/lib/payments/razorpay-webhook-core';
 
 export async function handleWebhook(request: Request): Promise<NextResponse> {
-  const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET;
+  const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET?.trim();
   if (!webhookSecret) {
     console.error(
       JSON.stringify({ scope: 'razorpay.webhook', event: 'configuration_rejected', reason: 'missing_webhook_secret' }),
@@ -27,10 +28,18 @@ export async function handleWebhook(request: Request): Promise<NextResponse> {
   }
 
   const supabaseService = createSupabaseServiceClient();
+  const gateway = createRazorpayGateway(configuration.keyId, configuration.keySecret);
   const deps: WebhookDeps = {
     supabaseService,
     webhookSecret,
     keySecret: configuration.keySecret,
+    async findCapturedPayment(razorpayOrderId: string) {
+      const { items } = await gateway.fetchOrderPayments(razorpayOrderId);
+      const captured = items.find((item) => item.status === 'captured');
+      return captured
+        ? { id: captured.id, amount: captured.amount, currency: captured.currency }
+        : null;
+    },
   };
 
   const result = await handleWebhookCore(request, deps);
@@ -38,10 +47,5 @@ export async function handleWebhook(request: Request): Promise<NextResponse> {
 }
 
 export async function POST(request: Request): Promise<NextResponse> {
-  return handleWebhook(request);
-}
-
-// GET is accepted for health checks; same signature verification applies.
-export async function GET(request: Request): Promise<NextResponse> {
   return handleWebhook(request);
 }

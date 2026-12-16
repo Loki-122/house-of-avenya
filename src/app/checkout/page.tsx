@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation';
 import { getCustomerSessionWithToken } from '@/lib/auth';
 import { createSupabaseServerClient } from '@/lib/supabase-server';
 import PageIntro from '@/components/PageIntro';
-import CheckoutClient from './CheckoutClient';
+import CheckoutClient, { type Address } from './CheckoutClient';
 import Newsletter from '@/components/Newsletter';
 import Footer from '@/components/Footer';
 
@@ -18,7 +18,7 @@ export default async function CheckoutPage() {
     redirect('/login?returnTo=/checkout');
   }
 
-  let initialAddresses: any[] = [];
+  let initialAddresses: Address[] = [];
 
   try {
     const supabase = createSupabaseServerClient(session.accessToken);

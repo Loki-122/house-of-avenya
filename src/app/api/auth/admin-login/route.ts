@@ -12,6 +12,7 @@ import {
   setAdminSessionCookie,
 } from '@/lib/session-cookies';
 import { verifySupabaseAccessToken } from '@/lib/supabase-session';
+import { getSupabasePublicConfig } from '@/lib/supabase-env';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -48,9 +49,11 @@ export async function POST(request: NextRequest) {
     return errorResponse('Email and password are required', 400);
   }
 
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!supabaseUrl || !supabaseAnonKey) {
+  let supabaseUrl: string;
+  let supabaseAnonKey: string;
+  try {
+    ({ url: supabaseUrl, anonKey: supabaseAnonKey } = getSupabasePublicConfig());
+  } catch {
     return errorResponse('Admin sign-in is temporarily unavailable', 503);
   }
 

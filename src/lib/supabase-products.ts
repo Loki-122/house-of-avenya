@@ -1,5 +1,5 @@
 import { createSupabaseServerClient } from './supabase-server';
-import type { Product, ProductImage, ProductColor, ProductDetail } from './products';
+import type { Product } from './products';
 import { sanitizeProductImages } from './image-utils';
 
 export type DbProduct = {
@@ -70,6 +70,11 @@ function mapDbProductToProduct(db: DbProduct): Product {
   const colorMap = new Map(db.colors.map(c => [c.id, { name: c.name, hex: c.hex }]));
   const sizeMap = new Map(db.sizes.map(s => [s.id, s.name]));
   const totalStock = db.variants.reduce((sum, v) => sum + v.stock, 0);
+  const variantStock = db.variants.map((variant) => ({
+    size: variant.size_id ? (sizeMap.get(variant.size_id) ?? null) : null,
+    color: variant.color_id ? (colorMap.get(variant.color_id)?.name ?? null) : null,
+    stock: variant.stock,
+  }));
 
   const rawImages = db.images
     .sort((a, b) => a.display_order - b.display_order)
@@ -93,6 +98,7 @@ function mapDbProductToProduct(db: DbProduct): Product {
       .sort((a, b) => a.display_order - b.display_order)
       .map(c => ({ name: c.name, hex: c.hex })),
     stock: totalStock,
+    variantStock,
     material: db.material ?? '',
     care: db.care
       .sort((a, b) => a.display_order - b.display_order)

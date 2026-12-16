@@ -1,6 +1,6 @@
 'use client';
 
-import { use, useState } from 'react';
+import { useState } from 'react';
 import { useWishlist } from '@/lib/wishlist';
 
 const STROKE_PROPS = {

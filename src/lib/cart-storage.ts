@@ -53,6 +53,7 @@ export function readCart(): CartItem[] {
 
     return parsed
       .filter(isCartItem)
+      .filter((item) => !(typeof item.maxQuantity === 'number' && item.maxQuantity <= 0))
       .map((item) => ({
         ...item,
         maxQuantity: typeof item.maxQuantity === 'number' ? item.maxQuantity : item.quantity,

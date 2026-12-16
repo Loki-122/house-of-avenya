@@ -220,12 +220,16 @@ export default function Header({
 }) {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [activeName, setActiveName] = useState<string | null>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
 
   const isHomepage = pathname === '/';
+  const effectiveScrolled = !isHomepage || isScrolled;
+  const normalizedPathname = pathname.replace(/\/+$/, '') || '/';
+  const activeName =
+    navItems.find((item) => (item.href.replace(/\/+$/, '') || '/') === normalizedPathname)?.name ??
+    null;
 
   useEffect(() => {
     if (isHomepage) {
@@ -233,19 +237,8 @@ export default function Header({
       handleScroll();
       window.addEventListener('scroll', handleScroll, { passive: true });
       return () => window.removeEventListener('scroll', handleScroll);
-    } else {
-      setIsScrolled(true);
     }
   }, [isHomepage, scrollThreshold]);
-
-  useEffect(() => {
-    const current = pathname.replace(/\/+$/, '') || '/';
-    const match = navItems.find((item) => {
-      const href = item.href.replace(/\/+$/, '') || '/';
-      return href === current;
-    });
-    setActiveName(match ? match.name : null);
-  }, [navItems, pathname]);
 
   const closeMenu = useCallback(() => {
     setIsMenuOpen(false);
@@ -290,7 +283,7 @@ export default function Header({
   }, [isMenuOpen, closeMenu]);
 
   // Header background classes based on scroll state - applies to all routes
-  const headerClasses = isScrolled
+  const headerClasses = effectiveScrolled
     ? 'bg-brand-ivory border-b border-brand-antiqueGold/20 shadow-[0_1px_3px_-2px_rgba(45,27,21,0.15)]'
     : 'bg-transparent border-b border-transparent shadow-none';
 
@@ -298,11 +291,11 @@ export default function Header({
     <>
       <header className={`fixed inset-x-0 top-0 z-50 transition-[background-color,border-color,box-shadow] duration-300 ${headerClasses}`}>
         <div className="mx-auto flex h-24 max-w-7xl items-center justify-between gap-8 px-6 sm:px-8 md:h-28 lg:px-10">
-          <Wordmark isScrolled={isScrolled} />
+          <Wordmark isScrolled={effectiveScrolled} />
 
           <nav className="hidden items-center gap-12 md:flex" aria-label="Main navigation">
             {navItems.map((item) => (
-              <DesktopNavLink key={item.name} item={item} isActive={activeName === item.name} isScrolled={isScrolled} />
+              <DesktopNavLink key={item.name} item={item} isActive={activeName === item.name} isScrolled={effectiveScrolled} />
             ))}
           </nav>
 
@@ -314,12 +307,12 @@ export default function Header({
               onSearch={onSearch ?? (() => {})}
               onWishlist={onWishlist ?? (() => {})}
               onBag={onBag ?? (() => {})}
-              isScrolled={isScrolled}
+              isScrolled={effectiveScrolled}
             />
           </div>
 
           <div className="flex items-center gap-4 md:hidden">
-            <IconButton label="Shopping bag" onClick={onBag} badge={bagCount} isScrolled={isScrolled}>
+            <IconButton label="Shopping bag" onClick={onBag} badge={bagCount} isScrolled={effectiveScrolled}>
               <BagIcon />
             </IconButton>
             <button
@@ -329,7 +322,7 @@ export default function Header({
               aria-expanded={isMenuOpen}
               aria-controls="avenya-mobile-navigation"
               aria-label={isMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-              className={`-mr-2 p-2 transition-colors duration-300 ${isScrolled ? 'text-brand-espresso/70 hover:text-brand-antiqueGold' : 'text-brand-ivory hover:text-brand-antiqueGold'}`}
+              className={`-mr-2 p-2 transition-colors duration-300 ${effectiveScrolled ? 'text-brand-espresso/70 hover:text-brand-antiqueGold' : 'text-brand-ivory hover:text-brand-antiqueGold'}`}
             >
               {isMenuOpen ? <CloseIcon /> : <MenuIcon />}
             </button>

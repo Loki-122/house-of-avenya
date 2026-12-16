@@ -179,6 +179,9 @@ async function handle(request: Request): Promise<NextResponse> {
   const secret = process.env.CRON_SECRET;
   const authHeader = request.headers.get('authorization');
   if (!authorizeCron(secret, authHeader)) {
+    logWorker('cron_auth_rejected', {
+      reason: !secret ? 'missing_secret' : 'mismatch',
+    });
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
