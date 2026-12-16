@@ -1,4 +1,7 @@
 /** @type {import('next').NextConfig} */
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { buildContentSecurityPolicy } = require('./src/lib/csp.ts');
+
 const nextConfig = {
   images: {
     remotePatterns: [
@@ -24,23 +27,7 @@ const nextConfig = {
   },
   async headers() {
     const isDev = process.env.NODE_ENV === 'development';
-    const scriptSrc = isDev
-      ? "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://checkout.razorpay.com"
-      : "script-src 'self' 'unsafe-inline' https://checkout.razorpay.com";
-
-    const csp = [
-      "default-src 'self'",
-      scriptSrc,
-      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-      "img-src 'self' data: https://cdn.shopify.com https://houseofavenya.com https://fyfbxtzjvjzmbzprubiy.supabase.co",
-      "font-src 'self' https://fonts.gstatic.com",
-      "connect-src 'self' https://fyfbxtzjvjzmbzprubiy.supabase.co https://api.razorpay.com",
-      "frame-src https://checkout.razorpay.com",
-      "frame-ancestors 'none'",
-      "object-src 'none'",
-      "base-uri 'self'",
-      "form-action 'self'",
-    ].join('; ');
+    const csp = buildContentSecurityPolicy(isDev);
 
     return [
       {
