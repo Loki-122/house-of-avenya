@@ -17,19 +17,15 @@ export function assertStagingUrlIsNotProduction(stagingUrl: string): void {
   }
 }
 
-export function isStagingSupabaseConfigured(
-  env: Record<string, string | undefined> = process.env,
-): boolean {
-  return Boolean(env.NEXT_PUBLIC_SUPABASE_STAGING_URL?.trim());
+export function isStagingSupabaseConfigured(): boolean {
+  return Boolean(process.env.NEXT_PUBLIC_SUPABASE_STAGING_URL?.trim());
 }
 
-export function getSupabasePublicConfig(
-  env: Record<string, string | undefined> = process.env,
-): { url: string; anonKey: string; staging: boolean } {
-  const stagingUrl = env.NEXT_PUBLIC_SUPABASE_STAGING_URL?.trim();
+export function getSupabasePublicConfig(): { url: string; anonKey: string; staging: boolean } {
+  const stagingUrl = process.env.NEXT_PUBLIC_SUPABASE_STAGING_URL?.trim();
   if (stagingUrl) {
     assertStagingUrlIsNotProduction(stagingUrl);
-    const stagingAnonKey = env.NEXT_PUBLIC_SUPABASE_STAGING_ANON_KEY?.trim();
+    const stagingAnonKey = process.env.NEXT_PUBLIC_SUPABASE_STAGING_ANON_KEY?.trim();
     if (!stagingAnonKey) {
       throw new Error(
         'NEXT_PUBLIC_SUPABASE_STAGING_URL is set but NEXT_PUBLIC_SUPABASE_STAGING_ANON_KEY is missing. Refusing to fall back to the production anon key.',
@@ -38,8 +34,8 @@ export function getSupabasePublicConfig(
     return { url: stagingUrl, anonKey: stagingAnonKey, staging: true };
   }
 
-  const url = env.NEXT_PUBLIC_SUPABASE_URL?.trim();
-  const anonKey = env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
   if (!url || !anonKey) {
     throw new Error(
       'Missing Supabase environment variables. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY in .env.local.',
