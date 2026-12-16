@@ -6,16 +6,35 @@ import {
   requiresFreshAdminLogin,
 } from '../../src/lib/admin-navigation.ts';
 
-test('a full document visit requires fresh credentials despite a cookie', () => {
-  const headers = new Headers({
+function documentHeaders(): Headers {
+  return new Headers({
     accept: 'text/html',
     'sec-fetch-dest': 'document',
     'sec-fetch-mode': 'navigate',
   });
+}
 
+function nondocHeaders(): Headers {
+  return new Headers({
+    accept: 'text/x-component',
+    'sec-fetch-dest': 'empty',
+    'sec-fetch-mode': 'cors',
+  });
+}
+
+test('document request with a valid admin cookie is not redirected', () => {
+  const headers = documentHeaders();
   assert.equal(
-    requiresFreshAdminLogin(headers, true, new URL('http://localhost/admin')),
-    true,
+    requiresFreshAdminLogin(headers, true, new URL('http://localhost/admin/inventory')),
+    false,
+  );
+});
+
+test('document request without a cookie is not redirected by middleware', () => {
+  const headers = documentHeaders();
+  assert.equal(
+    requiresFreshAdminLogin(headers, false, new URL('http://localhost/admin/inventory')),
+    false,
   );
 });
 
@@ -70,7 +89,7 @@ test('an RSC request without an admin cookie is still rejected', () => {
   );
 });
 
-test('a document destination always requires credentials even with RSC markers', () => {
+test('document destination with RSC markers is handled by server-side guard', () => {
   const headers = new Headers({
     accept: 'text/x-component',
     rsc: '1',
@@ -84,15 +103,20 @@ test('a document destination always requires credentials even with RSC markers',
       true,
       new URL('http://localhost/admin?_rsc=flight'),
     ),
-    true,
+    false,
+  );
+  assert.equal(
+    requiresFreshAdminLogin(
+      headers,
+      false,
+      new URL('http://localhost/admin?_rsc=flight'),
+    ),
+    false,
   );
 });
 
 test('unclassified non-document requests continue to server-side authorization', () => {
-  const headers = new Headers({
-    'sec-fetch-dest': 'empty',
-    'sec-fetch-mode': 'cors',
-  });
+  const headers = nondocHeaders();
 
   assert.equal(
     requiresFreshAdminLogin(headers, true, new URL('http://localhost/admin')),
@@ -115,4 +139,22 @@ test('server action requests without an admin cookie are rejected', () => {
     requiresFreshAdminLogin(headers, false, new URL('http://localhost/admin')),
     true,
   );
+});
+
+test('navigation classification behaviour remains correct', () => {
+  assert.deepEqual(classifyAdminNavigation(documentHeaders(), new URL('http://localhost/admin')), {
+    isDocumentRequest: true,
+    condition: 'document_destination',
+  });
+
+  assert.deepEqual(classifyAdminNavigation(nondocHeaders(), new URL('http://localhost/admin')), {
+    isDocumentRequest: false,
+    condition: 'rsc_accept_header',
+  });
+
+  const navHeaders = new Headers({ 'sec-fetch-mode': 'navigate' });
+  assert.deepEqual(classifyAdminNavigation(navHeaders, new URL('http://localhost/admin')), {
+    isDocumentRequest: true,
+    condition: 'navigation_mode',
+  });
 });

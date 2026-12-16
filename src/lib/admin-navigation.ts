@@ -67,7 +67,14 @@ export function requiresFreshAdminLogin(
 ): boolean {
   const classification = classifyAdminNavigation(headers, url);
 
-  // Non-document requests are not authenticated here. They continue to the
-  // server-side layout/action guard, which verifies the signed session and role.
-  return classification.isDocumentRequest || !hasAdminCookie;
+  // Full document requests are allowed through to the server-side
+  // requireAdmin() guard, which performs the authoritative signed-session
+  // and role verification. Redirecting them here unconditionally rejects
+  // sessions that are valid, so only non-document requests are gated by
+  // cookie presence at the edge.
+  if (classification.isDocumentRequest) {
+    return false;
+  }
+
+  return !hasAdminCookie;
 }

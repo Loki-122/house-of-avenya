@@ -175,12 +175,9 @@ test('admin login errors do not issue a session and valid login opens dashboard 
         },
       }),
     );
-    assert.equal(fullPageReload.status, 307);
-    assert.equal(
-      new URL(fullPageReload.headers.get('location')!).pathname,
-      '/admin/login',
-    );
-    assert.equal(fullPageReload.cookies.get(ADMIN_SESSION_COOKIE)?.maxAge, 0);
+    assert.equal(fullPageReload.status, 200);
+    assert.equal(fullPageReload.headers.get('location'), null);
+    assert.equal(fullPageReload.cookies.get(ADMIN_SESSION_COOKIE), undefined);
   } finally {
     globalThis.fetch = originalFetch;
     for (const [name, value] of [
