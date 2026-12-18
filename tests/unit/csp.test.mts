@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 
 import {
   buildContentSecurityPolicy,
+  CSP_REPORT_URI,
   RAZORPAY_API,
   RAZORPAY_CHECKOUT_SCRIPT,
   RAZORPAY_LUMBERJACK,
@@ -104,4 +105,10 @@ test('CSP contains no duplicate Content-Security-Policy headers issue — single
   // The policy should be a single semicolon-separated string, not duplicated
   const cspCount = (csp.match(/default-src/g) || []).length;
   assert.equal(cspCount, 1);
+});
+
+test('production CSP includes report-uri pointing at /api/csp-report', () => {
+  const csp = buildContentSecurityPolicy(false);
+  const reportUri = directiveValue(csp, 'report-uri');
+  assert.equal(reportUri, CSP_REPORT_URI);
 });

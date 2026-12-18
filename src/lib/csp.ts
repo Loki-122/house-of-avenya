@@ -15,6 +15,9 @@ export const RAZORPAY_CHECKOUT_SCRIPT = 'https://checkout.razorpay.com';
 export const RAZORPAY_API = 'https://api.razorpay.com';
 export const RAZORPAY_LUMBERJACK = 'https://lumberjack.razorpay.com';
 
+/** Endpoint that receives CSP violation reports. Same-origin, no third-party target. */
+export const CSP_REPORT_URI = '/api/csp-report';
+
 const SUPABASE_URL = 'https://fyfbxtzjvjzmbzprubiy.supabase.co';
 
 export function buildContentSecurityPolicy(isDev: boolean): string {
@@ -34,6 +37,7 @@ export function buildContentSecurityPolicy(isDev: boolean): string {
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
+    `report-uri ${CSP_REPORT_URI}`,
   ].join('; ');
 
   return csp;
