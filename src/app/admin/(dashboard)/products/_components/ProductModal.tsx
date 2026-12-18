@@ -18,7 +18,7 @@ import { supabase } from '@/lib/supabase';
 import type { AdminProduct, AdminCategory, ProductVariantInput, ProductDetailInput, ProductCareInput, ProductImageInput } from '@/lib/admin-products';
 
 const DEFAULT_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
-const EMPTY_VARIANT: ProductVariantInput = { size: '', color: '', stock: 0, sku: '' };
+const EMPTY_VARIANT: ProductVariantInput = { variantId: undefined, size: '', color: '', stock: 0, sku: '' };
 
 /** Maximum size per uploaded image, in bytes (5 MB). */
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
@@ -159,15 +159,17 @@ function productToForm(p: AdminProduct): FormState {
   const sizes = p.sizes.map((s) => ({ name: s.name }));
   const colors = p.colors.map((c) => ({ name: c.name, hex: c.hex }));
 
-  const sizeSet = new Set(sizes.map((s) => s.name));
-  const colorSet = new Set(colors.map((c) => c.name));
-
-  const variants: ProductVariantInput[] = p.variants.map((v) => ({
-    size: sizeSet.has(v.size_id ?? '') ? (v.size_id ?? '') : '',
-    color: colorSet.has(v.color_id ?? '') ? (v.color_id ?? '') : '',
-    stock: v.stock,
-    sku: v.sku ?? '',
-  }));
+  const variants: ProductVariantInput[] = p.variants.map((v) => {
+    const sizeObj = p.sizes.find((s) => s.id === v.size_id);
+    const colorObj = p.colors.find((c) => c.id === v.color_id);
+    return {
+      variantId: v.id,
+      size: sizeObj?.name ?? '',
+      color: colorObj?.name ?? '',
+      stock: v.stock,
+      sku: v.sku ?? '',
+    };
+  });
 
   return {
     name: p.name,

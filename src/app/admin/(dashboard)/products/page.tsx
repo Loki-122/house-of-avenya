@@ -16,6 +16,7 @@ import {
   unarchiveProduct,
   deleteProduct,
   duplicateProduct,
+  generateVariants,
   type AdminProduct,
   type AdminCategory,
 } from '@/lib/admin-products';
@@ -148,6 +149,7 @@ export default function AdminProductsPage() {
   const [deleteTarget, setDeleteTarget] = useState<AdminProduct | null>(null);
   const [archiveTarget, setArchiveTarget] = useState<AdminProduct | null>(null);
   const [duplicateTarget, setDuplicateTarget] = useState<AdminProduct | null>(null);
+  const [generateVariantsTarget, setGenerateVariantsTarget] = useState<AdminProduct | null>(null);
 
   // Pagination
   const PAGE_SIZE = 20;
@@ -346,6 +348,20 @@ export default function AdminProductsPage() {
     } catch (err) {
       setFormError(
         err instanceof Error ? err.message : 'Failed to duplicate product',
+      );
+    }
+  }
+
+  async function handleGenerateVariants() {
+    if (!generateVariantsTarget) return;
+    setFormError(null);
+    try {
+      await generateVariants(generateVariantsTarget.id);
+      setGenerateVariantsTarget(null);
+      await load();
+    } catch (err) {
+      setFormError(
+        err instanceof Error ? err.message : 'Failed to generate variants',
       );
     }
   }
@@ -675,6 +691,13 @@ export default function AdminProductsPage() {
                           </button>
                           <button
                             type="button"
+                            onClick={() => setGenerateVariantsTarget(product)}
+                            className="rounded-md border border-brand-antiqueGold/30 px-3.5 py-2 text-xs font-medium text-brand-espresso/70 transition-colors duration-300 hover:bg-brand-cream hover:text-brand-espresso"
+                          >
+                            Generate Variants
+                          </button>
+                          <button
+                            type="button"
                             onClick={() => setDeleteTarget(product)}
                             className="rounded-md border border-brand-burgundy/30 px-3.5 py-2 text-xs font-medium text-brand-burgundy transition-colors duration-300 hover:bg-brand-burgundy/5"
                           >
@@ -770,6 +793,17 @@ export default function AdminProductsPage() {
           confirmLabel="Duplicate"
           onConfirm={handleDuplicate}
           onCancel={() => setDuplicateTarget(null)}
+        />
+      )}
+
+      {/* Generate Variants confirmation */}
+      {generateVariantsTarget && (
+        <ConfirmDialog
+          title="Generate inventory variants?"
+          description={`"${generateVariantsTarget.name}" will get one inventory row for every configured size × colour combination. New variants start with zero stock and a generated SKU. Existing variants and stock are never overwritten.`}
+          confirmLabel="Generate"
+          onConfirm={handleGenerateVariants}
+          onCancel={() => setGenerateVariantsTarget(null)}
         />
       )}
     </div>

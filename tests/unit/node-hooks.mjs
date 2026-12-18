@@ -21,7 +21,12 @@ function withExtensions(base) {
 }
 
 export async function resolve(specifier, context, nextResolve) {
-  if (specifier === 'next/server' || specifier === 'next/headers') {
+  if (
+    specifier === 'next/server' ||
+    specifier === 'next/headers' ||
+    specifier === 'next/cache' ||
+    specifier === 'next/navigation'
+  ) {
     const subpath = specifier.slice('next/'.length);
     const target = path.join(repoRoot, 'node_modules', 'next', `${subpath}.js`);
     if (existsSync(target)) {
