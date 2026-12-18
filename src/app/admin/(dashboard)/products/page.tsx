@@ -15,6 +15,7 @@ import {
   archiveProduct,
   unarchiveProduct,
   deleteProduct,
+  duplicateProduct,
   type AdminProduct,
   type AdminCategory,
 } from '@/lib/admin-products';
@@ -146,6 +147,12 @@ export default function AdminProductsPage() {
 
   const [deleteTarget, setDeleteTarget] = useState<AdminProduct | null>(null);
   const [archiveTarget, setArchiveTarget] = useState<AdminProduct | null>(null);
+  const [duplicateTarget, setDuplicateTarget] = useState<AdminProduct | null>(null);
+
+  // Pagination
+  const PAGE_SIZE = 20;
+  const [page, setPage] = useState(1);
+  const [totalCount, setTotalCount] = useState(0);
 
   const fetchProducts = useCallback(
     () =>
@@ -154,6 +161,7 @@ export default function AdminProductsPage() {
           setError(null);
           setProducts(allProducts);
           setCategories(allCategories);
+          setTotalCount(allProducts.length);
         })
         .catch((err: unknown) => {
           setError(err instanceof Error ? err.message : 'Failed to load products');
@@ -235,6 +243,17 @@ export default function AdminProductsPage() {
     return result;
   }, [products, search, categoryFilter, stockFilter, sort]);
 
+  // Pagination: slice the filtered results for the current page.
+  const paginated = useMemo(
+    () => {
+      const start = (page - 1) * PAGE_SIZE;
+      return filtered.slice(start, start + PAGE_SIZE);
+    },
+    [filtered, page, PAGE_SIZE],
+  );
+
+  const totalPages = Math.ceil(filtered.length / PAGE_SIZE) || 1;
+
   function openAdd() {
     setEditingProduct(null);
     setFormError(null);
@@ -313,6 +332,20 @@ export default function AdminProductsPage() {
     } catch (err) {
       setFormError(
         err instanceof Error ? err.message : 'Failed to delete product',
+      );
+    }
+  }
+
+  async function handleDuplicate() {
+    if (!duplicateTarget) return;
+    setFormError(null);
+    try {
+      await duplicateProduct(duplicateTarget.id);
+      setDuplicateTarget(null);
+      await load();
+    } catch (err) {
+      setFormError(
+        err instanceof Error ? err.message : 'Failed to duplicate product',
       );
     }
   }
@@ -493,6 +526,12 @@ export default function AdminProductsPage() {
                   <th className="px-5 py-3.5 text-[0.625rem] font-medium uppercase tracking-[0.2em] text-brand-espresso/50">
                     Category
                   </th>
+                  <th className="px-5 py-3.5 text-center text-[0.625rem] font-medium uppercase tracking-[0.2em] text-brand-espresso/50">
+                    Variants
+                  </th>
+                  <th className="px-5 py-3.5 text-right text-[0.625rem] font-medium uppercase tracking-[0.2em] text-brand-espresso/50">
+                    SKU
+                  </th>
                   <th className="px-5 py-3.5 text-right text-[0.625rem] font-medium uppercase tracking-[0.2em] text-brand-espresso/50">
                     Price
                   </th>
@@ -514,7 +553,7 @@ export default function AdminProductsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-brand-antiqueGold/10">
-                {filtered.map((product) => {
+                {paginated.map((product) => {
                   const stock = totalStock(product);
                   const primaryImage = product.images[0]?.src ?? '';
 
@@ -554,6 +593,16 @@ export default function AdminProductsPage() {
                       </td>
                       <td className="px-5 py-3.5 text-sm text-brand-espresso/70">
                         {product.category?.name ?? 'Uncategorized'}
+                      </td>
+                      <td className="px-5 py-3.5 text-center">
+                        <span className="font-mono text-sm text-brand-espresso/80">
+                          {product.variants.length}
+                        </span>
+                      </td>
+                      <td className="whitespace-nowrap px-5 py-3.5 text-right">
+                        <span className="font-mono text-xs text-brand-espresso/50">
+                          {product.variants[0]?.sku ?? '—'}
+                        </span>
                       </td>
                       <td className="whitespace-nowrap px-5 py-3.5 text-right">
                         <p className="font-display text-base font-light text-brand-espresso">
@@ -619,6 +668,13 @@ export default function AdminProductsPage() {
                           </button>
                           <button
                             type="button"
+                            onClick={() => setDuplicateTarget(product)}
+                            className="rounded-md border border-brand-antiqueGold/30 px-3.5 py-2 text-xs font-medium text-brand-espresso/70 transition-colors duration-300 hover:bg-brand-cream hover:text-brand-espresso"
+                          >
+                            Duplicate
+                          </button>
+                          <button
+                            type="button"
                             onClick={() => setDeleteTarget(product)}
                             className="rounded-md border border-brand-burgundy/30 px-3.5 py-2 text-xs font-medium text-brand-burgundy transition-colors duration-300 hover:bg-brand-burgundy/5"
                           >
@@ -634,6 +690,33 @@ export default function AdminProductsPage() {
           </div>
         )}
       </div>
+
+      {/* Pagination controls */}
+      {totalPages > 1 && (
+        <div className="mt-8 flex items-center justify-between gap-4">
+          <p className="text-sm text-brand-espresso/50">
+            Page {page} of {totalPages} · {totalCount} piece{totalCount !== 1 ? 's' : ''}
+          </p>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              disabled={page === 1}
+              className="rounded-md border border-brand-antiqueGold/30 px-3.5 py-2 text-xs font-medium text-brand-espresso/70 transition-colors duration-300 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-brand-cream hover:text-brand-espresso"
+            >
+              <AdminIcon name="chevronLeft" size={14} />
+            </button>
+            <button
+              type="button"
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              disabled={page === totalPages}
+              className="rounded-md border border-brand-antiqueGold/30 px-3.5 py-2 text-xs font-medium text-brand-espresso/70 transition-colors duration-300 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-brand-cream hover:text-brand-espresso"
+            >
+              <AdminIcon name="chevronRight" size={14} />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Add / Edit modal */}
       {modalOpen && (
@@ -676,6 +759,17 @@ export default function AdminProductsPage() {
           danger
           onConfirm={handleDelete}
           onCancel={() => setDeleteTarget(null)}
+        />
+      )}
+
+      {/* Duplicate confirmation */}
+      {duplicateTarget && (
+        <ConfirmDialog
+          title="Duplicate this piece?"
+          description={`"${duplicateTarget.name}" will be copied as a new inactive draft. Variants and stock are not copied — you will need to configure them before activating.`}
+          confirmLabel="Duplicate"
+          onConfirm={handleDuplicate}
+          onCancel={() => setDuplicateTarget(null)}
         />
       )}
     </div>

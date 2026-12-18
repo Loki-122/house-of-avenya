@@ -629,6 +629,101 @@ export async function deleteProduct(id: string): Promise<void> {
   revalidateCataloguePathsBestEffort();
 }
 
+/**
+ * Duplicate a product. Copies product details and image references, but
+ * does NOT copy variants, stock quantities, or SKUs. The duplicated
+ * product is created inactive (is_active = false) so the admin must
+ * configure actual stock and activate it before it appears in the
+ * storefront. A unique slug is generated to avoid collisions.
+ */
+export async function duplicateProduct(id: string): Promise<{ id: string }> {
+  const token = await requireAdminToken();
+
+  // 1. Fetch the original product with its images.
+  const { data: original, error: fetchError } = await adminApi<AdminProduct[]>(
+    `/rest/v1/products?select=*,images:product_images(*)&id=eq.${encodeURIComponent(id)}`,
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+  if (fetchError) throw new Error(fetchError.message ?? 'Failed to fetch product');
+  const source = original?.[0];
+  if (!source) throw new Error('Product not found');
+
+  // 2. Generate a unique slug.
+  const baseSlug = `${source.slug}-copy`;
+  let candidateSlug = baseSlug;
+  let attempt = 1;
+  while (true) {
+    const { data: existing } = await adminApi<{ id: string }[]>(
+      `/rest/v1/products?select=id&slug=eq.${encodeURIComponent(candidateSlug)}`,
+      { headers: { Authorization: `Bearer ${token}` } },
+    );
+    if (!existing || existing.length === 0) break;
+    candidateSlug = `${baseSlug}-${attempt}`;
+    attempt += 1;
+    if (attempt > 100) throw new Error('Unable to generate a unique slug');
+  }
+
+  // 3. Create the duplicated product (inactive until stock is configured).
+  const { data: created, error: createError } = await adminApi<{ id: string }[]>(
+    `/rest/v1/products`,
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Prefer: 'return=representation',
+      },
+      body: JSON.stringify({
+        name: `${source.name} (Copy)`,
+        slug: candidateSlug,
+        category_id: source.category_id,
+        description: source.description,
+        price: source.price,
+        compare_at_price: source.compare_at_price,
+        material: source.material,
+        is_featured: false,
+        is_new: false,
+        is_active: false,
+      }),
+    },
+  );
+  if (createError) throw new Error(createError.message ?? 'Failed to duplicate product');
+  const inserted = Array.isArray(created) ? created[0] : created;
+  const newProductId = inserted?.id;
+  if (!newProductId) {
+    throw new Error('Product was duplicated but no id was returned.');
+  }
+
+  // 4. Copy image references (same src URLs, new product_id).
+  const images = (source.images ?? []).map((img, i) => ({
+    product_id: newProductId,
+    src: img.src,
+    alt: img.alt,
+    display_order: i,
+  }));
+  if (images.length > 0) {
+    const { error: imagesError } = await adminApi(
+      `/rest/v1/product_images`,
+      {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+        body: JSON.stringify(images),
+      },
+    );
+    if (imagesError) {
+      // Best-effort cleanup: remove the product if image copy failed.
+      await adminApi(`/rest/v1/products?id=eq.${newProductId}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      throw new Error(imagesError.message ?? 'Failed to copy product images');
+    }
+  }
+
+  invalidateCatalogueCache();
+  revalidateCataloguePathsBestEffort();
+  return { id: newProductId };
+}
+
 /* ------------------------------------------------------------------ */
 /* Inventory — read + write                                            */
 /* ------------------------------------------------------------------ */

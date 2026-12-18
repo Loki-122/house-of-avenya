@@ -235,10 +235,22 @@ export default function ProductModal({
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState(false);
   const [previousProduct, setPreviousProduct] = useState(product);
+  const [dirty, setDirty] = useState(false);
 
   useEffect(() => {
     titleRef.current?.focus();
   }, []);
+
+  useEffect(() => {
+    function onBeforeUnload(event: BeforeUnloadEvent) {
+      if (dirty) {
+        event.preventDefault();
+        event.returnValue = '';
+      }
+    }
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, [dirty]);
 
   if (product !== previousProduct) {
     setPreviousProduct(product);
@@ -251,10 +263,12 @@ export default function ProductModal({
     setValidationMessage(null);
     setServerError(null);
     setUploadError(null);
+    setDirty(false);
   }
 
   function update<K extends keyof FormState>(key: K, value: FormState[K]) {
     setForm((f) => ({ ...f, [key]: value }));
+    setDirty(true);
   }
 
   function markTouched(field: string) {
@@ -358,6 +372,13 @@ export default function ProductModal({
     } catch (err) {
       setServerError(err instanceof Error ? err.message : 'Failed to save product');
     }
+  }
+
+  function handleClose(): void {
+    if (dirty && !window.confirm('You have unsaved changes. Are you sure you want to close?')) {
+      return;
+    }
+    onClose();
   }
 
   function generateSlug() {
@@ -722,7 +743,7 @@ export default function ProductModal({
             </div>
             <button
               type="button"
-              onClick={onClose}
+              onClick={handleClose}
               aria-label="Close"
               className="rounded-lg p-2 text-brand-espresso/50 transition-colors hover:bg-brand-cream hover:text-brand-espresso"
             >
