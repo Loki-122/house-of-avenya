@@ -47,34 +47,16 @@ export async function POST(request: Request) {
       });
     }
 
-    let { data, error } = await supabase.rpc('create_order_from_cart', {
+    const { data, error } = await supabase.rpc('create_order_from_cart', {
       p_user_id: session.user.id,
       p_address_id: addressId,
       p_idempotency_key: idempotencyKey,
     });
-    let usedTwoArgumentFallback = false;
 
-    const messageOf = (value: unknown): string =>
-      value && typeof value === 'object' && 'message' in value && typeof (value as { message?: unknown }).message === 'string'
-        ? (value as { message: string }).message
-        : '';
     const codeOf = (value: unknown): string =>
       value && typeof value === 'object' && 'code' in value && typeof (value as { code?: unknown }).code === 'string'
         ? (value as { code: string }).code
         : '';
-
-    if (
-      error &&
-      (codeOf(error) === '42883' ||
-        messageOf(error).includes('Could not find the function') ||
-        messageOf(error).includes('does not exist'))
-    ) {
-      usedTwoArgumentFallback = true;
-      ({ data, error } = await supabase.rpc('create_order_from_cart', {
-        p_user_id: session.user.id,
-        p_address_id: addressId,
-      }));
-    }
 
     if (error && codeOf(error) === '23505') {
       const { data: racedOrder } = await supabase
@@ -114,19 +96,6 @@ export async function POST(request: Request) {
 
     if (!data || typeof data !== 'object') {
       return NextResponse.json({ error: 'Failed to create order' }, { status: 500 });
-    }
-
-    const createdOrderId = (data as { order_id?: unknown }).order_id;
-    if (usedTwoArgumentFallback && typeof createdOrderId === 'string') {
-      const { error: stampError } = await supabase
-        .from('orders')
-        .update({ idempotency_key: idempotencyKey })
-        .eq('id', createdOrderId)
-        .eq('user_id', session.user.id)
-        .is('idempotency_key', null);
-      if (stampError) {
-        console.error('[checkout][create_order] failed to stamp idempotency key', stampError);
-      }
     }
 
     return NextResponse.json({ payment_status: 'pending', ...data });
