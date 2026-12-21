@@ -26,17 +26,19 @@ import { getSupabasePublicConfig } from './supabase-env';
 
 const { url: supabaseUrl, anonKey: supabaseAnonKey } = getSupabasePublicConfig();
 
-function revalidateCataloguePaths(): void {
+function revalidateCataloguePaths(productSlug?: string): void {
   revalidatePath('/');
   revalidatePath('/women');
   revalidatePath('/collections');
   revalidatePath('/new-arrivals');
-  revalidatePath('/products/[slug]', 'page');
+  if (productSlug) {
+    revalidatePath(`/products/${productSlug}`, 'page');
+  }
 }
 
-function revalidateCataloguePathsBestEffort(): void {
+function revalidateCataloguePathsBestEffort(productSlug?: string): void {
   try {
-    revalidateCataloguePaths();
+    revalidateCataloguePaths(productSlug);
   } catch (error) {
     console.error('Failed to revalidate storefront routes after a successful catalogue mutation:', error);
   }
@@ -399,13 +401,13 @@ export async function createProduct(form: FormData): Promise<{ id: string }> {
   } catch (error) {
     if (firstWriteSucceeded) {
       invalidateCatalogueCache();
-      revalidateCataloguePathsBestEffort();
+      revalidateCataloguePathsBestEffort(slug);
     }
     throw error;
   }
 
   invalidateCatalogueCache();
-  revalidateCataloguePathsBestEffort();
+  revalidateCataloguePathsBestEffort(slug);
   return { id: productId };
 }
 
@@ -655,13 +657,13 @@ export async function updateProduct(id: string, form: FormData): Promise<void> {
   } catch (error) {
     if (productUpdated) {
       invalidateCatalogueCache();
-      revalidateCataloguePathsBestEffort();
+      revalidateCataloguePathsBestEffort(slug);
     }
     throw error;
   }
 
   invalidateCatalogueCache();
-  revalidateCataloguePathsBestEffort();
+  revalidateCataloguePathsBestEffort(slug);
 }
 
 /**
