@@ -7,7 +7,6 @@ export default function ProductCard({ product, index }: { product: Product; inde
   const href = productHref(product);
   const primary = product.images[0];
   const isSoldOut = product.stock <= 0;
-  const isSuvarna = product.slug === 'suvarna-emerald-green-sharara';
 
   return (
     <article
@@ -20,11 +19,7 @@ export default function ProductCard({ product, index }: { product: Product; inde
             src={primary.src}
             alt={primary.alt}
             loading="lazy"
-            className={`h-full w-full origin-center ${
-              isSuvarna ? 'object-contain' : 'object-cover'
-            } transition-transform duration-[900ms] ease-editorial ${
-              isSuvarna ? '' : 'group-hover:scale-[1.035]'
-            }`}
+            className={`h-full w-full origin-center object-cover transition-transform duration-[900ms] ease-editorial group-hover:scale-[1.035]`}
           />
         </Link>
 

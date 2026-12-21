@@ -8,7 +8,6 @@
  * comes from and nothing else.
  */
 
-import { curateImagesForSlug } from './image-utils';
 import { getVariantStock as resolveVariantStock, stockStatusForQuantity as resolveStockStatusForQuantity } from './stock-validation';
 
 export type ProductImage = {
@@ -293,14 +292,6 @@ export const products: Product[] = [
     isNew: true,
   }
 ];
-
-// Storefront galleries show the curated selection (see CURATED_GALLERY in
-// image-utils.ts) — same selection the Supabase path applies, so static
-// fallback and database catalogue always agree. Full photo arrays above
-// remain the complete assignment record.
-for (const product of products) {
-  product.images = curateImagesForSlug(product.slug, product.images);
-}
 
 export const APPAREL_SIZE_RUN = APPAREL_SIZES;
 export const UNSTITCHED_SIZE = FREE_SIZE[0];

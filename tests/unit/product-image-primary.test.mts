@@ -1,74 +1,61 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
-import path from 'node:path';
 
-import {
-  CURATED_GALLERY,
-  curateImagesForSlug,
-  sanitizeProductImages,
-} from '../../src/lib/image-utils.ts';
+import { sanitizeProductImages } from '../../src/lib/image-utils.ts';
 
-const expectedGalleries = [
-  {
-    slug: 'suvarna-emerald-green-sharara',
-    sources: [
-      '/images/client-shoot/suvarna/suvarna-main.webp.jpeg',
-      '/images/client-shoot/shoot2/_TSS2237-full.webp',
-      '/images/client-shoot/shoot2/_TSS2249-full.webp',
-      '/images/client-shoot/shoot2/_TSS2315-full.webp',
-      '/images/client-shoot/shoot2/_TSS2323-full.webp',
-      '/images/client-shoot/shoot2/_TSS2332-full.webp',
-    ],
-  },
-  {
-    slug: 'sitara-royal-blue-kurti',
-    sources: [
-      '/images/client-shoot/shoot3/_TSS1826-full.webp',
-      '/images/client-shoot/shoot1/_TSS1910-full.webp',
-      '/images/client-shoot/shoot1/_TSS1907-full.webp',
-      '/images/client-shoot/shoot3/_TSS1804-full.webp',
-      '/images/client-shoot/shoot1/_TSS1896-full.webp',
-      '/images/client-shoot/shoot1/_TSS1869-full.webp',
-    ],
-  },
-  {
-    slug: 'vannam-black-georgette-kurti',
-    sources: [
-      '/images/client-shoot/shoot1/_TSS2023-full.webp',
-      '/images/client-shoot/shoot2/_TSS2081-full.webp',
-      '/images/client-shoot/shoot2/_TSS2157-full.webp',
-      '/images/client-shoot/shoot1/_TSS1970-full.webp',
-      '/images/client-shoot/shoot1/_TSS2030-full.webp',
-      '/images/client-shoot/shoot2/_TSS2062-full.webp',
-    ],
-  },
-];
+const adminImages = (srcs: string[]) =>
+  srcs.map((src, i) => ({ src, alt: `Admin image ${i + 1}` }));
 
-for (const { slug, sources } of expectedGalleries) {
-  test(`${slug} promotes its requested image and retains its curated secondary images`, () => {
-    assert.deepEqual(CURATED_GALLERY[slug], sources);
+test('sanitizeProductImages preserves admin image order (first is primary)', () => {
+  const images = adminImages([
+    '/images/client-shoot/shoot3/_TSS1564-full.webp',
+    '/images/client-shoot/shoot3/_TSS1308-full.webp',
+    '/images/client-shoot/shoot3/_TSS1293-full.webp',
+  ]);
 
-    const images = curateImagesForSlug(
-      slug,
-      sources.map((src) => ({ src, alt: src })),
-    );
+  const result = sanitizeProductImages(images, 'avn-pari', 'pari-anarkali');
 
-    assert.deepEqual(images.map((image) => image.src), sources);
-    for (const src of sources) {
-      assert.ok(existsSync(path.join(process.cwd(), 'public', src.slice(1))), `${src} should exist`);
-    }
-  });
+  assert.deepEqual(result.map((img) => img.src), [
+    '/images/client-shoot/shoot3/_TSS1564-full.webp',
+    '/images/client-shoot/shoot3/_TSS1308-full.webp',
+    '/images/client-shoot/shoot3/_TSS1293-full.webp',
+  ]);
+  assert.equal(result[0].alt, 'Admin image 1');
+});
 
-}
+test('sanitizeProductImages filters out stock images while preserving order', () => {
+  const images = adminImages([
+    'https://images.pexels.com/photo-1.jpg',
+    '/images/client-shoot/shoot3/_TSS1564-full.webp',
+    'https://images.unsplash.com/photo-2.jpg',
+    '/images/client-shoot/shoot3/_TSS1308-full.webp',
+  ]);
 
-test('SUVARNA fallback images use the new gold outfit as primary', () => {
-  const images = sanitizeProductImages([], 'avn-suvarna', 'suvarna-emerald-green-sharara');
+  const result = sanitizeProductImages(images, 'avn-pari', 'pari-anarkali');
 
-  assert.deepEqual(images.map((image) => image.src), [
+  assert.deepEqual(result.map((img) => img.src), [
+    '/images/client-shoot/shoot3/_TSS1564-full.webp',
+    '/images/client-shoot/shoot3/_TSS1308-full.webp',
+  ]);
+});
+
+test('sanitizeProductImages falls back to static images when no valid admin images', () => {
+  const result = sanitizeProductImages([], 'avn-suvarna', 'suvarna-emerald-green-sharara');
+
+  assert.deepEqual(result.map((img) => img.src), [
     '/images/client-shoot/suvarna/suvarna-main.webp.jpeg',
     '/images/client-shoot/shoot2/_TSS2237-full.webp',
     '/images/client-shoot/shoot2/_TSS2249-full.webp',
     '/images/client-shoot/shoot2/_TSS2276-full.webp',
+  ]);
+});
+
+test('sanitizeProductImages falls back to placeholder when no images at all', () => {
+  const result = sanitizeProductImages([], 'unknown-id', 'unknown-slug');
+
+  assert.deepEqual(result, [
+    { src: '/avenya-gold-logo-png.png', alt: 'House of Avenya product' },
+    { src: '/avenya-gold-logo-png.png', alt: 'House of Avenya product' },
+    { src: '/avenya-gold-logo-png.png', alt: 'House of Avenya product' },
   ]);
 });
