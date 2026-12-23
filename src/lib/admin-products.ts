@@ -711,7 +711,7 @@ export async function updateProduct(id: string, form: FormData): Promise<void> {
     type VariantRow = ExistingVariant & { size?: { name: string } | null; color?: { name: string } | null };
 
     const { data: existingVariants } = await adminApi<VariantRow[]>(
-      `/rest/v1/product_variants?select=id,size_id,color_id,stock,sku,size:product_sizes(name),color:product_colors(name)&product_id=eq.${encodeURIComponent(id)}`,
+      `/rest/v1/product_variants?select=id,size_id,color_id,stock,sku,size:sizes(name),color:colours(name)&product_id=eq.${encodeURIComponent(id)}`,
       { headers: { Authorization: `Bearer ${token}` } },
     );
 
@@ -776,7 +776,7 @@ export async function updateProduct(id: string, form: FormData): Promise<void> {
     // product's matching variant (unchanged). Otherwise it collides.
     if (submittedSkus.length > 0) {
       const { data: skuRows } = await adminApi<Array<{ id: string; product_id: string; sku: string | null; size?: { name: string } | null; color?: { name: string } | null }>>(
-        `/rest/v1/product_variants?select=id,product_id,sku,size:product_sizes(name),color:product_colors(name)&sku=in.(${encodeURIComponent(Array.from(new Set(submittedSkus)).join(','))})`,
+        `/rest/v1/product_variants?select=id,product_id,sku,size:sizes(name),color:colours(name)&sku=in.(${encodeURIComponent(Array.from(new Set(submittedSkus)).join(','))})`,
         { headers: { Authorization: `Bearer ${token}` } },
       );
       const bySku = new Map<string, Array<{ id: string; product_id: string; sku: string | null; size?: { name: string } | null; color?: { name: string } | null }>>();
@@ -1225,7 +1225,7 @@ export async function getAdminInventory(): Promise<AdminInventoryVariant[]> {
   const token = await requireAdminToken();
 
   const { data, error } = await adminApi<AdminInventoryVariantRow[]>(
-    `/rest/v1/product_variants?select=id,product_id,size_id,color_id,stock,sku,updated_at,product:products(id,name,slug,is_active,images:product_images(src,display_order)),size:product_sizes(id,name),color:product_colors(id,name,hex)`,
+    `/rest/v1/product_variants?select=id,product_id,size_id,color_id,stock,sku,updated_at,product:products(id,name,slug,is_active,images:product_images(src,display_order)),size:sizes(id,name),color:colours(id,name,hex)`,
     { headers: { Authorization: `Bearer ${token}` } },
   );
 
