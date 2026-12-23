@@ -6,6 +6,7 @@ export type AdminSessionCookiePayload = {
   version: 1;
   userId: string;
   accessToken: string;
+  refreshToken: string;
   issuedAt: number;
   expiresAt: number;
 };
@@ -45,6 +46,7 @@ function encode(payload: AdminSessionCookiePayload): string {
 
 export function createAdminSessionCookieValue(
   accessToken: string,
+  refreshToken: string,
   userId: string,
   issuedAt = Math.floor(Date.now() / 1000),
 ): string {
@@ -52,6 +54,7 @@ export function createAdminSessionCookieValue(
     version: 1,
     userId,
     accessToken,
+    refreshToken,
     issuedAt,
     expiresAt: issuedAt + ADMIN_SESSION_MAX_AGE_SECONDS,
   });
@@ -123,6 +126,8 @@ export function verifyAdminSessionCookieValueDetailed(
     !session.userId ||
     typeof session.accessToken !== 'string' ||
     !session.accessToken ||
+    typeof session.refreshToken !== 'string' ||
+    !session.refreshToken ||
     !Number.isInteger(session.issuedAt) ||
     !Number.isInteger(session.expiresAt) ||
     session.expiresAt !== session.issuedAt! + ADMIN_SESSION_MAX_AGE_SECONDS
