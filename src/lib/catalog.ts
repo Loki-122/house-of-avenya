@@ -27,46 +27,42 @@ export {
 import { getAllProducts, getProductBySlug, getProductById, getNewArrivals, getFeaturedProducts, getCategories } from './supabase-products';
 import { products as staticProducts, categories as staticCategories, type Product } from './products';
 
-let productsCache: Product[] | null = null;
-let categoriesCache: string[] | null = null;
-
 export function invalidateCatalogueCache(): void {
-  productsCache = null;
-  categoriesCache = null;
+  // The catalogue cache was previously a process-local module variable
+  // (productsCache / categoriesCache). On serverless architectures each
+  // function invocation is a separate process, so clearing the cache in one
+  // process never reached the others — stale data could be served after an
+  // admin edit until the process was recycled.
+  //
+  // The cache has been removed: every storefront request now fetches fresh
+  // data from Supabase (falling back to static data only on error). This
+  // function is kept as a no-op so existing callers (admin product mutations)
+  // continue to compile and run without change.
 }
 
-
 async function getProductsSource(): Promise<Product[]> {
-  if (productsCache) return productsCache;
-
   try {
     const dbProducts = await getAllProducts();
     if (dbProducts.length > 0) {
-      productsCache = dbProducts;
       return dbProducts;
     }
   } catch (e) {
     console.warn('Supabase unavailable, falling back to static products:', e);
   }
 
-  productsCache = staticProducts;
   return staticProducts;
 }
 
 async function getCategoriesSource(): Promise<string[]> {
-  if (categoriesCache) return categoriesCache;
-
   try {
     const dbCategories = await getCategories();
     if (dbCategories.length > 0) {
-      categoriesCache = dbCategories;
       return dbCategories;
     }
   } catch (e) {
     console.warn('Supabase unavailable, falling back to static categories:', e);
   }
 
-  categoriesCache = staticCategories;
   return staticCategories;
 }
 

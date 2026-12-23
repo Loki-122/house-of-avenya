@@ -20,9 +20,11 @@
 import { revalidatePath } from 'next/cache';
 import { requireAdminToken } from './admin-auth';
 import { invalidateCatalogueCache } from './catalog';
+import { getCanonicalProductImages, type StoredProductImage } from './image-utils';
 import { validateBulkStockRows, validateStockValue, validateVariantId, type BulkStockRow } from './stock-validation';
 
 import { getSupabasePublicConfig } from './supabase-env';
+import { planMissingVariants } from './variant-generation';
 
 const { url: supabaseUrl, anonKey: supabaseAnonKey } = getSupabasePublicConfig();
 
@@ -115,6 +117,75 @@ async function adminApi<T = unknown>(
 }
 
 /* ------------------------------------------------------------------ */
+/* Global catalogue helpers (single source of truth)                   */
+/* ------------------------------------------------------------------ */
+
+type AdminSizeRow = { id: string; name: string };
+type AdminColourRow = { id: string; name: string; hex: string };
+
+type AdminProductWithSelections = AdminProduct & {
+  size_selections?: { size_id: string }[];
+  colour_selections?: { colour_id: string }[];
+};
+
+/**
+ * Map of per-product size name -> id for the given product. Used to resolve
+ * form variant names to per-product size IDs in the product_sizes table.
+ */
+async function fetchSizeMap(token: string, productId: string): Promise<Map<string, string>> {
+  const { data, error } = await adminApi<AdminSizeRow[]>(
+    `/rest/v1/product_sizes?select=id,name&product_id=eq.${encodeURIComponent(productId)}`,
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+  if (error) throw new Error(error.message ?? 'Failed to load product sizes');
+  return new Map(
+    (data ?? []).map((s) => [s.name.trim(), s.id]),
+  );
+}
+
+/**
+ * Map of per-product colour name -> id for the given product. Used to resolve
+ * form variant names to per-product colour IDs in the product_colors table.
+ */
+async function fetchColourMap(token: string, productId: string): Promise<Map<string, string>> {
+  const { data, error } = await adminApi<AdminColourRow[]>(
+    `/rest/v1/product_colors?select=id,name,hex&product_id=eq.${encodeURIComponent(productId)}`,
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+  if (error) throw new Error(error.message ?? 'Failed to load product colours');
+  return new Map(
+    (data ?? []).map((c) => [c.name.trim(), c.id]),
+  );
+}
+
+/**
+ * In the per-product schema, product_sizes and product_colors already contain
+ * only the sizes/colours for that product, so all rows are returned as-is.
+ * Kept for interface compatibility; the junction-table selections no longer
+ * exist and are never selected.
+ */
+function applyProductSelections(rows: AdminProductWithSelections[]): AdminProduct[] {
+  return rows.map((p) => ({
+    ...p,
+    images: getCanonicalProductImages((p.images ?? []) as StoredProductImage[]),
+    sizes: p.sizes ?? [],
+    colors: p.colors ?? [],
+  }) as AdminProduct);
+}
+
+/** Returns the set of variant SKUs currently stored (for collision checks). */
+async function fetchExistingSkus(token: string, skus: string[]): Promise<Set<string>> {
+  const unique = Array.from(new Set(skus.filter((s): s is string => !!s)));
+  if (unique.length === 0) return new Set();
+  const { data, error } = await adminApi<{ sku: string | null }[]>(
+    `/rest/v1/product_variants?select=sku&sku=in.(${encodeURIComponent(unique.join(','))})`,
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+  if (error) throw new Error(error.message ?? 'Failed to check SKU uniqueness');
+  return new Set((data ?? []).map((r) => r.sku).filter((s): s is string => !!s));
+}
+
+/* ------------------------------------------------------------------ */
 /* Types                                                               */
 /* ------------------------------------------------------------------ */
 
@@ -172,13 +243,13 @@ export type ProductImageInput = { src: string; alt: string };
 export async function getAdminProducts(): Promise<AdminProduct[]> {
   const token = await requireAdminToken();
 
-  const { data, error } = await adminApi<AdminProduct[]>(
+  const { data, error } = await adminApi<AdminProductWithSelections[]>(
     `/rest/v1/products?select=*,category:categories(name,slug),images:product_images(*),colors:product_colors(*),sizes:product_sizes(*),variants:product_variants(*),details:product_details(*),care:product_care(*)&order=created_at.desc`,
     { headers: { Authorization: `Bearer ${token}` } },
   );
 
   if (error) throw new Error(error.message ?? 'Failed to fetch products');
-  return data ?? [];
+  return applyProductSelections(data ?? []);
 }
 
 export async function getAdminCategories(): Promise<AdminCategory[]> {
@@ -196,13 +267,13 @@ export async function getAdminCategories(): Promise<AdminCategory[]> {
 export async function getAdminProductById(id: string): Promise<AdminProduct | null> {
   const token = await requireAdminToken();
 
-  const { data, error } = await adminApi<AdminProduct[]>(
+const { data, error } = await adminApi<AdminProductWithSelections[]>(
     `/rest/v1/products?select=*,category:categories(name,slug),images:product_images(*),colors:product_colors(*),sizes:product_sizes(*),variants:product_variants(*),details:product_details(*),care:product_care(*)&id=eq.${encodeURIComponent(id)}`,
     { headers: { Authorization: `Bearer ${token}` } },
   );
 
   if (error) return null;
-  return data?.[0] ?? null;
+  return applyProductSelections(data ?? [])[0] ?? null;
 }
 
 /* ------------------------------------------------------------------ */
@@ -247,7 +318,7 @@ export async function createProduct(form: FormData): Promise<{ id: string }> {
     variant.stock = validated.stock;
   }
 
-  let productId: string;
+  let productId: string = '';
   let firstWriteSucceeded = false;
 
   // 1. Create product
@@ -282,76 +353,106 @@ export async function createProduct(form: FormData): Promise<{ id: string }> {
     }
     firstWriteSucceeded = true;
 
-    // 2. Create sizes
-    const sizes = JSON.parse(String(form.get('sizes') ?? '[]')) as { name: string }[];
-    if (sizes.length > 0) {
-      const { error: sizesError } = await adminApi(
-        `/rest/v1/product_sizes`,
-        {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${token}` },
-          body: JSON.stringify(
-            sizes.map((s, i) => ({ product_id: productId, name: s.name, display_order: i })),
-          ),
-        },
-      );
-      if (sizesError) throw new Error(sizesError.message ?? 'Failed to create sizes');
+    // 2. Collect unique size and colour names from variants, create per-product
+    //    size/colour rows, then resolve names to IDs for variant creation.
+    const uniqueSizeNames = new Set<string>();
+    const uniqueColourNames = new Set<string>();
+    for (const v of variants) {
+      if (!v.size && !v.color) continue;
+      if (v.size) uniqueSizeNames.add(v.size.trim());
+      if (v.color) uniqueColourNames.add(v.color.trim());
     }
 
-    // 3. Create colors
-    const colors = JSON.parse(String(form.get('colors') ?? '[]')) as { name: string; hex: string }[];
-    if (colors.length > 0) {
-      const { error: colorsError } = await adminApi(
-        `/rest/v1/product_colors`,
+    // Create per-product size rows for each unique variant size name.
+    const sizeIdByName = new Map<string, string>();
+    if (uniqueSizeNames.size > 0) {
+      const sizeRows = [...uniqueSizeNames].map((name, i) => ({
+        product_id: productId,
+        name,
+        display_order: i,
+      }));
+      const { data: insertedSizes, error: sizesError } = await adminApi<{ id: string; name: string }[]>(
+        '/rest/v1/product_sizes',
         {
           method: 'POST',
-          headers: { Authorization: `Bearer ${token}` },
-          body: JSON.stringify(
-            colors.map((c, i) => ({ product_id: productId, name: c.name, hex: c.hex, display_order: i })),
-          ),
+          headers: { Authorization: `Bearer ${token}`, Prefer: 'return=representation' },
+          body: JSON.stringify(sizeRows),
         },
       );
-      if (colorsError) throw new Error(colorsError.message ?? 'Failed to create colors');
-    }
-
-    // 4. Create variants
-    if (variants.length > 0) {
-      const { data: allSizes, error: sizesFetchError } = await adminApi<{ id: string; name: string }[]>(
-        `/rest/v1/product_sizes?select=id,name&product_id=eq.${productId}`,
-        { headers: { Authorization: `Bearer ${token}` } },
-      );
-      if (sizesFetchError) throw new Error(sizesFetchError.message ?? 'Failed to load sizes');
-
-      const { data: allColors, error: colorsFetchError } = await adminApi<{ id: string; name: string }[]>(
-        `/rest/v1/product_colors?select=id,name&product_id=eq.${productId}`,
-        { headers: { Authorization: `Bearer ${token}` } },
-      );
-      if (colorsFetchError) throw new Error(colorsFetchError.message ?? 'Failed to load colors');
-
-      const sizeMap = new Map((allSizes ?? []).map(s => [s.name, s.id]));
-      const colorMap = new Map((allColors ?? []).map(c => [c.name, c.id]));
-
-      const variantRows = variants
-        .map(v => ({
-          product_id: productId,
-          size_id: sizeMap.get(v.size) ?? null,
-          color_id: colorMap.get(v.color) ?? null,
-          stock: v.stock,
-          sku: v.sku || null,
-        }))
-        .filter(v => v.size_id || v.color_id);
-
-      if (variantRows.length > 0) {
-        const { error: variantsError } = await adminApi(`/rest/v1/product_variants`, {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${token}` },
-          body: JSON.stringify(variantRows),
-        });
-        if (variantsError) throw new Error(variantsError.message ?? 'Failed to create variants');
+      if (sizesError) throw new Error(sizesError.message ?? 'Failed to create product sizes');
+      for (const s of insertedSizes ?? []) {
+        sizeIdByName.set(s.name, s.id);
       }
     }
 
-    // 5. Create details
+    // Create per-product colour rows for each unique variant colour name.
+    const colourIdByName = new Map<string, string>();
+    if (uniqueColourNames.size > 0) {
+      const colourRows = [...uniqueColourNames].map((name, i) => ({
+        product_id: productId,
+        name,
+        hex: '#000000',
+        display_order: i,
+      }));
+      const { data: insertedColours, error: coloursError } = await adminApi<{ id: string; name: string; hex: string }[]>(
+        '/rest/v1/product_colors',
+        {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}`, Prefer: 'return=representation' },
+          body: JSON.stringify(colourRows),
+        },
+      );
+      if (coloursError) throw new Error(coloursError.message ?? 'Failed to create product colours');
+      for (const c of insertedColours ?? []) {
+        colourIdByName.set(c.name, c.id);
+      }
+    }
+
+    const variantRows: Array<{ product_id: string; size_id: string; color_id: string; stock: number; sku: string | null; is_active: boolean }> = [];
+    const seenCombos = new Set<string>();
+    const submittedSkus: string[] = [];
+
+    for (const v of variants) {
+      if (!v.size && !v.color) continue;
+      const sizeId = sizeIdByName.get(v.size.trim()) ?? null;
+      const colourId = colourIdByName.get(v.color.trim()) ?? null;
+      if (!sizeId || !colourId) {
+        throw new Error(`Variant "${v.size} / ${v.color}" does not have a matching size and colour`);
+      }
+      const key = `${sizeId}|${colourId}`;
+      if (seenCombos.has(key)) throw new Error(`Duplicate variant: ${v.size} / ${v.color}`);
+      seenCombos.add(key);
+      if (v.sku) submittedSkus.push(v.sku);
+      variantRows.push({
+        product_id: productId,
+        size_id: sizeId,
+        color_id: colourId,
+        stock: v.stock,
+        sku: v.sku || null,
+        is_active: true,
+      });
+    }
+
+    if (variantRows.length === 0) {
+      throw new Error('At least one variant is required');
+    }
+
+    // Prevent SKU collisions before inserting.
+    const existingSkus = await fetchExistingSkus(token, submittedSkus);
+    const skuCollisions = submittedSkus.filter((s) => existingSkus.has(s));
+    if (skuCollisions.length > 0) {
+      throw new Error(`Duplicate SKU(s): ${skuCollisions.join(', ')}`);
+    }
+
+    // 3. Create variants (new product: all rows are new and defined here).
+    const { error: variantsError } = await adminApi('/rest/v1/product_variants', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      body: JSON.stringify(variantRows),
+    });
+    if (variantsError) throw new Error(variantsError.message ?? 'Failed to create variants');
+
+    // 4. Create details
     const details = JSON.parse(String(form.get('details') ?? '[]')) as ProductDetailInput[];
     if (details.length > 0) {
       const { error: detailsError } = await adminApi(
@@ -367,7 +468,7 @@ export async function createProduct(form: FormData): Promise<{ id: string }> {
       if (detailsError) throw new Error(detailsError.message ?? 'Failed to create details');
     }
 
-    // 6. Create care instructions
+    // 5. Create care instructions
     const care = JSON.parse(String(form.get('care') ?? '[]')) as ProductCareInput[];
     if (care.length > 0) {
       const { error: careError } = await adminApi(
@@ -383,7 +484,7 @@ export async function createProduct(form: FormData): Promise<{ id: string }> {
       if (careError) throw new Error(careError.message ?? 'Failed to create care instructions');
     }
 
-    // 7. Create images
+    // 6. Create images
     const images = JSON.parse(String(form.get('images') ?? '[]')) as ProductImageInput[];
     if (images.length > 0) {
       const { error: imagesError } = await adminApi(
@@ -400,8 +501,33 @@ export async function createProduct(form: FormData): Promise<{ id: string }> {
     }
   } catch (error) {
     if (firstWriteSucceeded) {
+      // The product row already exists. Undo the partial create so a failed
+      // save never leaves an active product with missing variants or relations.
+      let cleanupError: string | null = null;
+      try {
+        const { error: deleteError } = await adminApi(
+          `/rest/v1/products?id=eq.${productId}`,
+          {
+            method: 'DELETE',
+            headers: { Authorization: `Bearer ${token}` },
+          },
+        );
+        if (deleteError) cleanupError = deleteError.message ?? 'Delete reported an error without a message';
+      } catch (cleanupErr) {
+        cleanupError =
+          cleanupErr instanceof Error ? cleanupErr.message : 'Unknown cleanup error';
+      }
+
       invalidateCatalogueCache();
       revalidateCataloguePathsBestEffort(slug);
+
+      if (cleanupError) {
+        const originalMessage =
+          error instanceof Error ? error.message : String(error);
+        throw new Error(
+          `Product was created but could not be removed after the failure: ${cleanupError} (product id ${productId}). Remove it manually. Original error: ${originalMessage}`,
+        );
+      }
     }
     throw error;
   }
@@ -441,6 +567,14 @@ export async function updateProduct(id: string, form: FormData): Promise<void> {
     variant.stock = validated.stock;
   }
 
+  // Capture the existing slug before any change, so we can purge the old
+  // product URL from the Full Route Cache if the slug is edited.
+  const existingProduct = await getAdminProductById(id);
+  if (!existingProduct) {
+    throw new Error('Product not found');
+  }
+  const oldSlug = existingProduct.slug;
+
   // 1. Update product
   const { error: updateError } = await adminApi(`/rest/v1/products?id=eq.${id}`, {
     method: 'PATCH',
@@ -462,149 +596,271 @@ export async function updateProduct(id: string, form: FormData): Promise<void> {
 
   const productUpdated = true;
 
+  // ------------------------------------------------------------------
+  // Persist per-product sizes and colours from the form.
+  // Sizes/colours are matched by name; new rows are created when a name
+  // has no existing row. Rows not present in the form are removed only
+  // when no variant references them (safe deletion).
+  // ------------------------------------------------------------------
+  const formSizes = JSON.parse(String(form.get('sizes') ?? '[]')) as Array<{
+    id: string;
+    name: string;
+  }>;
+  const formColors = JSON.parse(String(form.get('colors') ?? '[]')) as Array<{
+    id: string;
+    name: string;
+    hex: string;
+  }>;
+
+  // Fetch existing per-product sizes and colours to build name→id maps.
+  const { data: allDbSizes } = await adminApi<{ id: string; name: string }[]>(
+    `/rest/v1/product_sizes?select=id,name&product_id=eq.${encodeURIComponent(id)}`,
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+  const sizeNameToId = new Map((allDbSizes ?? []).map((s) => [s.name, s.id]));
+
+  const { data: allDbColours } = await adminApi<{ id: string; name: string }[]>(
+    `/rest/v1/product_colors?select=id,name&product_id=eq.${encodeURIComponent(id)}`,
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+  const colourNameToId = new Map(
+    (allDbColours ?? []).map((c) => [c.name, c.id]),
+  );
+
+  // Create sizes from the form that do not already exist (matched by name).
+  for (const s of formSizes) {
+    if (sizeNameToId.has(s.name)) continue;
+    const { data: inserted, error: insError } = await adminApi<{ id: string }[]>(
+      '/rest/v1/product_sizes',
+      {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, Prefer: 'return=representation' },
+        body: JSON.stringify([{ product_id: id, name: s.name, display_order: 0 }]),
+      },
+    );
+    if (insError) throw new Error(insError.message ?? 'Failed to create product size');
+    const sizeId = inserted?.[0]?.id;
+    if (!sizeId) throw new Error('Failed to create product size: no id returned');
+    sizeNameToId.set(s.name, sizeId);
+  }
+
+  // Create colours from the form that do not already exist (matched by name).
+  for (const c of formColors) {
+    if (colourNameToId.has(c.name)) continue;
+    const { data: inserted, error: insError } = await adminApi<{ id: string }[]>(
+      '/rest/v1/product_colors',
+      {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, Prefer: 'return=representation' },
+        body: JSON.stringify([
+          { product_id: id, name: c.name, hex: c.hex, display_order: 0 },
+        ]),
+      },
+    );
+    if (insError) throw new Error(insError.message ?? 'Failed to create product colour');
+    const colourId = inserted?.[0]?.id;
+    if (!colourId) throw new Error('Failed to create product colour: no id returned');
+    colourNameToId.set(c.name, colourId);
+  }
+
+  // Remove sizes not in the form when no variant references them.
+  for (const s of allDbSizes ?? []) {
+    if (!formSizes.some((fs) => fs.name === s.name)) {
+      const { data: variantRefs } = await adminApi<{ id: string }[]>(
+        `/rest/v1/product_variants?select=id&size_id=eq.${encodeURIComponent(s.id)}&limit=1`,
+        { headers: { Authorization: `Bearer ${token}` } },
+      );
+      if (!variantRefs?.length) {
+        await adminApi(`/rest/v1/product_sizes?id=eq.${s.id}`, {
+          method: 'DELETE',
+          headers: { Authorization: `Bearer ${token}` },
+        });
+      }
+    }
+  }
+
+  // Remove colours not in the form when no variant references them.
+  for (const c of allDbColours ?? []) {
+    if (!formColors.some((fc) => fc.name === c.name)) {
+      const { data: variantRefs } = await adminApi<{ id: string }[]>(
+        `/rest/v1/product_variants?select=id&color_id=eq.${encodeURIComponent(c.id)}&limit=1`,
+        { headers: { Authorization: `Bearer ${token}` } },
+      );
+      if (!variantRefs?.length) {
+        await adminApi(`/rest/v1/product_colors?id=eq.${c.id}`, {
+          method: 'DELETE',
+          headers: { Authorization: `Bearer ${token}` },
+        });
+      }
+    }
+  }
+
   try {
-    // Fetch existing sizes, colors and variants BEFORE they are deleted/recreated,
-    // so we can map old size_id/color_id UUIDs to names for variant syncing.
-    const { data: oldSizes } = await adminApi<{ id: string; name: string }[]>(
-      `/rest/v1/product_sizes?select=id,name&product_id=eq.${encodeURIComponent(id)}`,
-      { headers: { Authorization: `Bearer ${token}` } },
-    );
-    const { data: oldColors } = await adminApi<{ id: string; name: string }[]>(
-      `/rest/v1/product_colors?select=id,name&product_id=eq.${encodeURIComponent(id)}`,
-      { headers: { Authorization: `Bearer ${token}` } },
-    );
-    const { data: existingVariants } = await adminApi<{ id: string; size_id: string | null; color_id: string | null; stock: number; sku: string | null }[]>(
-      `/rest/v1/product_variants?select=id,size_id,color_id,stock,sku&product_id=eq.${encodeURIComponent(id)}`,
+    // 2. Load existing variants with their per-product size/colour names,
+    //    and build maps from size/colour names to per-product IDs.
+    const sizeIdByName = await fetchSizeMap(token, id);
+    const colourIdByName = await fetchColourMap(token, id);
+
+    type ExistingVariant = {
+      id: string;
+      stock: number;
+      sku: string | null;
+      size_id: string | null;
+      color_id: string | null;
+    };
+    type VariantRow = ExistingVariant & { size?: { name: string } | null; color?: { name: string } | null };
+
+    const { data: existingVariants } = await adminApi<VariantRow[]>(
+      `/rest/v1/product_variants?select=id,size_id,color_id,stock,sku,size:product_sizes(name),color:product_colors(name)&product_id=eq.${encodeURIComponent(id)}`,
       { headers: { Authorization: `Bearer ${token}` } },
     );
 
-    const sizeIdToOldName = new Map((oldSizes ?? []).map(s => [s.id, s.name]));
-    const colorIdToOldName = new Map((oldColors ?? []).map(c => [c.id, c.name]));
-
-    // Index existing variants by (size_name, color_name) key
-    const existingByKey = new Map<string, { id: string; stock: number; sku: string | null; size_id: string | null; color_id: string | null }>();
+    const existingByKey = new Map<string, ExistingVariant>();
     for (const v of existingVariants ?? []) {
-      const key = `${sizeIdToOldName.get(v.size_id ?? '') ?? ''}|${colorIdToOldName.get(v.color_id ?? '') ?? ''}`;
-      existingByKey.set(key, { id: v.id, stock: v.stock, sku: v.sku, size_id: v.size_id, color_id: v.color_id });
+      const sizeName = v.size?.name ?? '';
+      const colorName = v.color?.name ?? '';
+      existingByKey.set(`${sizeName}|${colorName}`, v);
     }
 
-    // 2. Replace sizes
-    await deleteRelated(token, id, 'product_sizes');
-    const sizes = JSON.parse(String(form.get('sizes') ?? '[]')) as { name: string }[];
-    if (sizes.length > 0) {
-      const { error: sizesError } = await adminApi(
-        `/rest/v1/product_sizes`,
-        {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${token}` },
-          body: JSON.stringify(
-            sizes.map((s, i) => ({ product_id: id, name: s.name, display_order: i })),
-          ),
-        },
-      );
-      if (sizesError) throw new Error(sizesError.message ?? 'Failed to update sizes');
-    }
+    const formKeys = new Set<string>();
+    const submittedSkus: string[] = [];
+    const toUpsert: Array<{ existing: ExistingVariant | null; sizeId: string; colourId: string; stock: number; sku: string | null }> = [];
 
-    // 3. Replace colors
-    await deleteRelated(token, id, 'product_colors');
-    const colors = JSON.parse(String(form.get('colors') ?? '[]')) as { name: string; hex: string }[];
-    if (colors.length > 0) {
-      const { error: colorsError } = await adminApi(
-        `/rest/v1/product_colors`,
-        {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${token}` },
-          body: JSON.stringify(
-            colors.map((c, i) => ({ product_id: id, name: c.name, hex: c.hex, display_order: i })),
-          ),
-        },
-      );
-      if (colorsError) throw new Error(colorsError.message ?? 'Failed to update colors');
-    }
-
-    // 4. Sync variants non-destructively
-    // Match existing variants by (size_name, color_name) since sizes/colors
-    // were just recreated with new IDs. Only delete variants that are no
-    // longer present in the form (explicit removal by the user).
-    const { data: allSizes } = await adminApi<{ id: string; name: string }[]>(
-      `/rest/v1/product_sizes?select=id,name&product_id=eq.${encodeURIComponent(id)}`,
-      { headers: { Authorization: `Bearer ${token}` } },
-    );
-    if (allSizes === undefined) throw new Error('Failed to load sizes');
-
-    const { data: allColors } = await adminApi<{ id: string; name: string }[]>(
-      `/rest/v1/product_colors?select=id,name&product_id=eq.${encodeURIComponent(id)}`,
-      { headers: { Authorization: `Bearer ${token}` } },
-    );
-    if (allColors === undefined) throw new Error('Failed to load colors');
-
-    const sizeNameToId = new Map((allSizes ?? []).map(s => [s.name, s.id]));
-    const colorNameToId = new Map((allColors ?? []).map(c => [c.name, c.id]));
-
-    // Build a set of form variant keys
-    const formVariantKeys = new Set<string>();
     for (const v of variants) {
       if (!v.size && !v.color) continue;
-      formVariantKeys.add(`${v.size}|${v.color}`);
+      const sizeName = v.size.trim();
+      const colorName = v.color.trim();
+      if (v.sku) submittedSkus.push(v.sku);
+
+      // Resolve or create per-product size row.
+      let sizeId = sizeIdByName.get(sizeName);
+      if (!sizeId) {
+        const { data: inserted, error: insError } = await adminApi<{ id: string }[]>(
+          '/rest/v1/product_sizes',
+          {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${token}`, Prefer: 'return=representation' },
+            body: JSON.stringify([{ product_id: id, name: sizeName, display_order: 0 }]),
+          },
+        );
+        if (insError) throw new Error(insError.message ?? 'Failed to create product size');
+        sizeId = inserted?.[0]?.id;
+        if (!sizeId) throw new Error('Failed to create product size: no id returned');
+        sizeIdByName.set(sizeName, sizeId);
+      }
+
+      // Resolve or create per-product colour row.
+      let colourId = colourIdByName.get(colorName);
+      if (!colourId) {
+        const { data: inserted, error: insError } = await adminApi<{ id: string }[]>(
+          '/rest/v1/product_colors',
+          {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${token}`, Prefer: 'return=representation' },
+            body: JSON.stringify([{ product_id: id, name: colorName, hex: '#000000', display_order: 0 }]),
+          },
+        );
+        if (insError) throw new Error(insError.message ?? 'Failed to create product colour');
+        colourId = inserted?.[0]?.id;
+        if (!colourId) throw new Error('Failed to create product colour: no id returned');
+        colourIdByName.set(colorName, colourId);
+      }
+
+      const key = `${sizeName}|${colorName}`;
+      if (formKeys.has(key)) throw new Error(`Duplicate variant: ${sizeName} / ${colorName}`);
+      formKeys.add(key);
+      toUpsert.push({ existing: existingByKey.get(key) ?? null, sizeId, colourId, stock: v.stock, sku: v.sku || null });
     }
 
-    // Delete existing variants not in the form (user explicitly removed them)
-    for (const existing of existingByKey.values()) {
-      if (!formVariantKeys.has(`${sizeIdToOldName.get(existing.size_id ?? '') ?? ''}|${colorIdToOldName.get(existing.color_id ?? '') ?? ''}`)) {
-        const { error: deleteError } = await adminApi(
-          `/rest/v1/product_variants?id=eq.${encodeURIComponent(existing.id)}`,
-          { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } },
+    // SKU collision check: a submitted SKU is valid only if it belongs to this
+    // product's matching variant (unchanged). Otherwise it collides.
+    if (submittedSkus.length > 0) {
+      const { data: skuRows } = await adminApi<Array<{ id: string; product_id: string; sku: string | null; size?: { name: string } | null; color?: { name: string } | null }>>(
+        `/rest/v1/product_variants?select=id,product_id,sku,size:product_sizes(name),color:product_colors(name)&sku=in.(${encodeURIComponent(Array.from(new Set(submittedSkus)).join(','))})`,
+        { headers: { Authorization: `Bearer ${token}` } },
+      );
+      const bySku = new Map<string, Array<{ id: string; product_id: string; sku: string | null; size?: { name: string } | null; color?: { name: string } | null }>>();
+      for (const r of skuRows ?? []) {
+        const list = bySku.get(r.sku ?? '') ?? [];
+        list.push(r);
+        bySku.set(r.sku ?? '', list);
+      }
+      for (const v of variants) {
+        if (!v.sku) continue;
+        const same = (bySku.get(v.sku) ?? []).some(
+          (m) => m.product_id === id && m.size?.name === v.size && m.color?.name === v.color,
         );
-        if (deleteError) throw new Error(deleteError.message ?? 'Failed to delete removed variant');
+        if (!same) throw new Error(`Duplicate SKU: ${v.sku}`);
       }
     }
 
-    // Update existing variants and create new ones from the form
-    for (const v of variants) {
-      if (!v.size && !v.color) continue;
-      const sizeId = sizeNameToId.get(v.size) ?? null;
-      const colorId = colorNameToId.get(v.color) ?? null;
-      if (!sizeId && !colorId) continue;
+    // Variants are never deleted — removing a size/colour combination from
+    // the form only stops new combinations from being created. Existing
+    // variant rows (with their IDs, SKUs, and stock) are preserved so that
+    // historical inventory and order references are never destroyed.
+    // Sizes/colours referenced by existing variants cannot be removed either
+    // (see the variant-reference checks above).
 
-      const key = `${v.size}|${v.color}`;
-      const existing = existingByKey.get(key);
+    // Auto-create variants for any configured size × colour combination that
+    // was not explicitly submitted, so a newly added size becomes available
+    // across all colours (and a new colour across all sizes). Uses the
+    // in-memory size/colour id maps (no re-fetch) so existing variants are
+    // never duplicated. Stock 0 for new combos; existing stock preserved.
+    const autoCreateRows: Array<{ product_id: string; size_id: string; color_id: string; stock: number; sku: null }> = [];
+    for (const s of formSizes) {
+      for (const c of formColors) {
+        const key = `${s.name.trim()}|${c.name.trim()}`;
+        if (formKeys.has(key)) continue; // already handled above
+        formKeys.add(key);
+        const sizeId = sizeNameToId.get(s.name);
+        const colourId = colourNameToId.get(c.name);
+        if (!sizeId || !colourId) continue;
+        if (existingByKey.has(key)) continue; // variant already exists
+        autoCreateRows.push({ product_id: id, size_id: sizeId, color_id: colourId, stock: 0, sku: null });
+      }
+    }
+    if (autoCreateRows.length > 0) {
+      const { error: autoCreateError } = await adminApi('/rest/v1/product_variants', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+        body: JSON.stringify(autoCreateRows),
+      });
+      if (autoCreateError) throw new Error(autoCreateError.message ?? 'Failed to auto-create variants');
+    }
 
-      if (existing) {
-        // Update existing variant only if fields changed
+    // Update existing variants (preserving ID/SKU/stock unless changed) or
+    // create brand-new ones with the stock supplied by the admin.
+    for (const op of toUpsert) {
+      if (op.existing) {
         const updates: Record<string, unknown> = {};
-        if (sizeId !== existing.size_id) updates.size_id = sizeId;
-        if (colorId !== existing.color_id) updates.color_id = colorId;
-        if (v.stock !== existing.stock) updates.stock = v.stock;
-        if ((v.sku ?? null) !== existing.sku) updates.sku = v.sku ?? null;
+        if (op.sizeId !== op.existing.size_id) updates.size_id = op.sizeId;
+        if (op.colourId !== op.existing.color_id) updates.color_id = op.colourId;
+        if (op.stock !== op.existing.stock) updates.stock = op.stock;
+        if (op.sku !== op.existing.sku) updates.sku = op.sku;
         if (Object.keys(updates).length > 0) {
           const { error: updateError } = await adminApi(
-            `/rest/v1/product_variants?id=eq.${encodeURIComponent(existing.id)}`,
-            {
-              method: 'PATCH',
-              headers: { Authorization: `Bearer ${token}`, Prefer: 'return=representation' },
-              body: JSON.stringify(updates),
-            },
+            `/rest/v1/product_variants?id=eq.${encodeURIComponent(op.existing.id)}`,
+            { method: 'PATCH', headers: { Authorization: `Bearer ${token}`, Prefer: 'return=representation' }, body: JSON.stringify(updates) },
           );
           if (updateError) throw new Error(updateError.message ?? 'Failed to update variant');
         }
       } else {
-        // Create new variant
-        const { error: createError } = await adminApi(`/rest/v1/product_variants`, {
+        const { error: createError } = await adminApi('/rest/v1/product_variants', {
           method: 'POST',
           headers: { Authorization: `Bearer ${token}` },
           body: JSON.stringify({
             product_id: id,
-            size_id: sizeId,
-            color_id: colorId,
-            stock: v.stock,
-            sku: v.sku || null,
+            size_id: op.sizeId,
+            color_id: op.colourId,
+            stock: op.stock,
+            sku: op.sku,
           }),
         });
         if (createError) throw new Error(createError.message ?? 'Failed to create variant');
       }
     }
 
-    // 5. Replace details
+    // 4. Replace details
     await deleteRelated(token, id, 'product_details');
     const details = JSON.parse(String(form.get('details') ?? '[]')) as ProductDetailInput[];
     if (details.length > 0) {
@@ -621,7 +877,7 @@ export async function updateProduct(id: string, form: FormData): Promise<void> {
       if (detailsError) throw new Error(detailsError.message ?? 'Failed to update details');
     }
 
-    // 6. Replace care instructions
+    // 5. Replace care instructions
     await deleteRelated(token, id, 'product_care');
     const care = JSON.parse(String(form.get('care') ?? '[]')) as ProductCareInput[];
     if (care.length > 0) {
@@ -638,7 +894,7 @@ export async function updateProduct(id: string, form: FormData): Promise<void> {
       if (careError) throw new Error(careError.message ?? 'Failed to update care instructions');
     }
 
-    // 7. Replace images
+    // 6. Replace images
     await deleteRelated(token, id, 'product_images');
     const images = JSON.parse(String(form.get('images') ?? '[]')) as ProductImageInput[];
     if (images.length > 0) {
@@ -654,16 +910,23 @@ export async function updateProduct(id: string, form: FormData): Promise<void> {
       );
       if (imagesError) throw new Error(imagesError.message ?? 'Failed to update images');
     }
+
   } catch (error) {
     if (productUpdated) {
       invalidateCatalogueCache();
       revalidateCataloguePathsBestEffort(slug);
+      if (oldSlug && oldSlug !== slug) {
+        revalidateCataloguePathsBestEffort(oldSlug);
+      }
     }
     throw error;
   }
 
   invalidateCatalogueCache();
   revalidateCataloguePathsBestEffort(slug);
+  if (oldSlug && oldSlug !== slug) {
+    revalidateCataloguePathsBestEffort(oldSlug);
+  }
 }
 
 /**
@@ -688,26 +951,31 @@ export async function generateVariants(productId: string): Promise<{ created: nu
   const productRow = product?.[0];
   if (!productRow) throw new Error('Product not found');
 
-  // Fetch existing sizes and colours
-  const { data: sizes, error: sizesError } = await adminApi<{ id: string; name: string }[]>(
+  // Fetch the product's per-product sizes and colours (the
+  // product_sizes/product_colors tables are the source of truth — each row
+  // already belongs to this product, so no junction tables are needed).
+  const { data: selectedSizes, error: selSizeError } = await adminApi<{ id: string; name: string }[]>(
     `/rest/v1/product_sizes?select=id,name&product_id=eq.${encodeURIComponent(productId)}`,
     { headers: { Authorization: `Bearer ${token}` } },
   );
-  if (sizesError) throw new Error(sizesError.message ?? 'Failed to load sizes');
+  if (selSizeError) throw new Error(selSizeError.message ?? 'Failed to load product sizes');
 
-  const { data: colors, error: colorsError } = await adminApi<{ id: string; name: string }[]>(
+  const { data: selectedColors, error: selColorError } = await adminApi<{ id: string; name: string; hex: string }[]>(
     `/rest/v1/product_colors?select=id,name&product_id=eq.${encodeURIComponent(productId)}`,
     { headers: { Authorization: `Bearer ${token}` } },
   );
-  if (colorsError) throw new Error(colorsError.message ?? 'Failed to load colors');
+  if (selColorError) throw new Error(selColorError.message ?? 'Failed to load product colours');
 
-  if (!sizes || sizes.length === 0 || !colors || colors.length === 0) {
+  const sizes = (selectedSizes ?? []).map((s) => ({ id: s.id, name: s.name }));
+  const colors = (selectedColors ?? []).map((c) => ({ id: c.id, name: c.name }));
+
+  if (sizes.length === 0 || colors.length === 0) {
     return { created: 0, skipped: 0 };
   }
 
-  // Fetch existing variants to avoid duplicates
-  const { data: existingVariants, error: variantsError } = await adminApi<{ size_id: string | null; color_id: string | null }[]>(
-    `/rest/v1/product_variants?select=size_id,color_id&product_id=eq.${encodeURIComponent(productId)}`,
+  // Fetch existing variants (ids + SKUs) for this product.
+  const { data: existingVariants, error: variantsError } = await adminApi<{ id: string; size_id: string | null; color_id: string | null; sku: string | null }[]>(
+    `/rest/v1/product_variants?select=id,size_id,color_id,sku&product_id=eq.${encodeURIComponent(productId)}`,
     { headers: { Authorization: `Bearer ${token}` } },
   );
   if (variantsError) throw new Error(variantsError.message ?? 'Failed to load existing variants');
@@ -723,41 +991,27 @@ export async function generateVariants(productId: string): Promise<{ created: nu
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
     .join('');
 
-  const variantRows: Array<{ product_id: string; size_id: string; color_id: string; stock: number; sku: string }> = [];
-  let created = 0;
-  let skipped = 0;
+  const plan = planMissingVariants({
+    productId,
+    sizes,
+    colours: colors,
+    existingKeys,
+    existingSkus: (existingVariants ?? []).map((v) => v.sku).filter((s): s is string => !!s),
+    slugPrefix,
+  });
 
-  for (const size of sizes) {
-    for (const color of colors) {
-      const key = `${size.id}|${color.id}`;
-      if (existingKeys.has(key)) {
-        skipped += 1;
-        continue;
-      }
-      const sku = `${slugPrefix}-${size.name.toUpperCase()}-${color.name.toUpperCase()}`.replace(/\s+/g, '');
-      variantRows.push({
-        product_id: productId,
-        size_id: size.id,
-        color_id: color.id,
-        stock: 0,
-        sku,
-      });
-      created += 1;
-    }
-  }
-
-  if (variantRows.length > 0) {
-    const { error: insertError } = await adminApi(`/rest/v1/product_variants`, {
+  if (plan.rows.length > 0) {
+    const { error: insertError } = await adminApi('/rest/v1/product_variants', {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}` },
-      body: JSON.stringify(variantRows),
+      body: JSON.stringify(plan.rows),
     });
     if (insertError) throw new Error(insertError.message ?? 'Failed to create variants');
   }
 
   invalidateCatalogueCache();
   revalidateCataloguePathsBestEffort();
-  return { created, skipped };
+  return { created: plan.created, skipped: plan.skipped };
 }
 
 export async function archiveProduct(id: string): Promise<void> {

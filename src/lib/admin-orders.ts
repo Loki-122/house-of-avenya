@@ -350,15 +350,15 @@ export async function updateOrderStatus(
     );
   }
 
-  // 4. Optimistic concurrency: include the current status in the PATCH
-  //    filter so the update only succeeds if no other request has changed
-  //    the status since we read it. If the row doesn't match, PostgREST
-  //    returns 0 affected rows and the update is a no-op — we detect that
-  //    and surface an error.
+  // 4. Optimistic concurrency: include the current status and payment_status
+  //    in the PATCH filter so the update only succeeds if no other request
+  //    has changed either value since we read them. If the row doesn't match,
+  //    PostgREST returns 0 affected rows and the update is a no-op — we detect
+  //    that and surface an error.
   const { data: updated, error } = await adminApi<
     Array<{ status: string; payment_status: string }>
   >(
-    `/rest/v1/orders?id=eq.${encodeURIComponent(input.orderId)}&status=eq.${encodeURIComponent(currentStatus)}`,
+    `/rest/v1/orders?id=eq.${encodeURIComponent(input.orderId)}&status=eq.${encodeURIComponent(currentStatus)}&payment_status=eq.${encodeURIComponent(paymentStatus)}`,
     {
       method: 'PATCH',
       headers: {

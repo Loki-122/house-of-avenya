@@ -122,6 +122,7 @@ export async function POST(request: NextRequest) {
       response,
       createAdminSessionCookieValue(
         data.session.access_token,
+        data.session.refresh_token,
         verified.user.id,
         passwordAuthTime,
       ),

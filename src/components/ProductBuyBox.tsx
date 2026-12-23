@@ -1,12 +1,12 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import WishlistButton from './WishlistButton';
 import { useCart, MAX_LINE_QUANTITY } from '@/lib/cart';
 import { discountPercent, formatPrice } from '@/lib/format';
-import { getStockStatus, getVariantStock, stockStatusForQuantity, hasColorChoice, hasSizeChoice, type Product } from '@/lib/products';
+import { getStockStatus, getVariantStock, getVariantId, stockStatusForQuantity, hasColorChoice, hasSizeChoice, type Product } from '@/lib/products';
 
 const STOCK_COPY = {
   'in-stock': { label: 'In stock — ready to dispatch', dot: 'bg-brand-antiqueGold' },
@@ -47,13 +47,50 @@ export default function ProductBuyBox({ product }: { product: Product }) {
 
   const variantStock = getVariantStock(product, size, color);
   const selectionComplete = !needsSize && !needsColor;
-  const status = selectionComplete && variantStock !== null
-    ? stockStatusForQuantity(variantStock)
-    : getStockStatus(product);
+  const hasVariantChoice = hasSizeChoice(product) || hasColorChoice(product);
+
+  // Show every configured size regardless of whether a variant exists for the
+  // selected colour. Missing/out-of-stock variants are rendered disabled below.
+  const sizeOptions = product.sizes;
+
+  const variantExistsForColor = (option: string): boolean => {
+    if (color === null) return true;
+    return product.variantStock?.some(
+      (variant) => variant.size === option && variant.color === color,
+    ) ?? false;
+  };
+
+  const sizeIsOutOfStock = (option: string): boolean => {
+    if (color === null) return false;
+    if (!variantExistsForColor(option)) return true; // missing variant → unavailable
+    const stock = getVariantStock(product, option, color);
+    return stock === null || stock <= 0;
+  };
+
+  // Keep the selected size valid for the current colour.
+  useEffect(() => {
+    if (size !== null && !sizeOptions.includes(size)) {
+      setSelection((current) => ({ ...current, size: null }));
+    }
+  }, [color, size, sizeOptions]);
+
+  // When selection is complete and the product offers variants, an exact
+  // variant match is required. A null variantStock means no per-variant data
+  // exists for this product — never fall back to aggregate product.stock.
+  const variantResolved = selectionComplete && variantStock !== null;
+  const variantMissing = selectionComplete && hasVariantChoice && variantStock === null;
+
+  const status = variantMissing
+    ? 'sold-out'
+    : variantResolved
+      ? stockStatusForQuantity(variantStock)
+      : getStockStatus(product);
   const stock = STOCK_COPY[status];
-  const isSoldOut = status === 'sold-out' || (selectionComplete && variantStock !== null && variantStock <= 0);
-  const effectiveStock = selectionComplete && variantStock !== null ? variantStock : product.stock;
-  const maxQuantity = Math.min(MAX_LINE_QUANTITY, Math.max(0, effectiveStock));
+  const isSoldOut = status === 'sold-out';
+  const effectiveStock = variantResolved ? variantStock : product.stock;
+  const maxQuantity = variantMissing
+    ? 0
+    : Math.min(MAX_LINE_QUANTITY, Math.max(0, effectiveStock));
   const savePercent = discountPercent(product.price, product.compareAtPrice);
   const primary = product.images[0];
 
@@ -92,6 +129,10 @@ export default function ProductBuyBox({ product }: { product: Product }) {
       setMessage('Please choose a colour to continue.');
       return;
     }
+    if (variantMissing) {
+      setMessage('This size/colour combination is not available.');
+      return;
+    }
     if (isSoldOut || maxQuantity <= 0) {
       setMessage('This variant is sold out.');
       return;
@@ -110,6 +151,7 @@ export default function ProductBuyBox({ product }: { product: Product }) {
         size,
         color,
         quantity,
+        variantId: getVariantId(product, size, color),
       });
 
       setIsAdded(true);
@@ -200,19 +242,24 @@ export default function ProductBuyBox({ product }: { product: Product }) {
             {size && <span className="ml-3 text-brand-espresso/50">{size}</span>}
           </legend>
           <div className="mt-4 flex flex-wrap gap-2.5">
-            {product.sizes.map((option) => {
+            {sizeOptions.map((option) => {
               const isSelected = option === size;
+              const disabled = sizeIsOutOfStock(option);
 
               return (
                 <button
                   key={option}
                   type="button"
-                  onClick={() => chooseVariant({ size: option })}
+                  onClick={() => !disabled && chooseVariant({ size: option })}
                   aria-pressed={isSelected}
+                  aria-disabled={disabled || undefined}
+                  disabled={disabled}
                   className={`min-w-[3.5rem] border px-4 py-2.5 font-sans text-[0.6875rem] uppercase tracking-[0.2em] transition-colors duration-300 ${
-                    isSelected
+                    isSelected && !disabled
                       ? 'border-brand-espresso bg-brand-espresso text-brand-ivory'
-                      : 'border-brand-antiqueGold/40 text-brand-espresso/75 hover:border-brand-espresso'
+                      : disabled
+                        ? 'border-brand-antiqueGold/30 text-brand-espresso/30 cursor-not-allowed'
+                        : 'border-brand-antiqueGold/40 text-brand-espresso/75 hover:border-brand-espresso'
                   }`}
                 >
                   {option}
@@ -256,20 +303,20 @@ export default function ProductBuyBox({ product }: { product: Product }) {
         <button
           type="button"
           onClick={() => add('bag')}
-          disabled={isSoldOut}
+          disabled={variantMissing || isSoldOut}
           className="flex-1 bg-brand-espresso px-8 py-4 font-sans text-[0.6875rem] uppercase tracking-[0.25em] text-brand-ivory transition-colors duration-300 hover:bg-brand-espressoLight disabled:cursor-not-allowed disabled:bg-brand-warmWhite disabled:text-brand-espresso/40 disabled:hover:bg-brand-warmWhite"
         >
-          {isSoldOut ? 'Sold Out' : 'Add To Bag'}
+          {variantMissing ? 'Not Available' : isSoldOut ? 'Sold Out' : 'Add To Bag'}
         </button>
 
         <div className="flex gap-3">
           <button
             type="button"
             onClick={() => add('buy')}
-            disabled={isSoldOut}
+            disabled={variantMissing || isSoldOut}
             className="flex-1 border border-brand-terracotta px-8 py-4 font-sans text-[0.6875rem] uppercase tracking-[0.25em] text-brand-terracotta transition-colors duration-300 hover:bg-brand-terracotta hover:text-brand-ivory disabled:cursor-not-allowed disabled:border-brand-antiqueGold/30 disabled:text-brand-espresso/35 disabled:hover:bg-transparent disabled:hover:text-brand-espresso/35"
           >
-            Buy Now
+            {variantMissing ? 'Not Available' : isSoldOut ? 'Sold Out' : 'Buy Now'}
           </button>
           <WishlistButton productId={product.id} name={product.name} variant="panel" />
         </div>

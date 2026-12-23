@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { PLACEHOLDER_IMAGE } from '@/lib/image-utils';
 import type { ProductImage } from '@/lib/products';
 
 const ARROW_PROPS = {
@@ -37,10 +38,18 @@ export default function ProductGallery({
   isNew: boolean;
 }) {
   const [index, setIndex] = useState(0);
+  // Tracks image sources that failed to load so a graceful fallback can be shown.
+  const [failedSrcs, setFailedSrcs] = useState<Set<string>>(new Set());
   const active = images[index] ?? images[0];
   const total = images.length;
 
   const goTo = (next: number) => setIndex((next + total) % total);
+
+  const handleImageError = (src: string) => {
+    setFailedSrcs((prev) => new Set([...prev, src]));
+  };
+
+  const mainImageSrc = failedSrcs.has(active.src) ? PLACEHOLDER_IMAGE : active.src;
 
   return (
     <div className="flex flex-col-reverse gap-4 lg:flex-row lg:gap-6">
@@ -49,7 +58,7 @@ export default function ProductGallery({
           const isActive = position === index;
 
           return (
-            <li key={image.src} className="w-16 lg:w-full">
+            <li key={image.id ?? position} className="w-16 lg:w-full">
               <button
                 type="button"
                 onClick={() => setIndex(position)}
@@ -61,7 +70,13 @@ export default function ProductGallery({
                     : 'opacity-70 hover:opacity-100 hover:shadow-[inset_0_0_0_1px_#c9a86b]'
                 }`}
               >
-                <img src={image.src} alt="" loading="lazy" className="h-full w-full object-cover" />
+                <img
+                  src={image.src}
+                  alt=""
+                  loading="lazy"
+                  className="h-full w-full object-cover"
+                  onError={() => handleImageError(image.src)}
+                />
               </button>
             </li>
           );
@@ -70,13 +85,15 @@ export default function ProductGallery({
 
       <div className="relative flex-1 overflow-hidden bg-brand-warmWhite lg:self-start">
         <div className="relative aspect-[4/5]">
-          {/* Keying on the source restarts the fade so each image eases in rather than swapping. */}
+          {/* Keying on the image id remounts on every image switch so each image eases in.
+              Falls back to position when no database id is available (static images). */}
           <img
-            key={active.src}
-            src={active.src}
+            key={active.id ?? index}
+            src={mainImageSrc}
             alt={active.alt}
             loading="eager"
             fetchPriority="high"
+            onError={() => handleImageError(active.src)}
             className={`h-full w-full animate-fade-in object-cover`}
           />
 

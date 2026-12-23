@@ -14,10 +14,10 @@
  */
 import { useEffect, useRef, useState, useSyncExternalStore, type ChangeEvent, type DragEvent, type FormEvent } from 'react';
 import { AdminIcon } from '@/components/admin/AdminIcon';
-import { supabase } from '@/lib/supabase';
+import { adminSupabase } from '@/lib/admin-supabase';
 import type { AdminProduct, AdminCategory, ProductVariantInput, ProductDetailInput, ProductCareInput, ProductImageInput } from '@/lib/admin-products';
+import { planMissingVariants } from '@/lib/variant-generation';
 
-const DEFAULT_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
 const EMPTY_VARIANT: ProductVariantInput = { variantId: undefined, size: '', color: '', stock: 0, sku: '' };
 
 /** Maximum size per uploaded image, in bytes (5 MB). */
@@ -126,8 +126,8 @@ type FormState = {
   is_featured: boolean;
   is_new: boolean;
   is_active: boolean;
-  sizes: { name: string }[];
-  colors: { name: string; hex: string }[];
+  sizes: { id: string; name: string }[];
+  colors: { id: string; name: string; hex: string }[];
   variants: ProductVariantInput[];
   details: ProductDetailInput[];
   care: ProductCareInput[];
@@ -146,7 +146,7 @@ function emptyForm(): FormState {
     is_featured: false,
     is_new: false,
     is_active: true,
-    sizes: DEFAULT_SIZES.map((n) => ({ name: n })),
+    sizes: [],
     colors: [],
     variants: [],
     details: [],
@@ -156,12 +156,12 @@ function emptyForm(): FormState {
 }
 
 function productToForm(p: AdminProduct): FormState {
-  const sizes = p.sizes.map((s) => ({ name: s.name }));
-  const colors = p.colors.map((c) => ({ name: c.name, hex: c.hex }));
+  const sizes = (p.sizes ?? []).map((s) => ({ id: s.id, name: s.name }));
+  const colors = (p.colors ?? []).map((c) => ({ id: c.id, name: c.name, hex: c.hex }));
 
   const variants: ProductVariantInput[] = p.variants.map((v) => {
-    const sizeObj = p.sizes.find((s) => s.id === v.size_id);
-    const colorObj = p.colors.find((c) => c.id === v.color_id);
+    const sizeObj = sizes.find((s) => s.id === v.size_id);
+    const colorObj = colors.find((c) => c.id === v.color_id);
     return {
       variantId: v.id,
       size: sizeObj?.name ?? '',
@@ -213,6 +213,7 @@ export default function ProductModal({
   );
   const [serverError, setServerError] = useState<string | null>(null);
   const [validationMessage, setValidationMessage] = useState<string | null>(null);
+  const [variantGenMessage, setVariantGenMessage] = useState<string | null>(null);
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const titleRef = useRef<HTMLHeadingElement>(null);
   const [activeSection, setActiveSection] = useState<string>('basic');
@@ -292,7 +293,7 @@ export default function ProductModal({
     if (!form.category_id) invalid.push('category_id');
     if (!form.description.trim()) invalid.push('description');
     if (!form.price || parseFloat(form.price) <= 0) invalid.push('price');
-    if (form.colors.length === 0) invalid.push('colors');
+    if (form.colors.length === 0 && !form.variants.some((v) => v.color.trim())) invalid.push('colors');
     if (totalImageCount() === 0) invalid.push('images');
 
     const next: Record<string, boolean> = {};
@@ -302,7 +303,7 @@ export default function ProductModal({
   }
 
   function totalImageCount(): number {
-    return form.images.length + pendingUploads.length;
+    return form.images.length;
   }
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
@@ -342,14 +343,16 @@ export default function ProductModal({
 
     // Commit any queued uploads to Supabase Storage before handing
     // the product record to the parent save flow.
-    await uploadPendingImages();
-    const failed = pendingUploads.filter((p) => p.status === 'error');
+    const uploadResult = await uploadPendingImages();
+    const failed = uploadResult.pending.filter((p) => p.status === 'error');
     if (failed.length > 0) {
       setServerError(
         `${failed.length} image${failed.length === 1 ? '' : 's'} failed to upload.`,
       );
       return;
     }
+
+    const committedImages = uploadResult.images;
 
     const data = new FormData();
     data.set('name', form.name.trim());
@@ -367,7 +370,7 @@ export default function ProductModal({
     data.set('variants', JSON.stringify(form.variants));
     data.set('details', JSON.stringify(form.details));
     data.set('care', JSON.stringify(form.care));
-    data.set('images', JSON.stringify(form.images));
+    data.set('images', JSON.stringify(committedImages));
 
     try {
       await onSave(data);
@@ -521,9 +524,11 @@ export default function ProductModal({
     });
   }
 
-  async function uploadPendingImages(): Promise<PendingUpload[]> {
+  async function uploadPendingImages(): Promise<{ pending: PendingUpload[]; images: { src: string; alt: string }[] }> {
     const pending = pendingUploads.filter((p) => p.status === 'pending');
-    if (pending.length === 0) return pendingUploads;
+    if (pending.length === 0) {
+      return { pending: pendingUploads, images: form.images };
+    }
 
     setPendingUploads((prev) =>
       prev.map((p) =>
@@ -535,9 +540,13 @@ export default function ProductModal({
     const updated: PendingUpload[] = [];
     for (const p of pending) {
       const ext = fileExtension(p.file) || 'jpg';
+      // The object name is stored as the client-provided path (the bucket id
+      // lives in storage.objects.bucket_id, it is not auto-prefixed to name),
+      // so the path must start with product-images/ to satisfy the INSERT
+      // policy's name LIKE 'product-images/%' condition.
       const storagePath = `${PRODUCT_IMAGES_BUCKET}/${folder}/${p.id}.${ext}`;
       try {
-        const { error } = await supabase.storage
+        const { error } = await adminSupabase.storage
           .from(PRODUCT_IMAGES_BUCKET)
           .upload(storagePath, p.file, {
             contentType: p.file.type || 'image/jpeg',
@@ -545,7 +554,7 @@ export default function ProductModal({
           });
         if (error) throw error;
 
-        const { data: urlData } = supabase.storage
+        const { data: urlData } = adminSupabase.storage
           .from(PRODUCT_IMAGES_BUCKET)
           .getPublicUrl(storagePath);
         const publicUrl = urlData?.publicUrl;
@@ -561,26 +570,29 @@ export default function ProductModal({
       }
     }
 
-    setPendingUploads((prev) =>
-      prev.map((p) => {
-        const found = updated.find((u) => u.id === p.id);
-        return found ?? p;
-      }),
-    );
-    // Reflect committed URLs in the form payload so the parent
-    // save flow persists the correct product_images rows.
+    // Compute the full pending queue after applying upload results.
+    const nextPending = pendingUploads.map((p) => {
+      const found = updated.find((u) => u.id === p.id);
+      return found ?? p;
+    });
+    setPendingUploads(nextPending);
+    // Reflect committed URLs in the form payload so the parent save flow
+    // persists the correct product_images rows. pendingUploads and
+    // form.images are parallel arrays, so update by index: a newly uploaded
+    // image replaces its blob preview with the public URL; already committed
+    // images keep their src and alt unchanged.
+    const nextImages = form.images.map((img, i) => {
+      const u = nextPending[i];
+      if (u && u.status === 'done' && u.uploadedUrl && u.uploadedUrl !== img.src) {
+        return { src: u.uploadedUrl, alt: img.alt };
+      }
+      return img;
+    });
     setForm((f) => ({
       ...f,
-      images: [
-        ...f.images.map((img) => {
-          const match = updated.find(
-            (u) => u.uploadedUrl === img.src && u.status === 'done',
-          );
-          return match ? queueToFormImage(match) : img;
-        }),
-      ],
+      images: nextImages,
     }));
-    return updated;
+    return { pending: nextPending, images: nextImages };
   }
 
   /* ------------------------------------------------------------------ */
@@ -659,7 +671,7 @@ export default function ProductModal({
               </div>
             ) : (
               <img
-                src={upload.previewUrl}
+                src={upload.status === 'done' && upload.uploadedUrl ? upload.uploadedUrl : upload.previewUrl}
                 alt=""
                 loading="lazy"
                 className="h-full w-full object-cover"
@@ -1167,118 +1179,137 @@ export default function ProductModal({
               </div>
             )}
 
-            {/* Section 5: Sizes */}
+            {/* Section 5: Sizes (per-product) */}
             {activeSection === 'sizes' && (
               <div className="space-y-4">
-                <div className="flex flex-wrap gap-2">
-                  {form.sizes.map((size, idx) => (
-                    <span
-                      key={idx}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-brand-antiqueGold/30 bg-brand-cream px-3.5 py-2 text-sm font-medium text-brand-espresso/80"
-                    >
-                      {size.name}
-                      <button
-                        type="button"
-                        onClick={() =>
-                          update(
-                            'sizes',
-                            form.sizes.filter((_, i) => i !== idx),
-                          )
-                        }
-                        className="text-brand-espresso/40 transition-colors hover:text-brand-burgundy"
-                      >
-                        <AdminIcon name="close" size={12} />
-                      </button>
-                    </span>
-                  ))}
-                </div>
-                {form.sizes.length < 12 && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const newSize = prompt('Enter size name (e.g. XL):');
-                      if (newSize?.trim()) {
-                        update('sizes', [
-                          ...form.sizes,
-                          { name: newSize.trim() },
-                        ]);
-                      }
-                    }}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-brand-antiqueGold/40 px-3.5 py-2 text-xs font-medium text-brand-antiqueGoldDark transition-colors hover:border-brand-antiqueGold hover:bg-brand-cream"
-                  >
-                    <AdminIcon name="plus" size={12} />
-                    Add size
-                  </button>
-                )}
-              </div>
-            )}
-
-            {/* Section 6: Colours */}
-            {activeSection === 'colors' && (
-              <div className="space-y-4">
-                {form.colors.length === 0 ? (
+                <p className="text-sm text-brand-espresso/60">
+                  Sizes configured for this product. Each size is stored
+                  per-product and used to build inventory variants.
+                </p>
+                {form.sizes.length === 0 ? (
                   <p className="text-sm text-brand-espresso/40">
-                    No colours added yet.
+                    No sizes added yet. Add one below.
                   </p>
                 ) : (
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    {form.colors.map((color, idx) => (
-                      <div
-                        key={idx}
-                        className="flex items-center gap-3 rounded-xl border border-brand-antiqueGold/20 bg-white px-4 py-3"
+                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2.5">
+                    {form.sizes.map((size) => (
+                      <button
+                        key={size.id}
+                        type="button"
+                        onClick={() => {
+                          update(
+                            'sizes',
+                            form.sizes.filter((s) => s.id !== size.id),
+                          );
+                        }}
+                        aria-pressed={false}
+                        className="w-full min-h-[72px] flex flex-col items-center justify-between gap-1.5 rounded-xl border border-brand-antiqueGold/20 bg-white px-3 py-2.5 text-center transition-colors hover:bg-brand-cream"
                       >
-                        <input
-                          type="color"
-                          value={color.hex}
-                          onChange={(e) => {
-                            const next = [...form.colors];
-                            next[idx] = { ...next[idx], hex: e.target.value };
-                            update('colors', next);
-                          }}
-                          className="h-9 w-9 cursor-pointer rounded-lg border border-brand-espresso/15"
-                        />
-                        <div className="flex-1">
-                          <input
-                            type="text"
-                            value={color.name}
-                            onChange={(e) => {
-                              const next = [...form.colors];
-                              next[idx] = { ...next[idx], name: e.target.value };
-                              update('colors', next);
-                            }}
-                            placeholder="Colour name"
-                            className="w-full rounded-md border border-brand-espresso/10 bg-white px-3 py-1.5 text-sm text-brand-espresso placeholder:text-brand-espresso/35 transition-colors focus:border-brand-antiqueGold focus:outline-none"
-                          />
+                        <div className="flex flex-col items-center gap-1">
+                          <span className="h-2 w-2 rounded-full bg-brand-antiqueGold/30" />
+                          <span className="text-sm font-medium text-brand-espresso leading-tight">
+                            {size.name}
+                          </span>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            update(
-                              'colors',
-                              form.colors.filter((_, i) => i !== idx),
-                            )
-                          }
-                          className="shrink-0 rounded-md p-1.5 text-brand-espresso/40 transition-colors hover:bg-brand-burgundy/5 hover:text-brand-burgundy"
-                        >
-                          <AdminIcon name="close" size={14} />
-                        </button>
-                      </div>
+                        <span className="text-[0.5625rem] text-brand-espresso/40 uppercase tracking-[0.2em]">
+                          Remove
+                        </span>
+                      </button>
                     ))}
                   </div>
                 )}
-                <button
-                  type="button"
-                  onClick={() =>
-                    update('colors', [
-                      ...form.colors,
-                      { name: '', hex: '#000000' },
-                    ])
-                  }
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-dashed border-brand-antiqueGold/40 px-4 py-2.5 text-xs font-medium text-brand-antiqueGoldDark transition-colors hover:border-brand-antiqueGold hover:bg-brand-cream"
-                >
-                  <AdminIcon name="plus" size={13} />
-                  Add Colour
-                </button>
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const name = prompt('Enter new size name (e.g. XXXL):');
+                      if (!name?.trim()) return;
+                      if (form.sizes.some((s) => s.name === name.trim())) {
+                        setServerError(`A size named "${name.trim()}" already exists for this product.`);
+                        return;
+                      }
+                      update('sizes', [
+                        ...form.sizes,
+                        { id: `new-size-${makeId()}`, name: name.trim() },
+                      ]);
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-dashed border-brand-antiqueGold/40 px-4 py-2.5 text-xs font-medium text-brand-antiqueGoldDark transition-colors hover:border-brand-antiqueGold hover:bg-brand-cream"
+                  >
+                    <AdminIcon name="plus" size={12} />
+                    Add Size
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Section 6: Colours (per-product) */}
+            {activeSection === 'colors' && (
+              <div className="space-y-4">
+                <p className="text-sm text-brand-espresso/60">
+                  Colours configured for this product. Each colour is stored
+                  per-product with its hex value and used to build inventory
+                  variants.
+                </p>
+                {form.colors.length === 0 ? (
+                  <p className="text-sm text-brand-espresso/40">
+                    No colours added yet. Add one below.
+                  </p>
+                ) : (
+                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                    {form.colors.map((colour) => (
+                      <button
+                        key={colour.id}
+                        type="button"
+                        onClick={() => {
+                          update(
+                            'colors',
+                            form.colors.filter((c) => c.id !== colour.id),
+                          );
+                        }}
+                        aria-pressed={false}
+                        className="flex flex-col items-center gap-1.5 rounded-xl border border-brand-antiqueGold/20 bg-white p-3 transition-colors hover:bg-brand-cream"
+                      >
+                        <span
+                          className={`h-8 w-8 rounded-full border border-brand-antiqueGold/40`}
+                          style={{ backgroundColor: colour.hex }}
+                        />
+                        <span className="text-sm font-medium text-brand-espresso truncate max-w-[80px]">
+                          {colour.name}
+                        </span>
+                        <span className="text-[0.5625rem] text-brand-espresso/40 uppercase tracking-[0.2em]">
+                          Remove
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const name = prompt('Enter new colour name (e.g. Terracotta):');
+                      if (!name?.trim()) return;
+                      if (form.colors.some((c) => c.name === name.trim())) {
+                        setServerError(`A colour named "${name.trim()}" already exists for this product.`);
+                        return;
+                      }
+                      const hex = prompt('Enter hex colour (e.g. #c45d3b):', '#000000');
+                      if (hex === null) return;
+                      if (!/^#[0-9A-Fa-f]{6}$/.test(hex)) {
+                        setServerError('Invalid hex colour. Use format #RRGGBB.');
+                        return;
+                      }
+                      update('colors', [
+                        ...form.colors,
+                        { id: `new-colour-${makeId()}`, name: name.trim(), hex },
+                      ]);
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-dashed border-brand-antiqueGold/40 px-4 py-2.5 text-xs font-medium text-brand-antiqueGoldDark transition-colors hover:border-brand-antiqueGold hover:bg-brand-cream"
+                  >
+                    <AdminIcon name="plus" size={12} />
+                    Add Colour
+                  </button>
+                </div>
               </div>
             )}
 
@@ -1388,9 +1419,9 @@ export default function ProductModal({
                             <AdminIcon name="close" size={14} />
                           </button>
                         </div>
-                      ))}
-                    </div>
-                  )}
+                    ))}
+                  </div>
+                )}
                   <button
                     type="button"
                     onClick={() =>
@@ -1416,7 +1447,13 @@ export default function ProductModal({
                     No variants yet. Add at least one.
                   </p>
                 ) : (
-                  <div className="space-y-3">
+                  <>
+                    {variantGenMessage && (
+                      <p className="text-sm text-brand-antiqueGoldDark">
+                        {variantGenMessage}
+                      </p>
+                    )}
+                    <div className="space-y-3">
                     {form.variants.map((v, idx) => (
                       <div
                         key={idx}
@@ -1494,7 +1531,7 @@ export default function ProductModal({
                         </button>
                       </div>
                     ))}
-                  </div>
+                  </div></>
                 )}
                 <button
                   type="button"
@@ -1506,6 +1543,73 @@ export default function ProductModal({
                   <AdminIcon name="plus" size={13} />
                   Add Variant
                 </button>
+
+                {form.sizes.length > 0 && form.colors.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!product) return;
+                      try {
+                        const sizeMapByName = new Map(form.sizes.map((s) => [s.name, s.id]));
+                        const colorMapByName = new Map(form.colors.map((c) => [c.name, c.id]));
+                        const sizeIdToName = new Map(form.sizes.map((s) => [s.id, s.name]));
+                        const colorIdToName = new Map(form.colors.map((c) => [c.id, c.name]));
+
+                        const existingKeys = new Set(
+                          form.variants.map((v) => {
+                            const sizeId = sizeMapByName.get(v.size);
+                            const colorId = colorMapByName.get(v.color);
+                            return `${sizeId ?? 'null'}::${colorId ?? 'null'}`;
+                          }),
+                        );
+
+                        const existingSkus = form.variants
+                          .map((v) => v.sku)
+                          .filter((s): s is string => !!s);
+
+                        const slugPrefix = form.slug
+                          .split('-')
+                          .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+                          .join('');
+
+                        const plan = planMissingVariants({
+                          productId: product.id,
+                          sizes: form.sizes.map((s) => ({ id: s.id, name: s.name })),
+                          colours: form.colors.map((c) => ({ id: c.id, name: c.name })),
+                          existingKeys,
+                          existingSkus,
+                          slugPrefix,
+                        });
+
+                        if (plan.rows.length > 0) {
+                          const newVariants = plan.rows.map((row) => ({
+                            variantId: undefined,
+                            size: sizeIdToName.get(row.size_id)!,
+                            color: colorIdToName.get(row.color_id)!,
+                            stock: row.stock,
+                            sku: row.sku,
+                          }));
+                          update('variants', [...form.variants, ...newVariants]);
+                        }
+
+                        setServerError(null);
+                        setVariantGenMessage(
+                          `Generated ${plan.created} new variant(s) (${plan.skipped} already existed).`,
+                        );
+                      } catch (err) {
+                        setServerError(
+                          err instanceof Error
+                            ? err.message
+                            : 'Failed to generate variants',
+                        );
+                      }
+                    }}
+                    className="inline-flex items-center gap-2 rounded-lg border border-brand-antiqueGold/40 px-4 py-2.5 text-xs font-medium text-brand-antiqueGoldDark transition-colors hover:border-brand-antiqueGold hover:bg-brand-cream"
+                  >
+                    <AdminIcon name="refreshCw" size={13} />
+                    Generate Missing Variants
+                  </button>
+                )}
               </div>
             )}
           </div>

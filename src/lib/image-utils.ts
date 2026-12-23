@@ -1,8 +1,8 @@
 import type { ProductImage } from './products';
 
-const STOCK_IMAGE_HOSTS = ['images.pexels.com', 'images.unsplash.com'];
-
 export const PLACEHOLDER_IMAGE = '/avenya-gold-logo-png.png';
+
+const STOCK_IMAGE_HOSTS = ['images.pexels.com', 'images.unsplash.com'];
 
 function isStockImage(url: string): boolean {
   try {
@@ -47,31 +47,68 @@ function getStaticProductImages(productId: string, productSlug: string): Product
   return staticProductMap[productId] ?? staticProductMap[slugToId[productSlug] ?? ''] ?? null;
 }
 
+/** A product image row as stored in the `product_images` table. */
+export type StoredProductImage = {
+  id: string;
+  src: string;
+  alt: string;
+  display_order: number;
+};
+
 /**
- * Return the admin-saved images in their saved order (already sorted by
- * display_order by the caller), filtering out stock-image placeholders.
- * Falls back to a static product assignment when no valid images exist, and
- * to a placeholder when nothing is available. The admin-selected primary
- * image (first by display_order) is always the public main image.
+ * A URL that can be loaded in a public gallery. `blob:` and `data:` URLs are
+ * session-local (for example a leftover from a localhost upload) and never
+ * resolve in the storefront, so they are excluded here rather than surfaced
+ * as a broken main image. Existing storage rows are not modified or deleted.
+ */
+function isLoadableImageUrl(src: string): boolean {
+  if (!src || typeof src !== 'string') return false;
+  if (src.startsWith('blob:') || src.startsWith('data:')) return false;
+  return true;
+}
+
+/**
+ * Canonical product image pipeline — single source of truth shared by admin
+ * and storefront.
+ *
+ * Returns the images exactly as stored in `product_images`, deduplicated by
+ * stable `id` and sorted by `display_order`. Session-local URLs (`blob:`,
+ * `data:`) that cannot load in the storefront are excluded so the first
+ * valid image becomes the primary image. No stock-image filtering, no
+ * static fallback, no placeholder injection. If the canonical gallery is
+ * empty, an empty array is returned — both admin and storefront apply the
+ * same rule so they always match.
+ *
+ * The first image (lowest `display_order`) is the primary image.
+ */
+export function getCanonicalProductImages(images: StoredProductImage[]): ProductImage[] {
+  if (!images) return [];
+  const seen = new Set<string>();
+  const unique = images.filter((img) => {
+    if (seen.has(img.id)) return false;
+    seen.add(img.id);
+    return true;
+  });
+
+  return unique
+    .filter((img) => isLoadableImageUrl(img.src))
+    .sort((a, b) => a.display_order - b.display_order)
+    .map((img) => ({ id: img.id, src: img.src, alt: img.alt }));
+}
+
+/**
+ * Deprecated: kept for backward compatibility. Callers should use
+ * `getCanonicalProductImages` instead. This wrapper preserves the old
+ * signature but applies canonical rules (no filtering, no fallback).
  */
 export function sanitizeProductImages(
   images: ProductImage[],
-  productId: string,
-  productSlug: string
+  _productId: string,
+  _productSlug: string,
 ): ProductImage[] {
-  const validImages = images.filter((img) => img.src && !isStockImage(img.src));
-  if (validImages.length > 0) {
-    return validImages;
-  }
-
-  const staticImages = getStaticProductImages(productId, productSlug);
-  if (staticImages) {
-    return staticImages;
-  }
-
-  return [
-    { src: PLACEHOLDER_IMAGE, alt: 'House of Avenya product' },
-    { src: PLACEHOLDER_IMAGE, alt: 'House of Avenya product' },
-    { src: PLACEHOLDER_IMAGE, alt: 'House of Avenya product' },
-  ];
+  void _productId;
+  void _productSlug;
+  return images.map((img) => ({ src: img.src, alt: img.alt }));
 }
+
+export { isStockImage, getStaticProductImages };

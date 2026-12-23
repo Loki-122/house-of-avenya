@@ -28,6 +28,8 @@ interface OrderOutcome {
   error?: string;
 }
 
+type OrderStatusRow = { id: string; status: string; payment_status: string } | null;
+
 function logWorker(event: string, detail: Record<string, unknown>): void {
   console.error(JSON.stringify({ scope: 'razorpay.restore_expired', event, ...detail }));
 }
@@ -46,21 +48,44 @@ function isNotEligibleError(message: string | undefined): boolean {
 async function restoreExpired(
   supabaseService: ReturnType<typeof createSupabaseServiceClient>,
   orderId: string,
-): Promise<{ ok: boolean; status?: string; skip?: string; error?: string }> {
+): Promise<{ ok: boolean; status?: string; skip?: string; error?: string; transitioned?: boolean }> {
   const { data, error } = await rpcWithRetries(async () =>
-    await supabaseService.rpc('restore_order_stock', {
+    await supabaseService.rpc('expire_order', {
       p_order_id: orderId,
-      p_reason: 'expired',
     }),
   );
   if (error) {
     const message = typeof error.message === 'string' ? error.message : undefined;
-    if (isNotEligibleError(message)) {
+    if (isNotEligibleError(message) || (message ?? '').includes('no longer pending')) {
+      // Either the order was never eligible, or a payment won the race.
+      // Re-read to classify.
+      const order = await readOrderStatus(supabaseService, orderId);
+      if (order?.payment_status === 'paid') {
+        return { ok: true, skip: 'paid', status: order.status };
+      }
+      if (order?.status === 'cancelled') {
+        return { ok: true, skip: 'already_cancelled', status: order.status };
+      }
       return { ok: false, skip: 'not_eligible' };
     }
     return { ok: false, error: message ?? 'restore_failed' };
   }
-  return { ok: true, status: (data as { status?: string } | null)?.status };
+  const result = data as { status?: string } | null;
+  return { ok: true, status: 'cancelled', transitioned: true, ...result };
+}
+
+/** Re-read an order's status/payment_status for post-transition classification. */
+async function readOrderStatus(
+  supabaseService: ReturnType<typeof createSupabaseServiceClient>,
+  orderId: string,
+): Promise<OrderStatusRow> {
+  const { data, error } = await supabaseService
+    .from('orders')
+    .select('id, status, payment_status')
+    .eq('id', orderId)
+    .single();
+  if (error || !data) return null;
+  return data as { id: string; status: string; payment_status: string };
 }
 
 async function processOrder(params: {
@@ -174,7 +199,7 @@ async function processOrder(params: {
   }
 }
 
-async function handle(request: Request): Promise<NextResponse> {
+async function handle(request: Request, _supabaseService?: ReturnType<typeof createSupabaseServiceClient>): Promise<NextResponse> {
   // Fail-closed cron auth. A missing secret always rejects.
   const secret = process.env.CRON_SECRET;
   const authHeader = request.headers.get('authorization');
@@ -185,7 +210,7 @@ async function handle(request: Request): Promise<NextResponse> {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  const supabaseService = createSupabaseServiceClient();
+  const supabaseService = _supabaseService ?? createSupabaseServiceClient();
 
   const configuration = resolveRazorpayConfiguration(process.env);
   const gateway = configuration.ok
@@ -244,3 +269,5 @@ export async function POST(request: Request): Promise<NextResponse> {
 export async function GET(request: Request): Promise<NextResponse> {
   return handle(request);
 }
+
+export { restoreExpired, processOrder };

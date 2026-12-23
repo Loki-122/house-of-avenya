@@ -7,6 +7,7 @@
  * verified the visitor is an admin before this runs.
  */
 import { createSupabaseServerClient } from './supabase-server';
+import { requireAdminToken } from './admin-auth';
 
 export type AdminDashboardStats = {
   totalProducts: number;
@@ -64,7 +65,8 @@ function totalStock(variants: DbVariant[] | null): number {
 }
 
 export async function getAdminDashboardStats(): Promise<AdminDashboardStats> {
-  const supabase = createSupabaseServerClient();
+  const token = await requireAdminToken();
+  const supabase = createSupabaseServerClient(token);
 
   const [stockResult, categoriesResult, variantsResult, recentResult] =
     await Promise.all([

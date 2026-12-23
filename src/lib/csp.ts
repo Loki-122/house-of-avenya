@@ -29,7 +29,7 @@ export function buildContentSecurityPolicy(isDev: boolean): string {
     "default-src 'self'",
     scriptSrc,
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-    `img-src 'self' data: https://cdn.shopify.com https://houseofavenya.com ${SUPABASE_URL}`,
+    `img-src 'self' data: blob: https://cdn.shopify.com https://houseofavenya.com ${SUPABASE_URL}`,
     "font-src 'self' https://fonts.gstatic.com",
     `connect-src 'self' ${SUPABASE_URL} ${RAZORPAY_API} ${RAZORPAY_LUMBERJACK}`,
     `frame-src ${RAZORPAY_CHECKOUT_SCRIPT} ${RAZORPAY_API}`,

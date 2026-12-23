@@ -11,6 +11,8 @@
 import { getVariantStock as resolveVariantStock, stockStatusForQuantity as resolveStockStatusForQuantity } from './stock-validation';
 
 export type ProductImage = {
+  /** Stable database image id when available; undefined for static catalogue images. */
+  id?: string;
   /** Root-relative for files in /public, absolute once these move to a CDN. */
   src: string;
   alt: string;
@@ -28,6 +30,8 @@ export type ProductDetail = {
 };
 
 export type ProductVariantStock = {
+  /** Stable variant row id when available (database catalogue). */
+  id?: string;
   size: string | null;
   color: string | null;
   stock: number;
@@ -58,7 +62,7 @@ export type Product = {
   isNew: boolean;
 };
 
-const APPAREL_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
+const APPAREL_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL'];
 const FREE_SIZE = ['Free Size'];
 
 /**
@@ -296,6 +300,31 @@ export const products: Product[] = [
 export const APPAREL_SIZE_RUN = APPAREL_SIZES;
 export const UNSTITCHED_SIZE = FREE_SIZE[0];
 
+/**
+ * Canonical apparel size rank, smallest to largest. XXXL included for products
+ * that stock it. Used to stabilise size ordering across storefront and admin
+ * when database `display_order` values tie or are missing.
+ */
+const SIZE_RANK = new Map(APPAREL_SIZE_RUN.map((size, index) => [size, index]));
+
+/**
+ * Sort product sizes so canonical apparel sizes run XS→S→M→L→XL→XXL→XXXL
+ * first (by canonical rank), using `display_order` as a tiebreaker, and any
+ * custom/non-canonical sizes after, also by `display_order`.
+ */
+export function sortProductSizes(
+  sizes: { name: string; display_order: number }[],
+): string[] {
+  return [...sizes]
+    .sort((a, b) => {
+      const rankA = SIZE_RANK.get(a.name) ?? APPAREL_SIZE_RUN.length;
+      const rankB = SIZE_RANK.get(b.name) ?? APPAREL_SIZE_RUN.length;
+      if (rankA !== rankB) return rankA - rankB;
+      return a.display_order - b.display_order;
+    })
+    .map((s) => s.name);
+}
+
 export const categories: string[] = Array.from(new Set(products.map((product) => product.category)));
 
 export function getProductBySlug(slug: string): Product | undefined {
@@ -348,6 +377,17 @@ export function getVariantStock(
   color: string | null,
 ): number | null {
   return resolveVariantStock(product.variantStock, size, color);
+}
+
+export function getVariantId(
+  product: Product,
+  size: string | null,
+  color: string | null,
+): string | null {
+  const entry = product.variantStock?.find(
+    (variant) => variant.size === size && variant.color === color,
+  );
+  return entry?.id ?? null;
 }
 
 export function stockStatusForQuantity(stock: number): StockStatus {

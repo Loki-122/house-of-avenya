@@ -23,6 +23,8 @@ export type CartItem = {
   size: string | null;
   /** Null when the product has no colour choice. */
   color: string | null;
+  /** Stable variant row id when available (database catalogue). */
+  variantId?: string | null;
   quantity: number;
 };
 

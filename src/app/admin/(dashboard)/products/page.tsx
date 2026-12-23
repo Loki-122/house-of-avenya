@@ -718,7 +718,7 @@ export default function AdminProductsPage() {
       {totalPages > 1 && (
         <div className="mt-8 flex items-center justify-between gap-4">
           <p className="text-sm text-brand-espresso/50">
-            Page {page} of {totalPages} · {totalCount} piece{totalCount !== 1 ? 's' : ''}
+            Page {page} of {totalPages} · {filtered.length} of {totalCount} pieces
           </p>
           <div className="flex items-center gap-1">
             <button
