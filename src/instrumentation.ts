@@ -63,16 +63,16 @@ export async function onRequestError(context: {
     return;
   }
 
-  const { error, request } = context;
-  const digest = (error as Error & { digest?: string }).digest;
+  const { error, request } = context ?? {};
+  const digest = (error as { digest?: string } | null | undefined)?.digest;
 
   console.error(
     '[server-error]',
     JSON.stringify({
-      message: error.message,
+      message: error?.message,
       digest,
-      method: request.method,
-      path: getRequestPathname(request),
+      method: request?.method,
+      path: getRequestPathname(request as NextRequest),
     }),
   );
 }

@@ -197,21 +197,34 @@ async function resolveGlobalColour(token: string, name: string, hex: string): Pr
 }
 
 async function ensureProductSizeSelection(token: string, productId: string, sizeId: string): Promise<void> {
-  const { error } = await adminApi('/rest/v1/product_size_selection', {
+  const { error } = await adminApi(`/rest/v1/product_size_selection?on_conflict=product_id,size_id`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}`, Prefer: 'resolution=merge-duplicates' },
     body: JSON.stringify([{ product_id: productId, size_id: sizeId }]),
   });
-  if (error) throw new Error(error.message ?? 'Failed to create product size selection');
+  if (error) {
+    // Idempotent: ignore only the exact product_size_selection unique constraint violation.
+    const msg = String(error.message ?? error ?? '');
+    if (msg.includes('product_size_selection_product_id_size_id_key')) {
+      return;
+    }
+    throw new Error(error.message ?? 'Failed to create product size selection');
+  }
 }
 
 async function ensureProductColourSelection(token: string, productId: string, colourId: string): Promise<void> {
-  const { error } = await adminApi('/rest/v1/product_colour_selection', {
+  const { error } = await adminApi(`/rest/v1/product_colour_selection?on_conflict=product_id,colour_id`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}`, Prefer: 'resolution=merge-duplicates' },
     body: JSON.stringify([{ product_id: productId, colour_id: colourId }]),
   });
-  if (error) throw new Error(error.message ?? 'Failed to create product colour selection');
+  if (error) {
+    const msg = String(error.message ?? error ?? '');
+    if (msg.includes('product_colour_selection_product_id_colour_id_key')) {
+      return;
+    }
+    throw new Error(error.message ?? 'Failed to create product colour selection');
+  }
 }
 
 /**
