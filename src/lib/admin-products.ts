@@ -1069,6 +1069,16 @@ export async function unarchiveProduct(id: string): Promise<void> {
   revalidateCataloguePathsBestEffort();
 }
 
+export async function productHasOrderHistory(id: string): Promise<boolean> {
+  const token = await requireAdminToken();
+  const { data, error } = await adminApi<{ id: string }[]>(
+    `/rest/v1/order_items?product_id=eq.${encodeURIComponent(id)}&select=id&limit=1`,
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+  if (error) throw new Error(error.message ?? 'Failed to check order history');
+  return (data?.length ?? 0) > 0;
+}
+
 export async function deleteProduct(id: string): Promise<void> {
   const token = await requireAdminToken();
   const { error } = await adminApi(`/rest/v1/products?id=eq.${id}`, {

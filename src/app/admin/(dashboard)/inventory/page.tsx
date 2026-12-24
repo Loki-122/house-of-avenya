@@ -13,6 +13,9 @@ import {
   getAdminInventory,
   updateVariantStock,
   bulkUpdateVariantStock,
+  deleteProduct,
+  archiveProduct,
+  productHasOrderHistory,
   type AdminInventoryVariant,
 } from '@/lib/admin-products';
 import { AdminIcon } from '@/components/admin/AdminIcon';
@@ -167,6 +170,10 @@ export default function AdminInventoryPage() {
   const [draftStock, setDraftStock] = useState<Record<string, string>>({});
   const [confirmBulk, setConfirmBulk] = useState(false);
 
+  const [deleteTarget, setDeleteTarget] = useState<AdminInventoryVariant | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [success, setSuccess] = useState<string | null>(null);
+
   const fetchInventory = useCallback(
     () =>
       getAdminInventory()
@@ -247,6 +254,18 @@ export default function AdminInventoryPage() {
     return result;
   }, [inventory, search, stockFilter, sort]);
 
+  const firstProductRowIds = useMemo(() => {
+    const seen = new Set<string>();
+    const result = new Set<string>();
+    for (const v of filtered) {
+      if (!seen.has(v.product_id)) {
+        seen.add(v.product_id);
+        result.add(v.id);
+      }
+    }
+    return result;
+  }, [filtered]);
+
   const stats = useMemo(() => {
     const total = inventory.length;
     const outOfStock = inventory.filter((v) => v.stock <= 0).length;
@@ -324,6 +343,31 @@ export default function AdminInventoryPage() {
       setError(err instanceof Error ? err.message : 'Failed to update stock');
     } finally {
       setSavingAll(false);
+    }
+  }
+
+  async function handleDelete() {
+    if (!deleteTarget) return;
+    const productId = deleteTarget.product_id;
+    const productName = deleteTarget.product_name;
+    setDeleting(true);
+    setError(null);
+    setSuccess(null);
+    try {
+      const hasOrders = await productHasOrderHistory(productId);
+      if (hasOrders) {
+        await archiveProduct(productId);
+        setSuccess(`"${productName}" has order history, so it was archived instead of deleted.`);
+      } else {
+        await deleteProduct(productId);
+        setSuccess(`"${productName}" was deleted.`);
+      }
+      setDeleteTarget(null);
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to delete product');
+    } finally {
+      setDeleting(false);
     }
   }
 
@@ -646,6 +690,16 @@ export default function AdminInventoryPage() {
                             >
                               Edit
                             </button>
+                            {firstProductRowIds.has(variant.id) && (
+                              <button
+                                type="button"
+                                onClick={() => setDeleteTarget(variant)}
+                                className="rounded-md border border-brand-burgundy/30 px-3.5 py-2 text-xs font-medium text-brand-burgundy transition-colors duration-300 hover:bg-brand-burgundy/10"
+                                title="Delete product"
+                              >
+                                <AdminIcon name="trash" size={14} />
+                              </button>
+                            )}
                           </div>
                         )}
                       </td>
@@ -657,6 +711,27 @@ export default function AdminInventoryPage() {
           </div>
         )}
       </div>
+
+      {/* Success banner */}
+      {success && (
+        <div
+          role="status"
+          className="mt-6 flex items-start gap-3 rounded-xl border border-emerald-700/25 bg-emerald-700/[0.06] px-5 py-4"
+        >
+          <p className="text-sm text-emerald-800">{success}</p>
+        </div>
+      )}
+
+      {/* Delete confirmation */}
+      {deleteTarget && (
+        <ConfirmDialog
+          title={`Delete ${deleteTarget.product_name}?`}
+          description="This will permanently remove the product and all its variants from the catalogue. This action cannot be undone."
+          confirmLabel={deleting ? 'Deleting…' : 'Delete product'}
+          onConfirm={handleDelete}
+          onCancel={() => setDeleteTarget(null)}
+        />
+      )}
 
       {/* Bulk save confirmation */}
       {confirmBulk && (
