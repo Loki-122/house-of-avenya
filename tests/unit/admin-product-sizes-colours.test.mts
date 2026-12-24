@@ -154,13 +154,46 @@ globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     }
     return new Response(null, { status: 204 });
   }
-  // Fetch existing sizes (fetchSizeMap)
-  if (url.includes('/rest/v1/product_sizes') && method === 'GET' && url.includes(`product_id=eq.${encodeURIComponent(PRODUCT_ID)}`)) {
-    return new Response(JSON.stringify(existingSizes), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  // Fetch existing size/colour selections via junctions (fetchSizeMap/fetchColourMap)
+  if (url.includes('/rest/v1/product_size_selection') && method === 'GET' && url.includes(`product_id=eq.${encodeURIComponent(PRODUCT_ID)}`)) {
+    return new Response(JSON.stringify([{ size_id: EXISTING_SIZE_ID, size: { id: EXISTING_SIZE_ID, name: 'M' } }]), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    });
   }
-  // Fetch existing colours (fetchColourMap)
-  if (url.includes('/rest/v1/product_colors') && method === 'GET' && url.includes(`product_id=eq.${encodeURIComponent(PRODUCT_ID)}`)) {
-    return new Response(JSON.stringify(existingColours), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  if (url.includes('/rest/v1/product_colour_selection') && method === 'GET' && url.includes(`product_id=eq.${encodeURIComponent(PRODUCT_ID)}`)) {
+    return new Response(JSON.stringify([{ colour_id: EXISTING_COLOUR_ID, colour: { id: EXISTING_COLOUR_ID, name: 'Pink' } }]), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }
+  // Resolve global size by name
+  if (url.includes('/rest/v1/sizes') && method === 'GET' && url.includes('name=eq.')) {
+    const name = url.split('name=eq.')[1];
+    const found = name === 'M' ? [{ id: EXISTING_SIZE_ID, name: 'M' }] : [];
+    return new Response(JSON.stringify(found), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  }
+  // Resolve global colour by name
+  if (url.includes('/rest/v1/colours') && method === 'GET' && url.includes('name=eq.')) {
+    const name = url.split('name=eq.')[1];
+    const found = name === 'Pink' ? [{ id: EXISTING_COLOUR_ID, name: 'Pink' }] : [];
+    return new Response(JSON.stringify(found), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  }
+  // Create global size
+  if (url.includes('/rest/v1/sizes') && method === 'POST') {
+    const newId = `size-global-${fetchCalls.length}`;
+    const sizeData = Array.isArray(body) ? body[0] : body;
+    return new Response(JSON.stringify([{ id: newId, name: sizeData.name }]), { status: 201, headers: { 'Content-Type': 'application/json' } });
+  }
+  // Create global colour
+  if (url.includes('/rest/v1/colours') && method === 'POST') {
+    const newId = `colour-global-${fetchCalls.length}`;
+    const colourData = Array.isArray(body) ? body[0] : body;
+    return new Response(JSON.stringify([{ id: newId, name: colourData.name, hex: colourData.hex }]), { status: 201, headers: { 'Content-Type': 'application/json' } });
+  }
+  // Create size/colour selections (idempotent)
+  if ((url.includes('/rest/v1/product_size_selection') || url.includes('/rest/v1/product_colour_selection')) && method === 'POST') {
+    return new Response(JSON.stringify([]), { status: 201, headers: { 'Content-Type': 'application/json' } });
   }
   // Existing variants (with size/color names)
   if (url.includes('/rest/v1/product_variants') && method === 'GET' && url.includes(`product_id=eq.${encodeURIComponent(PRODUCT_ID)}`)) {
@@ -170,33 +203,12 @@ globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
   if (url.includes('/rest/v1/product_variants') && method === 'GET' && url.includes('sku=in.')) {
     return new Response(JSON.stringify(existingVariants), { status: 200, headers: { 'Content-Type': 'application/json' } });
   }
-  // Create per-product size
-  if (url.includes('/rest/v1/product_sizes') && method === 'POST') {
-    const newId = `size-new-${fetchCalls.length}`;
-    const sizeData = Array.isArray(body) ? body[0] : body;
-    return new Response(JSON.stringify([{ id: newId, ...sizeData }]), { status: 201, headers: { 'Content-Type': 'application/json' } });
-  }
-  // Create per-product colour
-  if (url.includes('/rest/v1/product_colors') && method === 'POST') {
-    const newId = `colour-new-${fetchCalls.length}`;
-    const colourData = Array.isArray(body) ? body[0] : body;
-    return new Response(JSON.stringify([{ id: newId, ...colourData }]), { status: 201, headers: { 'Content-Type': 'application/json' } });
-  }
-  // Variant reference check — used when deciding whether to delete a size/colour.
-  // Returns the existing variant if it references the given size/colour id.
-  if (url.includes('/rest/v1/product_variants') && method === 'GET' && url.includes(`size_id=eq.${encodeURIComponent(EXISTING_SIZE_ID)}`)) {
+  // Variant reference check (legacy path no longer used; keep for safety)
+  if (url.includes('/rest/v1/product_variants') && method === 'GET' && url.includes(`size_id=eq.`)) {
     return new Response(JSON.stringify(existingVariants), { status: 200, headers: { 'Content-Type': 'application/json' } });
   }
-  if (url.includes('/rest/v1/product_variants') && method === 'GET' && url.includes(`color_id=eq.${encodeURIComponent(EXISTING_COLOUR_ID)}`)) {
+  if (url.includes('/rest/v1/product_variants') && method === 'GET' && url.includes(`color_id=eq.`)) {
     return new Response(JSON.stringify(existingVariants), { status: 200, headers: { 'Content-Type': 'application/json' } });
-  }
-  // Delete size
-  if (url.includes('/rest/v1/product_sizes') && method === 'DELETE') {
-    return new Response(null, { status: 204 });
-  }
-  // Delete colour
-  if (url.includes('/rest/v1/product_colors') && method === 'DELETE') {
-    return new Response(null, { status: 204 });
   }
   // Variant delete/upsert
   if (url.includes('/rest/v1/product_variants') && method === 'DELETE') {
@@ -208,7 +220,7 @@ globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
   if (url.includes('/rest/v1/product_variants') && method === 'POST') {
     return new Response(JSON.stringify([{ id: 'variant-new', ...body }]), { status: 201, headers: { 'Content-Type': 'application/json' } });
   }
-  // Image/delete/care
+  // Image/delete/care/details
   if ((url.includes('/rest/v1/product_images') || url.includes('/rest/v1/product_details') || url.includes('/rest/v1/product_care')) && method === 'DELETE') {
     return new Response(null, { status: 204 });
   }
@@ -254,7 +266,35 @@ function formData(overrides: Partial<{
 // Tests
 // ---------------------------------------------------------------------------
 
-test('updateProduct creates new per-product sizes when form.sizes contains new names', async () => {
+test('updateProduct resolves existing global size and does not duplicate', async () => {
+  revalidatedPaths.length = 0;
+  fetchCalls.length = 0;
+  signedOut = false;
+  installRevalidateCapture();
+  try {
+    const { updateProduct } = await import('../../src/lib/admin-products.ts');
+
+    await updateProduct(PRODUCT_ID, formData({
+      sizes: JSON.stringify([{ id: EXISTING_SIZE_ID, name: 'M' }]),
+    }));
+
+    // Global size 'M' already exists -> no POST to /rest/v1/sizes.
+    const sizeCreates = fetchCalls.filter(
+      (c) => c.method === 'POST' && c.url.includes('/rest/v1/sizes'),
+    );
+    assert.equal(sizeCreates.length, 0, 'expected no global size creation POST when size exists');
+
+    // A product size selection association should be ensured.
+    const selectionCreates = fetchCalls.filter(
+      (c) => c.method === 'POST' && c.url.includes('/rest/v1/product_size_selection'),
+    );
+    assert.equal(selectionCreates.length, 1, 'expected 1 size selection POST');
+  } finally {
+    uninstallRevalidateCapture();
+  }
+});
+
+test('updateProduct creates new global size when form.sizes contains a new name', async () => {
   revalidatedPaths.length = 0;
   fetchCalls.length = 0;
   signedOut = false;
@@ -269,19 +309,24 @@ test('updateProduct creates new per-product sizes when form.sizes contains new n
       ]),
     }));
 
-    // A POST to product_sizes should have been made for the new size 'L'.
+    // A POST to /rest/v1/sizes should have been made for the new size 'L'.
     const sizeCreates = fetchCalls.filter(
-      (c) => c.method === 'POST' && c.url.includes('/rest/v1/product_sizes'),
+      (c) => c.method === 'POST' && c.url.includes('/rest/v1/sizes'),
     );
-    assert.equal(sizeCreates.length, 1, 'expected 1 size creation POST');
+    assert.equal(sizeCreates.length, 1, 'expected 1 global size creation POST');
     assert.equal(sizeCreates[0].body[0].name, 'L');
-    assert.equal(sizeCreates[0].body[0].product_id, PRODUCT_ID);
+
+    // Selection association for the new size should be ensured.
+    const selectionCreates = fetchCalls.filter(
+      (c) => c.method === 'POST' && c.url.includes('/rest/v1/product_size_selection'),
+    );
+    assert.equal(selectionCreates.length, 2, 'expected 2 size selection POSTs (M and L)');
   } finally {
     uninstallRevalidateCapture();
   }
 });
 
-test('updateProduct creates new per-product colours when form.colors contains new names', async () => {
+test('updateProduct creates new global colour when form.colors contains a new name', async () => {
   revalidatedPaths.length = 0;
   fetchCalls.length = 0;
   signedOut = false;
@@ -297,18 +342,22 @@ test('updateProduct creates new per-product colours when form.colors contains ne
     }));
 
     const colourCreates = fetchCalls.filter(
-      (c) => c.method === 'POST' && c.url.includes('/rest/v1/product_colors'),
+      (c) => c.method === 'POST' && c.url.includes('/rest/v1/colours'),
     );
-    assert.equal(colourCreates.length, 1, 'expected 1 colour creation POST');
+    assert.equal(colourCreates.length, 1, 'expected 1 global colour creation POST');
     assert.equal(colourCreates[0].body[0].name, 'Emerald');
     assert.equal(colourCreates[0].body[0].hex, '#00ff00');
-    assert.equal(colourCreates[0].body[0].product_id, PRODUCT_ID);
+
+    const selectionCreates = fetchCalls.filter(
+      (c) => c.method === 'POST' && c.url.includes('/rest/v1/product_colour_selection'),
+    );
+    assert.equal(selectionCreates.length, 2, 'expected 2 colour selection POSTs');
   } finally {
     uninstallRevalidateCapture();
   }
 });
 
-test('updateProduct reuses existing sizes matched by name, does not duplicate', async () => {
+test('updateProduct reuses existing global size matched by name, does not duplicate', async () => {
   revalidatedPaths.length = 0;
   fetchCalls.length = 0;
   signedOut = false;
@@ -320,17 +369,16 @@ test('updateProduct reuses existing sizes matched by name, does not duplicate', 
       sizes: JSON.stringify([{ id: EXISTING_SIZE_ID, name: 'M' }]),
     }));
 
-    // No POST to product_sizes should occur since 'M' already exists.
     const sizeCreates = fetchCalls.filter(
-      (c) => c.method === 'POST' && c.url.includes('/rest/v1/product_sizes'),
+      (c) => c.method === 'POST' && c.url.includes('/rest/v1/sizes'),
     );
-    assert.equal(sizeCreates.length, 0, 'expected no size creation POST when size exists');
+    assert.equal(sizeCreates.length, 0, 'expected no global size creation POST when size exists');
   } finally {
     uninstallRevalidateCapture();
   }
 });
 
-test('updateProduct removes a size not referenced by any variant', async () => {
+test('updateProduct never deletes shared global sizes or colours', async () => {
   revalidatedPaths.length = 0;
   fetchCalls.length = 0;
   signedOut = false;
@@ -338,16 +386,19 @@ test('updateProduct removes a size not referenced by any variant', async () => {
   try {
     const { updateProduct } = await import('../../src/lib/admin-products.ts');
 
-    // Existing variant uses size 'M' and colour 'Pink'. Remove 'M' from form
-    // sizes — but it IS referenced by the existing variant, so it must NOT be deleted.
     await updateProduct(PRODUCT_ID, formData({
       sizes: JSON.stringify([]),
+      colors: JSON.stringify([]),
     }));
 
     const sizeDeletes = fetchCalls.filter(
-      (c) => c.method === 'DELETE' && c.url.includes('/rest/v1/product_sizes'),
+      (c) => c.method === 'DELETE' && c.url.includes('/rest/v1/sizes'),
     );
-    assert.equal(sizeDeletes.length, 0, 'expected no size deletion when variant references it');
+    const colourDeletes = fetchCalls.filter(
+      (c) => c.method === 'DELETE' && c.url.includes('/rest/v1/colours'),
+    );
+    assert.equal(sizeDeletes.length, 0, 'expected no global size deletion');
+    assert.equal(colourDeletes.length, 0, 'expected no global colour deletion');
   } finally {
     uninstallRevalidateCapture();
   }
@@ -385,7 +436,7 @@ test('updateProduct preserves existing variant IDs, SKUs, and stock when combo u
   }
 });
 
-test('updateProduct creates new variant for new size-colour combination', async () => {
+test('updateProduct creates new variant for new size-colour combination using global IDs', async () => {
   revalidatedPaths.length = 0;
   fetchCalls.length = 0;
   signedOut = false;
@@ -415,9 +466,10 @@ test('updateProduct creates new variant for new size-colour combination', async 
     const variantBody = Array.isArray(variantCreates[0].body)
       ? variantCreates[0].body[0]
       : variantCreates[0].body;
-    assert.match(variantBody.size_id, /^size-new-/, 'expected new size id');
-    assert.equal(variantBody.color_id, EXISTING_COLOUR_ID);
+    assert.match(variantBody.size_id, /^size-global-/, 'expected new global size id');
+    assert.equal(variantBody.color_id, EXISTING_COLOUR_ID, 'expected existing global colour id reused');
     assert.equal(variantBody.product_id, PRODUCT_ID);
+    assert.equal(variantBody.stock, 0, 'expected auto-created variant stock 0');
   } finally {
     uninstallRevalidateCapture();
   }
@@ -440,12 +492,12 @@ test('updateProduct does not create sizes or colours when product PATCH fails', 
       'should reject when the database update fails',
     );
 
-    // No size/colour writes should have been attempted before the PATCH.
+    // No global size/colour writes should have been attempted before the PATCH.
     const sizeWrites = fetchCalls.filter(
-      (c) => c.url.includes('/rest/v1/product_sizes') && c.method !== 'GET',
+      (c) => c.url.includes('/rest/v1/sizes') && c.method !== 'GET',
     );
     const colourWrites = fetchCalls.filter(
-      (c) => c.url.includes('/rest/v1/product_colors') && c.method !== 'GET',
+      (c) => c.url.includes('/rest/v1/colours') && c.method !== 'GET',
     );
     assert.equal(sizeWrites.length, 0, 'expected no size writes when update fails');
     assert.equal(colourWrites.length, 0, 'expected no colour writes when update fails');

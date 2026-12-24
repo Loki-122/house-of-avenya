@@ -133,14 +133,12 @@ type AdminProductWithSelections = AdminProduct & {
  * form variant names to per-product size IDs in the product_sizes table.
  */
 async function fetchSizeMap(token: string, productId: string): Promise<Map<string, string>> {
-  const { data, error } = await adminApi<AdminSizeRow[]>(
-    `/rest/v1/product_sizes?select=id,name&product_id=eq.${encodeURIComponent(productId)}`,
+  const { data, error } = await adminApi<Array<{ size_id: string; size: { id: string; name: string } }>>(
+    `/rest/v1/product_size_selection?select=size_id,size:sizes(id,name)&product_id=eq.${encodeURIComponent(productId)}`,
     { headers: { Authorization: `Bearer ${token}` } },
   );
   if (error) throw new Error(error.message ?? 'Failed to load product sizes');
-  return new Map(
-    (data ?? []).map((s) => [s.name.trim(), s.id]),
-  );
+  return new Map((data ?? []).map((s) => [s.size.name.trim(), s.size.id]));
 }
 
 /**
@@ -148,14 +146,72 @@ async function fetchSizeMap(token: string, productId: string): Promise<Map<strin
  * form variant names to per-product colour IDs in the product_colors table.
  */
 async function fetchColourMap(token: string, productId: string): Promise<Map<string, string>> {
-  const { data, error } = await adminApi<AdminColourRow[]>(
-    `/rest/v1/product_colors?select=id,name,hex&product_id=eq.${encodeURIComponent(productId)}`,
+  const { data, error } = await adminApi<Array<{ colour_id: string; colour: { id: string; name: string } }>>(
+    `/rest/v1/product_colour_selection?select=colour_id,colour:colours(id,name)&product_id=eq.${encodeURIComponent(productId)}`,
     { headers: { Authorization: `Bearer ${token}` } },
   );
   if (error) throw new Error(error.message ?? 'Failed to load product colours');
-  return new Map(
-    (data ?? []).map((c) => [c.name.trim(), c.id]),
+  return new Map((data ?? []).map((c) => [c.colour.name.trim(), c.colour.id]));
+}
+
+async function resolveGlobalSize(token: string, name: string): Promise<string> {
+  const trimmed = name.trim();
+  const { data: existing } = await adminApi<Array<{ id: string; name: string }>>(
+    `/rest/v1/sizes?select=id,name&name=eq.${encodeURIComponent(trimmed)}`,
+    { headers: { Authorization: `Bearer ${token}` } },
   );
+  if (existing?.[0]?.id) return existing[0].id;
+  const { data: inserted, error } = await adminApi<Array<{ id: string; name: string }>>(
+    '/rest/v1/sizes',
+    {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, Prefer: 'return=representation' },
+      body: JSON.stringify([{ name: trimmed, display_order: 0 }]),
+    },
+  );
+  if (error) throw new Error(error.message ?? 'Failed to create size');
+  const id = inserted?.[0]?.id;
+  if (!id) throw new Error('Failed to create size: no id returned');
+  return id;
+}
+
+async function resolveGlobalColour(token: string, name: string, hex: string): Promise<string> {
+  const trimmed = name.trim();
+  const { data: existing } = await adminApi<Array<{ id: string; name: string }>>(
+    `/rest/v1/colours?select=id,name&name=eq.${encodeURIComponent(trimmed)}`,
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+  if (existing?.[0]?.id) return existing[0].id;
+  const { data: inserted, error } = await adminApi<Array<{ id: string; name: string }>>(
+    '/rest/v1/colours',
+    {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, Prefer: 'return=representation' },
+      body: JSON.stringify([{ name: trimmed, hex: hex || '#000000', display_order: 0 }]),
+    },
+  );
+  if (error) throw new Error(error.message ?? 'Failed to create colour');
+  const id = inserted?.[0]?.id;
+  if (!id) throw new Error('Failed to create colour: no id returned');
+  return id;
+}
+
+async function ensureProductSizeSelection(token: string, productId: string, sizeId: string): Promise<void> {
+  const { error } = await adminApi('/rest/v1/product_size_selection', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, Prefer: 'resolution=merge-duplicates' },
+    body: JSON.stringify([{ product_id: productId, size_id: sizeId }]),
+  });
+  if (error) throw new Error(error.message ?? 'Failed to create product size selection');
+}
+
+async function ensureProductColourSelection(token: string, productId: string, colourId: string): Promise<void> {
+  const { error } = await adminApi('/rest/v1/product_colour_selection', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, Prefer: 'resolution=merge-duplicates' },
+    body: JSON.stringify([{ product_id: productId, colour_id: colourId }]),
+  });
+  if (error) throw new Error(error.message ?? 'Failed to create product colour selection');
 }
 
 /**
@@ -363,48 +419,22 @@ export async function createProduct(form: FormData): Promise<{ id: string }> {
       if (v.color) uniqueColourNames.add(v.color.trim());
     }
 
-    // Create per-product size rows for each unique variant size name.
+    // Resolve global sizes/colours and maintain product selection associations.
     const sizeIdByName = new Map<string, string>();
     if (uniqueSizeNames.size > 0) {
-      const sizeRows = [...uniqueSizeNames].map((name, i) => ({
-        product_id: productId,
-        name,
-        display_order: i,
-      }));
-      const { data: insertedSizes, error: sizesError } = await adminApi<{ id: string; name: string }[]>(
-        '/rest/v1/product_sizes',
-        {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${token}`, Prefer: 'return=representation' },
-          body: JSON.stringify(sizeRows),
-        },
-      );
-      if (sizesError) throw new Error(sizesError.message ?? 'Failed to create product sizes');
-      for (const s of insertedSizes ?? []) {
-        sizeIdByName.set(s.name, s.id);
+      for (const name of uniqueSizeNames) {
+        const id = await resolveGlobalSize(token, name);
+        sizeIdByName.set(name, id);
+        await ensureProductSizeSelection(token, productId, id);
       }
     }
 
-    // Create per-product colour rows for each unique variant colour name.
     const colourIdByName = new Map<string, string>();
     if (uniqueColourNames.size > 0) {
-      const colourRows = [...uniqueColourNames].map((name, i) => ({
-        product_id: productId,
-        name,
-        hex: '#000000',
-        display_order: i,
-      }));
-      const { data: insertedColours, error: coloursError } = await adminApi<{ id: string; name: string; hex: string }[]>(
-        '/rest/v1/product_colors',
-        {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${token}`, Prefer: 'return=representation' },
-          body: JSON.stringify(colourRows),
-        },
-      );
-      if (coloursError) throw new Error(coloursError.message ?? 'Failed to create product colours');
-      for (const c of insertedColours ?? []) {
-        colourIdByName.set(c.name, c.id);
+      for (const name of uniqueColourNames) {
+        const id = await resolveGlobalColour(token, name, '#000000');
+        colourIdByName.set(name, id);
+        await ensureProductColourSelection(token, productId, id);
       }
     }
 
@@ -597,10 +627,7 @@ export async function updateProduct(id: string, form: FormData): Promise<void> {
   const productUpdated = true;
 
   // ------------------------------------------------------------------
-  // Persist per-product sizes and colours from the form.
-  // Sizes/colours are matched by name; new rows are created when a name
-  // has no existing row. Rows not present in the form are removed only
-  // when no variant references them (safe deletion).
+  // Resolve global sizes/colours and maintain product selection associations.
   // ------------------------------------------------------------------
   const formSizes = JSON.parse(String(form.get('sizes') ?? '[]')) as Array<{
     id: string;
@@ -612,89 +639,19 @@ export async function updateProduct(id: string, form: FormData): Promise<void> {
     hex: string;
   }>;
 
-  // Fetch existing per-product sizes and colours to build name→id maps.
-  const { data: allDbSizes } = await adminApi<{ id: string; name: string }[]>(
-    `/rest/v1/product_sizes?select=id,name&product_id=eq.${encodeURIComponent(id)}`,
-    { headers: { Authorization: `Bearer ${token}` } },
-  );
-  const sizeNameToId = new Map((allDbSizes ?? []).map((s) => [s.name, s.id]));
-
-  const { data: allDbColours } = await adminApi<{ id: string; name: string }[]>(
-    `/rest/v1/product_colors?select=id,name&product_id=eq.${encodeURIComponent(id)}`,
-    { headers: { Authorization: `Bearer ${token}` } },
-  );
-  const colourNameToId = new Map(
-    (allDbColours ?? []).map((c) => [c.name, c.id]),
-  );
-
-  // Create sizes from the form that do not already exist (matched by name).
+  const sizeNameToId = new Map<string, string>();
   for (const s of formSizes) {
-    if (sizeNameToId.has(s.name)) continue;
-    const { data: inserted, error: insError } = await adminApi<{ id: string }[]>(
-      '/rest/v1/product_sizes',
-      {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}`, Prefer: 'return=representation' },
-        body: JSON.stringify([{ product_id: id, name: s.name, display_order: 0 }]),
-      },
-    );
-    if (insError) throw new Error(insError.message ?? 'Failed to create product size');
-    const sizeId = inserted?.[0]?.id;
-    if (!sizeId) throw new Error('Failed to create product size: no id returned');
-    sizeNameToId.set(s.name, sizeId);
+    const gid = await resolveGlobalSize(token, s.name);
+    sizeNameToId.set(s.name, gid);
+    await ensureProductSizeSelection(token, id, gid);
   }
 
-  // Create colours from the form that do not already exist (matched by name).
+  const colourNameToId = new Map<string, string>();
   for (const c of formColors) {
-    if (colourNameToId.has(c.name)) continue;
-    const { data: inserted, error: insError } = await adminApi<{ id: string }[]>(
-      '/rest/v1/product_colors',
-      {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}`, Prefer: 'return=representation' },
-        body: JSON.stringify([
-          { product_id: id, name: c.name, hex: c.hex, display_order: 0 },
-        ]),
-      },
-    );
-    if (insError) throw new Error(insError.message ?? 'Failed to create product colour');
-    const colourId = inserted?.[0]?.id;
-    if (!colourId) throw new Error('Failed to create product colour: no id returned');
-    colourNameToId.set(c.name, colourId);
+    const gid = await resolveGlobalColour(token, c.name, c.hex);
+    colourNameToId.set(c.name, gid);
+    await ensureProductColourSelection(token, id, gid);
   }
-
-  // Remove sizes not in the form when no variant references them.
-  for (const s of allDbSizes ?? []) {
-    if (!formSizes.some((fs) => fs.name === s.name)) {
-      const { data: variantRefs } = await adminApi<{ id: string }[]>(
-        `/rest/v1/product_variants?select=id&size_id=eq.${encodeURIComponent(s.id)}&limit=1`,
-        { headers: { Authorization: `Bearer ${token}` } },
-      );
-      if (!variantRefs?.length) {
-        await adminApi(`/rest/v1/product_sizes?id=eq.${s.id}`, {
-          method: 'DELETE',
-          headers: { Authorization: `Bearer ${token}` },
-        });
-      }
-    }
-  }
-
-  // Remove colours not in the form when no variant references them.
-  for (const c of allDbColours ?? []) {
-    if (!formColors.some((fc) => fc.name === c.name)) {
-      const { data: variantRefs } = await adminApi<{ id: string }[]>(
-        `/rest/v1/product_variants?select=id&color_id=eq.${encodeURIComponent(c.id)}&limit=1`,
-        { headers: { Authorization: `Bearer ${token}` } },
-      );
-      if (!variantRefs?.length) {
-        await adminApi(`/rest/v1/product_colors?id=eq.${c.id}`, {
-          method: 'DELETE',
-          headers: { Authorization: `Bearer ${token}` },
-        });
-      }
-    }
-  }
-
   try {
     // 2. Load existing variants with their per-product size/colour names,
     //    and build maps from size/colour names to per-product IDs.
@@ -732,37 +689,19 @@ export async function updateProduct(id: string, form: FormData): Promise<void> {
       const colorName = v.color.trim();
       if (v.sku) submittedSkus.push(v.sku);
 
-      // Resolve or create per-product size row.
+      // Resolve or create global size row.
       let sizeId = sizeIdByName.get(sizeName);
       if (!sizeId) {
-        const { data: inserted, error: insError } = await adminApi<{ id: string }[]>(
-          '/rest/v1/product_sizes',
-          {
-            method: 'POST',
-            headers: { Authorization: `Bearer ${token}`, Prefer: 'return=representation' },
-            body: JSON.stringify([{ product_id: id, name: sizeName, display_order: 0 }]),
-          },
-        );
-        if (insError) throw new Error(insError.message ?? 'Failed to create product size');
-        sizeId = inserted?.[0]?.id;
-        if (!sizeId) throw new Error('Failed to create product size: no id returned');
+        sizeId = await resolveGlobalSize(token, sizeName);
+        await ensureProductSizeSelection(token, id, sizeId);
         sizeIdByName.set(sizeName, sizeId);
       }
 
-      // Resolve or create per-product colour row.
+      // Resolve or create global colour row.
       let colourId = colourIdByName.get(colorName);
       if (!colourId) {
-        const { data: inserted, error: insError } = await adminApi<{ id: string }[]>(
-          '/rest/v1/product_colors',
-          {
-            method: 'POST',
-            headers: { Authorization: `Bearer ${token}`, Prefer: 'return=representation' },
-            body: JSON.stringify([{ product_id: id, name: colorName, hex: '#000000', display_order: 0 }]),
-          },
-        );
-        if (insError) throw new Error(insError.message ?? 'Failed to create product colour');
-        colourId = inserted?.[0]?.id;
-        if (!colourId) throw new Error('Failed to create product colour: no id returned');
+        colourId = await resolveGlobalColour(token, colorName, '#000000');
+        await ensureProductColourSelection(token, id, colourId);
         colourIdByName.set(colorName, colourId);
       }
 
@@ -951,23 +890,21 @@ export async function generateVariants(productId: string): Promise<{ created: nu
   const productRow = product?.[0];
   if (!productRow) throw new Error('Product not found');
 
-  // Fetch the product's per-product sizes and colours (the
-  // product_sizes/product_colors tables are the source of truth — each row
-  // already belongs to this product, so no junction tables are needed).
-  const { data: selectedSizes, error: selSizeError } = await adminApi<{ id: string; name: string }[]>(
-    `/rest/v1/product_sizes?select=id,name&product_id=eq.${encodeURIComponent(productId)}`,
+  // Fetch the product's global sizes and colours via selection junctions.
+  const { data: selectedSizeRows, error: selSizeError } = await adminApi<Array<{ size_id: string; size: { id: string; name: string } }>>(
+    `/rest/v1/product_size_selection?select=size_id,size:sizes(id,name)&product_id=eq.${encodeURIComponent(productId)}`,
     { headers: { Authorization: `Bearer ${token}` } },
   );
   if (selSizeError) throw new Error(selSizeError.message ?? 'Failed to load product sizes');
 
-  const { data: selectedColors, error: selColorError } = await adminApi<{ id: string; name: string; hex: string }[]>(
-    `/rest/v1/product_colors?select=id,name&product_id=eq.${encodeURIComponent(productId)}`,
+  const { data: selectedColourRows, error: selColorError } = await adminApi<Array<{ colour_id: string; colour: { id: string; name: string } }>>(
+    `/rest/v1/product_colour_selection?select=colour_id,colour:colours(id,name)&product_id=eq.${encodeURIComponent(productId)}`,
     { headers: { Authorization: `Bearer ${token}` } },
   );
   if (selColorError) throw new Error(selColorError.message ?? 'Failed to load product colours');
 
-  const sizes = (selectedSizes ?? []).map((s) => ({ id: s.id, name: s.name }));
-  const colors = (selectedColors ?? []).map((c) => ({ id: c.id, name: c.name }));
+  const sizes = (selectedSizeRows ?? []).map((s) => ({ id: s.size.id, name: s.size.name }));
+  const colors = (selectedColourRows ?? []).map((c) => ({ id: c.colour.id, name: c.colour.name }));
 
   if (sizes.length === 0 || colors.length === 0) {
     return { created: 0, skipped: 0 };

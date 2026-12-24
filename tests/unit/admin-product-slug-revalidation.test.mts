@@ -130,13 +130,28 @@ globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
   if (url.includes('/rest/v1/products') && method === 'PATCH' && url.includes(`id=eq.${encodeURIComponent(PRODUCT_ID)}`)) {
     return new Response(null, { status: 204 });
   }
-  // Per-product size map (fetchSizeMap)
-  if (url.includes('/rest/v1/product_sizes') && method === 'GET' && url.includes(`product_id=eq.${encodeURIComponent(PRODUCT_ID)}`)) {
-    return new Response(JSON.stringify(sizeRows), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  // Per-product size map (fetchSizeMap via selection junction)
+  if (url.includes('/rest/v1/product_size_selection') && method === 'GET' && url.includes(`product_id=eq.${encodeURIComponent(PRODUCT_ID)}`)) {
+    return new Response(JSON.stringify([]), { status: 200, headers: { 'Content-Type': 'application/json' } });
   }
-  // Per-product colour map (fetchColourMap)
-  if (url.includes('/rest/v1/product_colors') && method === 'GET' && url.includes(`product_id=eq.${encodeURIComponent(PRODUCT_ID)}`)) {
-    return new Response(JSON.stringify(colourRows), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  // Per-product colour map (fetchColourMap via selection junction)
+  if (url.includes('/rest/v1/product_colour_selection') && method === 'GET' && url.includes(`product_id=eq.${encodeURIComponent(PRODUCT_ID)}`)) {
+    return new Response(JSON.stringify([]), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  }
+  // Resolve global size/colour by name (no-op in these tests)
+  if (url.includes('/rest/v1/sizes') && method === 'GET') {
+    return new Response(JSON.stringify([]), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  }
+  if (url.includes('/rest/v1/colours') && method === 'GET') {
+    return new Response(JSON.stringify([]), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  }
+  // Create global size/colour (not triggered when forms are empty)
+  if ((url.includes('/rest/v1/sizes') || url.includes('/rest/v1/colours')) && method === 'POST') {
+    return new Response(JSON.stringify([{ id: `global-${fetchCalls.length}` }]), { status: 201, headers: { 'Content-Type': 'application/json' } });
+  }
+  // Create size/colour selections (idempotent)
+  if ((url.includes('/rest/v1/product_size_selection') || url.includes('/rest/v1/product_colour_selection')) && method === 'POST') {
+    return new Response(JSON.stringify([]), { status: 201, headers: { 'Content-Type': 'application/json' } });
   }
   // Existing variants
   if (url.includes('/rest/v1/product_variants') && method === 'GET' && url.includes(`product_id=eq.${encodeURIComponent(PRODUCT_ID)}`)) {
@@ -262,6 +277,25 @@ test('updateProduct does not revalidate any routes when the database update fail
           status: 500,
           headers: { 'Content-Type': 'application/json' },
         });
+      }
+      // Global size/colour resolution + selection junctions (new admin flow)
+      if (url.includes('/rest/v1/product_size_selection') && method === 'GET') {
+        return new Response(JSON.stringify([]), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      if (url.includes('/rest/v1/product_colour_selection') && method === 'GET') {
+        return new Response(JSON.stringify([]), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      if (url.includes('/rest/v1/sizes') && method === 'GET') {
+        return new Response(JSON.stringify([{ id: EXISTING_SIZE_ID, name: 'M' }]), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      if (url.includes('/rest/v1/colours') && method === 'GET') {
+        return new Response(JSON.stringify([{ id: EXISTING_COLOUR_ID, name: 'Pink' }]), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      if ((url.includes('/rest/v1/product_size_selection') || url.includes('/rest/v1/product_colour_selection')) && method === 'POST') {
+        return new Response(JSON.stringify([]), { status: 201, headers: { 'Content-Type': 'application/json' } });
+      }
+      if ((url.includes('/rest/v1/sizes') || url.includes('/rest/v1/colours')) && method === 'POST') {
+        return new Response(JSON.stringify([{ id: `global-${fetchCalls.length}` }]), { status: 201, headers: { 'Content-Type': 'application/json' } });
       }
       return originalFetch(input, init);
     };
@@ -427,6 +461,25 @@ test('updateProduct SKU check passes when variant SKU belongs to same product wi
       if ((url.includes('/rest/v1/product_images') || url.includes('/rest/v1/product_details') || url.includes('/rest/v1/product_care')) && method === 'POST') {
         return new Response(JSON.stringify([]), { status: 201, headers: { 'Content-Type': 'application/json' } });
       }
+      // Global size/colour resolution + selection junctions (new admin flow)
+      if (url.includes('/rest/v1/product_size_selection') && method === 'GET') {
+        return new Response(JSON.stringify([]), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      if (url.includes('/rest/v1/product_colour_selection') && method === 'GET') {
+        return new Response(JSON.stringify([]), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      if (url.includes('/rest/v1/sizes') && method === 'GET') {
+        return new Response(JSON.stringify([{ id: 'size-1', name: 'M' }]), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      if (url.includes('/rest/v1/colours') && method === 'GET') {
+        return new Response(JSON.stringify([{ id: 'color-1', name: 'Pink' }]), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      if ((url.includes('/rest/v1/product_size_selection') || url.includes('/rest/v1/product_colour_selection')) && method === 'POST') {
+        return new Response(JSON.stringify([]), { status: 201, headers: { 'Content-Type': 'application/json' } });
+      }
+      if ((url.includes('/rest/v1/sizes') || url.includes('/rest/v1/colours')) && method === 'POST') {
+        return new Response(JSON.stringify([{ id: `global-${fetchCalls.length}` }]), { status: 201, headers: { 'Content-Type': 'application/json' } });
+      }
       return originalFetch(input, init);
     };
 
@@ -499,6 +552,25 @@ test('updateProduct SKU check fails when variant SKU belongs to different produc
       }
       if ((url.includes('/rest/v1/product_images') || url.includes('/rest/v1/product_details') || url.includes('/rest/v1/product_care')) && method === 'POST') {
         return new Response(JSON.stringify([]), { status: 201, headers: { 'Content-Type': 'application/json' } });
+      }
+      // Global size/colour resolution + selection junctions (new admin flow)
+      if (url.includes('/rest/v1/product_size_selection') && method === 'GET') {
+        return new Response(JSON.stringify([]), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      if (url.includes('/rest/v1/product_colour_selection') && method === 'GET') {
+        return new Response(JSON.stringify([]), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      if (url.includes('/rest/v1/sizes') && method === 'GET') {
+        return new Response(JSON.stringify([{ id: 'size-1', name: 'M' }]), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      if (url.includes('/rest/v1/colours') && method === 'GET') {
+        return new Response(JSON.stringify([{ id: 'color-1', name: 'Pink' }]), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      if ((url.includes('/rest/v1/product_size_selection') || url.includes('/rest/v1/product_colour_selection')) && method === 'POST') {
+        return new Response(JSON.stringify([]), { status: 201, headers: { 'Content-Type': 'application/json' } });
+      }
+      if ((url.includes('/rest/v1/sizes') || url.includes('/rest/v1/colours')) && method === 'POST') {
+        return new Response(JSON.stringify([{ id: `global-${fetchCalls.length}` }]), { status: 201, headers: { 'Content-Type': 'application/json' } });
       }
       return new Response('Unexpected mocked Supabase request', { status: 500 });
     };
@@ -573,6 +645,25 @@ test('updateProduct SKU check fails when same SKU exists for different size+colo
       }
       if ((url.includes('/rest/v1/product_images') || url.includes('/rest/v1/product_details') || url.includes('/rest/v1/product_care')) && method === 'POST') {
         return new Response(JSON.stringify([]), { status: 201, headers: { 'Content-Type': 'application/json' } });
+      }
+      // Global size/colour resolution + selection junctions (new admin flow)
+      if (url.includes('/rest/v1/product_size_selection') && method === 'GET') {
+        return new Response(JSON.stringify([]), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      if (url.includes('/rest/v1/product_colour_selection') && method === 'GET') {
+        return new Response(JSON.stringify([]), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      if (url.includes('/rest/v1/sizes') && method === 'GET') {
+        return new Response(JSON.stringify([{ id: 'size-1', name: 'M' }]), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      if (url.includes('/rest/v1/colours') && method === 'GET') {
+        return new Response(JSON.stringify([{ id: 'color-1', name: 'Pink' }]), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      if ((url.includes('/rest/v1/product_size_selection') || url.includes('/rest/v1/product_colour_selection')) && method === 'POST') {
+        return new Response(JSON.stringify([]), { status: 201, headers: { 'Content-Type': 'application/json' } });
+      }
+      if ((url.includes('/rest/v1/sizes') || url.includes('/rest/v1/colours')) && method === 'POST') {
+        return new Response(JSON.stringify([{ id: `global-${fetchCalls.length}` }]), { status: 201, headers: { 'Content-Type': 'application/json' } });
       }
       return new Response('Unexpected mocked Supabase request', { status: 500 });
     };
