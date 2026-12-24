@@ -234,7 +234,7 @@ test('getProductBySlugAsync returns undefined for inactive product', async () =>
   assert.equal(product, undefined);
 });
 
-test('invalidateCatalogueCache is a safe no-op', async () => {
+test('invalidateCatalogueCache revalidates catalogue routes without throwing', async () => {
   fetchCalls.length = 0;
 
   const { invalidateCatalogueCache, getProducts } = await import('../../src/lib/catalog.ts');

@@ -74,7 +74,20 @@ function mapDbProductToProduct(ctx: ProductContext): Product {
     .sort((a, b) => a.display_order - b.display_order)
     .map((c) => ({ name: c.name, hex: c.hex }));
 
-  const activeVariants = variants.filter((v) => v.is_active !== false);
+  // A variant is purchasable only when both its size and colour are selected
+  // for this product (global junctions are the source of truth). This excludes
+  // orphaned variants whose option was removed from the selection, preventing
+  // phantom combinations while preserving the variant rows themselves.
+  const selectedSizeIds = new Set(sizes.map((s) => s.id));
+  const selectedColourIds = new Set(colours.map((c) => c.id));
+  const activeVariants = variants.filter(
+    (v) =>
+      v.is_active !== false &&
+      v.size_id != null &&
+      selectedSizeIds.has(v.size_id) &&
+      v.color_id != null &&
+      selectedColourIds.has(v.color_id),
+  );
   const totalStock = activeVariants.reduce((sum, v) => sum + v.stock, 0);
   const variantStock = activeVariants.map((variant) => ({
     id: variant.id,
