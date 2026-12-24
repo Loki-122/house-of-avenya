@@ -8,8 +8,6 @@
  */
 export type { Product, ProductImage, ProductColor, ProductDetail, Collection } from './products';
 export {
-  products as staticProducts,
-  categories as staticCategories,
   getProductBySlug as getStaticProductBySlug,
   getProductById as getStaticProductById,
   getNewArrivals as getStaticNewArrivals,
@@ -24,20 +22,33 @@ export {
   isNewArrival,
 } from './products';
 
-import { getAllProducts, getProductBySlug, getProductById, getNewArrivals, getFeaturedProducts, getCategories } from './supabase-products';
 import { products as staticProducts, categories as staticCategories, type Product } from './products';
+import { getAllProducts, getProductBySlug, getProductById, getNewArrivals, getFeaturedProducts, getCategories } from './supabase-products';
+import { revalidatePath } from 'next/cache';
 
 export function invalidateCatalogueCache(): void {
-  // The catalogue cache was previously a process-local module variable
-  // (productsCache / categoriesCache). On serverless architectures each
-  // function invocation is a separate process, so clearing the cache in one
-  // process never reached the others — stale data could be served after an
-  // admin edit until the process was recycled.
+  // Next.js 16: `revalidatePath` purges the Full Route Cache and ISR cache for
+  // the given routes on the next request. This is the supported cache
+  // invalidation API for Server Actions; it runs in the same server action as
+  // the successful catalogue mutation so freshly saved options appear on the
+  // storefront without manual cache clearing.
   //
-  // The cache has been removed: every storefront request now fetches fresh
-  // data from Supabase (falling back to static data only on error). This
-  // function is kept as a no-op so existing callers (admin product mutations)
-  // continue to compile and run without change.
+  // revalidatePath requires a Next.js server context (static generation
+  // store). Outside a Server Action (unit tests, build time) it throws; we
+  // treat catalogue invalidation as best-effort — the data itself is always
+  // fetched fresh on each request — so we never let it fail a save. Failures
+  // are logged, not swallowed silently.
+  try {
+    revalidatePath('/');
+    revalidatePath('/women');
+    revalidatePath('/collections');
+    revalidatePath('/new-arrivals');
+  } catch (err) {
+    console.error(
+      'Catalogue cache invalidation failed:',
+      err instanceof Error ? err.message : err,
+    );
+  }
 }
 
 async function getProductsSource(): Promise<Product[]> {

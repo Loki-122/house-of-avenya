@@ -124,35 +124,15 @@ type AdminSizeRow = { id: string; name: string };
 type AdminColourRow = { id: string; name: string; hex: string };
 
 type AdminProductWithSelections = AdminProduct & {
-  size_selections?: { size_id: string }[];
-  colour_selections?: { colour_id: string }[];
+  size_selections?: {
+    size_id: string;
+    size: { id: string; name: string; display_order: number };
+  }[];
+  colour_selections?: {
+    colour_id: string;
+    colour: { id: string; name: string; hex: string; display_order: number };
+  }[];
 };
-
-/**
- * Map of per-product size name -> id for the given product. Used to resolve
- * form variant names to per-product size IDs in the product_sizes table.
- */
-async function fetchSizeMap(token: string, productId: string): Promise<Map<string, string>> {
-  const { data, error } = await adminApi<Array<{ size_id: string; size: { id: string; name: string } }>>(
-    `/rest/v1/product_size_selection?select=size_id,size:sizes(id,name)&product_id=eq.${encodeURIComponent(productId)}`,
-    { headers: { Authorization: `Bearer ${token}` } },
-  );
-  if (error) throw new Error(error.message ?? 'Failed to load product sizes');
-  return new Map((data ?? []).map((s) => [s.size.name.trim(), s.size.id]));
-}
-
-/**
- * Map of per-product colour name -> id for the given product. Used to resolve
- * form variant names to per-product colour IDs in the product_colors table.
- */
-async function fetchColourMap(token: string, productId: string): Promise<Map<string, string>> {
-  const { data, error } = await adminApi<Array<{ colour_id: string; colour: { id: string; name: string } }>>(
-    `/rest/v1/product_colour_selection?select=colour_id,colour:colours(id,name)&product_id=eq.${encodeURIComponent(productId)}`,
-    { headers: { Authorization: `Bearer ${token}` } },
-  );
-  if (error) throw new Error(error.message ?? 'Failed to load product colours');
-  return new Map((data ?? []).map((c) => [c.colour.name.trim(), c.colour.id]));
-}
 
 async function resolveGlobalSize(token: string, name: string): Promise<string> {
   const trimmed = name.trim();
@@ -228,18 +208,26 @@ async function ensureProductColourSelection(token: string, productId: string, co
 }
 
 /**
- * In the per-product schema, product_sizes and product_colors already contain
- * only the sizes/colours for that product, so all rows are returned as-is.
- * Kept for interface compatibility; the junction-table selections no longer
- * exist and are never selected.
+ * Map the global selection junction rows (joined to the global catalogue)
+ * onto the AdminProduct shape. Legacy product_sizes/product_colors are no
+ * longer used for Admin rendering — they remain a read-only reference only.
  */
 function applyProductSelections(rows: AdminProductWithSelections[]): AdminProduct[] {
-  return rows.map((p) => ({
-    ...p,
-    images: getCanonicalProductImages((p.images ?? []) as StoredProductImage[]),
-    sizes: p.sizes ?? [],
-    colors: p.colors ?? [],
-  }) as AdminProduct);
+  return rows.map(({ size_selections, colour_selections, ...rest }) => ({
+    ...rest,
+    images: getCanonicalProductImages((rest.images ?? []) as StoredProductImage[]),
+    sizes: (size_selections ?? []).map((s) => ({
+      id: s.size.id,
+      name: s.size.name,
+      display_order: s.size.display_order,
+    })),
+    colors: (colour_selections ?? []).map((c) => ({
+      id: c.colour.id,
+      name: c.colour.name,
+      hex: c.colour.hex,
+      display_order: c.colour.display_order,
+    })),
+  })) as AdminProduct[];
 }
 
 /** Returns the set of variant SKUs currently stored (for collision checks). */
@@ -313,7 +301,7 @@ export async function getAdminProducts(): Promise<AdminProduct[]> {
   const token = await requireAdminToken();
 
   const { data, error } = await adminApi<AdminProductWithSelections[]>(
-    `/rest/v1/products?select=*,category:categories(name,slug),images:product_images(*),colors:product_colors(*),sizes:product_sizes(*),variants:product_variants(*),details:product_details(*),care:product_care(*)&order=created_at.desc`,
+    `/rest/v1/products?select=*,category:categories(name,slug),images:product_images(*),size_selections:product_size_selection(size_id,size:sizes(id,name,display_order)),colour_selections:product_colour_selection(colour_id,colour:colours(id,name,hex,display_order)),variants:product_variants(*),details:product_details(*),care:product_care(*)&order=created_at.desc`,
     { headers: { Authorization: `Bearer ${token}` } },
   );
 
@@ -337,7 +325,7 @@ export async function getAdminProductById(id: string): Promise<AdminProduct | nu
   const token = await requireAdminToken();
 
 const { data, error } = await adminApi<AdminProductWithSelections[]>(
-    `/rest/v1/products?select=*,category:categories(name,slug),images:product_images(*),colors:product_colors(*),sizes:product_sizes(*),variants:product_variants(*),details:product_details(*),care:product_care(*)&id=eq.${encodeURIComponent(id)}`,
+    `/rest/v1/products?select=*,category:categories(name,slug),images:product_images(*),size_selections:product_size_selection(size_id,size:sizes(id,name,display_order)),colour_selections:product_colour_selection(colour_id,colour:colours(id,name,hex,display_order)),variants:product_variants(*),details:product_details(*),care:product_care(*)&id=eq.${encodeURIComponent(id)}`,
     { headers: { Authorization: `Bearer ${token}` } },
   );
 
@@ -422,20 +410,27 @@ export async function createProduct(form: FormData): Promise<{ id: string }> {
     }
     firstWriteSucceeded = true;
 
-    // 2. Collect unique size and colour names from variants, create per-product
-    //    size/colour rows, then resolve names to IDs for variant creation.
-    const uniqueSizeNames = new Set<string>();
-    const uniqueColourNames = new Set<string>();
+    // 2. Resolve global sizes/colours from the form's selections and from the
+    //    submitted variants, then maintain product selection associations so
+    //    they match the form. Global names are unique, so resolution by name
+    //    is unambiguous and idempotent — no duplicate global records.
+    const allSizeNames = new Set<string>();
+    const allColourNames = new Set<string>();
+    for (const s of (JSON.parse(String(form.get('sizes') ?? '[]')) as Array<{ name: string }>)) {
+      if (s.name.trim()) allSizeNames.add(s.name.trim());
+    }
+    for (const c of (JSON.parse(String(form.get('colors') ?? '[]')) as Array<{ name: string }>)) {
+      if (c.name.trim()) allColourNames.add(c.name.trim());
+    }
     for (const v of variants) {
       if (!v.size && !v.color) continue;
-      if (v.size) uniqueSizeNames.add(v.size.trim());
-      if (v.color) uniqueColourNames.add(v.color.trim());
+      if (v.size) allSizeNames.add(v.size.trim());
+      if (v.color) allColourNames.add(v.color.trim());
     }
 
-    // Resolve global sizes/colours and maintain product selection associations.
     const sizeIdByName = new Map<string, string>();
-    if (uniqueSizeNames.size > 0) {
-      for (const name of uniqueSizeNames) {
+    if (allSizeNames.size > 0) {
+      for (const name of allSizeNames) {
         const id = await resolveGlobalSize(token, name);
         sizeIdByName.set(name, id);
         await ensureProductSizeSelection(token, productId, id);
@@ -443,8 +438,8 @@ export async function createProduct(form: FormData): Promise<{ id: string }> {
     }
 
     const colourIdByName = new Map<string, string>();
-    if (uniqueColourNames.size > 0) {
-      for (const name of uniqueColourNames) {
+    if (allColourNames.size > 0) {
+      for (const name of allColourNames) {
         const id = await resolveGlobalColour(token, name, '#000000');
         colourIdByName.set(name, id);
         await ensureProductColourSelection(token, productId, id);
@@ -652,25 +647,97 @@ export async function updateProduct(id: string, form: FormData): Promise<void> {
     hex: string;
   }>;
 
-  const sizeNameToId = new Map<string, string>();
+  const sizeIdByName = new Map<string, string>();
   for (const s of formSizes) {
-    const gid = await resolveGlobalSize(token, s.name);
-    sizeNameToId.set(s.name, gid);
-    await ensureProductSizeSelection(token, id, gid);
+    const name = s.name.trim();
+    if (!name) continue;
+    // Use a real global id directly; resolve placeholder/missing ids by name
+    // (global names are unique, so this is unambiguous and idempotent).
+    let gid = s.id && !String(s.id).startsWith('new-') ? String(s.id) : undefined;
+    if (!gid) {
+      gid = await resolveGlobalSize(token, name);
+    }
+    sizeIdByName.set(name, gid);
   }
 
-  const colourNameToId = new Map<string, string>();
+  const colourIdByName = new Map<string, string>();
   for (const c of formColors) {
-    const gid = await resolveGlobalColour(token, c.name, c.hex);
-    colourNameToId.set(c.name, gid);
-    await ensureProductColourSelection(token, id, gid);
+    const name = c.name.trim();
+    if (!name) continue;
+    let gid = c.id && !String(c.id).startsWith('new-') ? String(c.id) : undefined;
+    if (!gid) {
+      gid = await resolveGlobalColour(token, name, c.hex || '#000000');
+    }
+    colourIdByName.set(name, gid);
   }
-  try {
-    // 2. Load existing variants with their per-product size/colour names,
-    //    and build maps from size/colour names to per-product IDs.
-    const sizeIdByName = await fetchSizeMap(token, id);
-    const colourIdByName = await fetchColourMap(token, id);
 
+  // Synchronize size selections to exactly match the form. Additions are
+  // inserted idempotently; removals are deleted. Variants are never deleted.
+  const { data: currentSizeSelections } = await adminApi<{ size_id: string }[]>(
+    `/rest/v1/product_size_selection?select=size_id&product_id=eq.${encodeURIComponent(id)}`,
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+  const currentSizeIds = new Set((currentSizeSelections ?? []).map((r) => r.size_id));
+  const targetSizeIds = new Set([...sizeIdByName.values()].filter(Boolean));
+  const sizesToRemove = [...currentSizeIds].filter((sid) => !targetSizeIds.has(sid));
+  const sizesToAdd = [...targetSizeIds].filter((sid) => !currentSizeIds.has(sid));
+
+  if (sizesToRemove.length > 0) {
+    const { error: delError } = await adminApi(
+      `/rest/v1/product_size_selection?product_id=eq.${encodeURIComponent(id)}&size_id=in.(${encodeURIComponent(sizesToRemove.join(','))})`,
+      { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } },
+    );
+    if (delError) throw new Error(delError.message ?? 'Failed to remove product size selections');
+  }
+  if (sizesToAdd.length > 0) {
+    const { error: insError } = await adminApi(
+      '/rest/v1/product_size_selection?on_conflict=product_id,size_id',
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Prefer: 'resolution=merge-duplicates',
+        },
+        body: JSON.stringify(sizesToAdd.map((sid) => ({ product_id: id, size_id: sid }))),
+      },
+    );
+    if (insError) throw new Error(insError.message ?? 'Failed to add product size selections');
+  }
+
+  // Synchronize colour selections to exactly match the form.
+  const { data: currentColourSelections } = await adminApi<{ colour_id: string }[]>(
+    `/rest/v1/product_colour_selection?select=colour_id&product_id=eq.${encodeURIComponent(id)}`,
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+  const currentColourIds = new Set((currentColourSelections ?? []).map((r) => r.colour_id));
+  const targetColourIds = new Set([...colourIdByName.values()].filter(Boolean));
+  const coloursToRemove = [...currentColourIds].filter((cid) => !targetColourIds.has(cid));
+  const coloursToAdd = [...targetColourIds].filter((cid) => !currentColourIds.has(cid));
+
+  if (coloursToRemove.length > 0) {
+    const { error: delError } = await adminApi(
+      `/rest/v1/product_colour_selection?product_id=eq.${encodeURIComponent(id)}&colour_id=in.(${encodeURIComponent(coloursToRemove.join(','))})`,
+      { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } },
+    );
+    if (delError) throw new Error(delError.message ?? 'Failed to remove product colour selections');
+  }
+  if (coloursToAdd.length > 0) {
+    const { error: insError } = await adminApi(
+      '/rest/v1/product_colour_selection?on_conflict=product_id,colour_id',
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Prefer: 'resolution=merge-duplicates',
+        },
+        body: JSON.stringify(coloursToAdd.map((cid) => ({ product_id: id, colour_id: cid }))),
+      },
+    );
+    if (insError) throw new Error(insError.message ?? 'Failed to add product colour selections');
+  }
+
+  try {
+    // 2. Load existing variants, keyed by global (size_id, color_id).
     type ExistingVariant = {
       id: string;
       stock: number;
@@ -678,96 +745,103 @@ export async function updateProduct(id: string, form: FormData): Promise<void> {
       size_id: string | null;
       color_id: string | null;
     };
-    type VariantRow = ExistingVariant & { size?: { name: string } | null; color?: { name: string } | null };
-
-    const { data: existingVariants } = await adminApi<VariantRow[]>(
-      `/rest/v1/product_variants?select=id,size_id,color_id,stock,sku,size:sizes(name),color:colours(name)&product_id=eq.${encodeURIComponent(id)}`,
+    const { data: existingVariants } = await adminApi<ExistingVariant[]>(
+      `/rest/v1/product_variants?select=id,size_id,color_id,stock,sku&product_id=eq.${encodeURIComponent(id)}`,
       { headers: { Authorization: `Bearer ${token}` } },
     );
 
     const existingByKey = new Map<string, ExistingVariant>();
     for (const v of existingVariants ?? []) {
-      const sizeName = v.size?.name ?? '';
-      const colorName = v.color?.name ?? '';
-      existingByKey.set(`${sizeName}|${colorName}`, v);
+      existingByKey.set(`${v.size_id ?? 'null'}::${v.color_id ?? 'null'}`, v);
     }
 
     const formKeys = new Set<string>();
-    const submittedSkus: string[] = [];
-    const toUpsert: Array<{ existing: ExistingVariant | null; sizeId: string; colourId: string; stock: number; sku: string | null }> = [];
+    const toUpsert: Array<{
+      existing: ExistingVariant | null;
+      sizeId: string;
+      colourId: string;
+      stock: number;
+      sku: string | null;
+    }> = [];
 
     for (const v of variants) {
       if (!v.size && !v.color) continue;
       const sizeName = v.size.trim();
       const colorName = v.color.trim();
-      if (v.sku) submittedSkus.push(v.sku);
-
-      // Resolve or create global size row.
-      let sizeId = sizeIdByName.get(sizeName);
-      if (!sizeId) {
-        sizeId = await resolveGlobalSize(token, sizeName);
-        await ensureProductSizeSelection(token, id, sizeId);
-        sizeIdByName.set(sizeName, sizeId);
+      if (!sizeName || !colorName) {
+        throw new Error('Each variant must have both a size and a colour');
       }
 
-      // Resolve or create global colour row.
-      let colourId = colourIdByName.get(colorName);
-      if (!colourId) {
-        colourId = await resolveGlobalColour(token, colorName, '#000000');
-        await ensureProductColourSelection(token, id, colourId);
-        colourIdByName.set(colorName, colourId);
+      const sizeId = sizeIdByName.get(sizeName) ?? await resolveGlobalSize(token, sizeName);
+      const colourId = colourIdByName.get(colorName) ?? await resolveGlobalColour(token, colorName, '#000000');
+      if (!sizeId || !colourId) {
+        // Should not happen: resolveGlobalSize/resolveGlobalColour always
+        // return an id (creating the global record if needed). Defensively
+        // skip so we never create a variant without a resolved option.
+        continue;
       }
 
-      const key = `${sizeName}|${colorName}`;
+      const key = `${sizeId}::${colourId}`;
       if (formKeys.has(key)) throw new Error(`Duplicate variant: ${sizeName} / ${colorName}`);
       formKeys.add(key);
-      toUpsert.push({ existing: existingByKey.get(key) ?? null, sizeId, colourId, stock: v.stock, sku: v.sku || null });
+      toUpsert.push({
+        existing: existingByKey.get(key) ?? null,
+        sizeId,
+        colourId,
+        stock: v.stock,
+        sku: v.sku || null,
+      });
     }
 
-    // SKU collision check: a submitted SKU is valid only if it belongs to this
-    // product's matching variant (unchanged). Otherwise it collides.
-    if (submittedSkus.length > 0) {
-      const { data: skuRows } = await adminApi<Array<{ id: string; product_id: string; sku: string | null; size?: { name: string } | null; color?: { name: string } | null }>>(
-        `/rest/v1/product_variants?select=id,product_id,sku,size:sizes(name),color:colours(name)&sku=in.(${encodeURIComponent(Array.from(new Set(submittedSkus)).join(','))})`,
+    // SKU collision check: a submitted SKU must not already belong to a
+    // different variant (SKU is globally unique). An unchanged variant keeps
+    // its own SKU; a brand-new variant must not take an existing SKU.
+    const skusToCheck = toUpsert.filter((o) => o.sku).map((o) => o.sku);
+    if (skusToCheck.length > 0) {
+      const uniqueSkus = Array.from(new Set(skusToCheck));
+      const { data: skuRows } = await adminApi<Array<{ id: string; product_id: string; sku: string | null }>>(
+        `/rest/v1/product_variants?select=id,product_id,sku&sku=in.(${encodeURIComponent(uniqueSkus.join(','))})`,
         { headers: { Authorization: `Bearer ${token}` } },
       );
-      const bySku = new Map<string, Array<{ id: string; product_id: string; sku: string | null; size?: { name: string } | null; color?: { name: string } | null }>>();
+      const bySku = new Map<string, Array<{ id: string; product_id: string; sku: string | null }>>();
       for (const r of skuRows ?? []) {
         const list = bySku.get(r.sku ?? '') ?? [];
         list.push(r);
         bySku.set(r.sku ?? '', list);
       }
-      for (const v of variants) {
-        if (!v.sku) continue;
-        const same = (bySku.get(v.sku) ?? []).some(
-          (m) => m.product_id === id && m.size?.name === v.size && m.color?.name === v.color,
-        );
-        if (!same) throw new Error(`Duplicate SKU: ${v.sku}`);
+      for (const op of toUpsert) {
+        if (!op.sku) continue;
+        const existingId = op.existing?.id ?? '';
+        const collides = (bySku.get(op.sku) ?? []).some((m) => m.id !== existingId);
+        if (collides) throw new Error(`Duplicate SKU: ${op.sku}`);
       }
     }
 
-    // Variants are never deleted — removing a size/colour combination from
-    // the form only stops new combinations from being created. Existing
-    // variant rows (with their IDs, SKUs, and stock) are preserved so that
-    // historical inventory and order references are never destroyed.
-    // Sizes/colours referenced by existing variants cannot be removed either
-    // (see the variant-reference checks above).
-
-    // Auto-create variants for any configured size × colour combination that
-    // was not explicitly submitted, so a newly added size becomes available
-    // across all colours (and a new colour across all sizes). Uses the
-    // in-memory size/colour id maps (no re-fetch) so existing variants are
-    // never duplicated. Stock 0 for new combos; existing stock preserved.
-    const autoCreateRows: Array<{ product_id: string; size_id: string; color_id: string; stock: number; sku: null }> = [];
+    // Variants are never deleted — removing a size/colour from the form only
+    // removes the selection; existing variant rows (IDs, SKUs, stock) are
+    // preserved so historical inventory and order references are never lost.
+    // Auto-create missing size × colour combinations with stock zero.
+    const autoCreateRows: Array<{
+      product_id: string;
+      size_id: string;
+      color_id: string;
+      stock: number;
+      sku: null;
+    }> = [];
     for (const s of formSizes) {
+      const sName = s.name.trim();
+      if (!sName) continue;
+      const sizeId = sizeIdByName.get(sName);
+      if (!sizeId) continue;
       for (const c of formColors) {
-        const key = `${s.name.trim()}|${c.name.trim()}`;
-        if (formKeys.has(key)) continue; // already handled above
+        const cName = c.name.trim();
+        if (!cName) continue;
+        const colourId = colourIdByName.get(cName);
+        if (!colourId) continue;
+        const key = `${sizeId}::${colourId}`;
+        if (formKeys.has(key)) continue;
         formKeys.add(key);
-        const sizeId = sizeNameToId.get(s.name);
-        const colourId = colourNameToId.get(c.name);
-        if (!sizeId || !colourId) continue;
-        if (existingByKey.has(key)) continue; // variant already exists
+        if (existingByKey.has(key)) continue; // variant already exists — preserve it
         autoCreateRows.push({ product_id: id, size_id: sizeId, color_id: colourId, stock: 0, sku: null });
       }
     }
@@ -780,7 +854,7 @@ export async function updateProduct(id: string, form: FormData): Promise<void> {
       if (autoCreateError) throw new Error(autoCreateError.message ?? 'Failed to auto-create variants');
     }
 
-    // Update existing variants (preserving ID/SKU/stock unless changed) or
+    // Update existing variants (preserve ID/SKU/stock unless changed) or
     // create brand-new ones with the stock supplied by the admin.
     for (const op of toUpsert) {
       if (op.existing) {
@@ -792,7 +866,14 @@ export async function updateProduct(id: string, form: FormData): Promise<void> {
         if (Object.keys(updates).length > 0) {
           const { error: updateError } = await adminApi(
             `/rest/v1/product_variants?id=eq.${encodeURIComponent(op.existing.id)}`,
-            { method: 'PATCH', headers: { Authorization: `Bearer ${token}`, Prefer: 'return=representation' }, body: JSON.stringify(updates) },
+            {
+              method: 'PATCH',
+              headers: {
+                Authorization: `Bearer ${token}`,
+                Prefer: 'return=representation',
+              },
+              body: JSON.stringify(updates),
+            },
           );
           if (updateError) throw new Error(updateError.message ?? 'Failed to update variant');
         }

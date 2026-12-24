@@ -214,6 +214,10 @@ globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
   if (url.includes('/rest/v1/product_variants') && method === 'DELETE') {
     return new Response(null, { status: 204 });
   }
+  // Selection removal (idempotent sync: remove options no longer selected)
+  if ((url.includes('/rest/v1/product_size_selection') || url.includes('/rest/v1/product_colour_selection')) && method === 'DELETE') {
+    return new Response(null, { status: 204 });
+  }
   if (url.includes('/rest/v1/product_variants') && method === 'PATCH') {
     return new Response(JSON.stringify([{ id: 'patched', ...body }]), { status: 200, headers: { 'Content-Type': 'application/json' } });
   }
@@ -284,11 +288,12 @@ test('updateProduct resolves existing global size and does not duplicate', async
     );
     assert.equal(sizeCreates.length, 0, 'expected no global size creation POST when size exists');
 
-    // A product size selection association should be ensured.
+    // M is already selected for this product — idempotent sync makes no
+    // redundant selection write (and never duplicates).
     const selectionCreates = fetchCalls.filter(
       (c) => c.method === 'POST' && c.url.includes('/rest/v1/product_size_selection'),
     );
-    assert.equal(selectionCreates.length, 1, 'expected 1 size selection POST');
+    assert.equal(selectionCreates.length, 0, 'expected no redundant size selection POST when already selected');
   } finally {
     uninstallRevalidateCapture();
   }
@@ -316,11 +321,12 @@ test('updateProduct creates new global size when form.sizes contains a new name'
     assert.equal(sizeCreates.length, 1, 'expected 1 global size creation POST');
     assert.equal(sizeCreates[0].body[0].name, 'L');
 
-    // Selection association for the new size should be ensured.
+    // Selection association for the new size should be ensured (M already
+    // selected, so only the new size L gets a selection POST).
     const selectionCreates = fetchCalls.filter(
       (c) => c.method === 'POST' && c.url.includes('/rest/v1/product_size_selection'),
     );
-    assert.equal(selectionCreates.length, 2, 'expected 2 size selection POSTs (M and L)');
+    assert.equal(selectionCreates.length, 1, 'expected 1 size selection POST (only the newly added size)');
   } finally {
     uninstallRevalidateCapture();
   }
@@ -351,7 +357,7 @@ test('updateProduct creates new global colour when form.colors contains a new na
     const selectionCreates = fetchCalls.filter(
       (c) => c.method === 'POST' && c.url.includes('/rest/v1/product_colour_selection'),
     );
-    assert.equal(selectionCreates.length, 2, 'expected 2 colour selection POSTs');
+    assert.equal(selectionCreates.length, 1, 'expected 1 colour selection POST (only the newly added colour)');
   } finally {
     uninstallRevalidateCapture();
   }
