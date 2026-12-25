@@ -1382,6 +1382,7 @@ export async function getAdminInventory(): Promise<AdminInventoryVariant[]> {
 export async function updateVariantStock(
   variantId: string,
   stock: number,
+  productSlug?: string,
 ): Promise<void> {
   const token = await requireAdminToken();
   const validatedId = validateVariantId(variantId);
@@ -1402,7 +1403,7 @@ export async function updateVariantStock(
     throw new Error('Variant not found');
   }
   invalidateCatalogueCache();
-  revalidateCataloguePathsBestEffort();
+  revalidateCataloguePathsBestEffort(productSlug);
 }
 
 /** Update stock for many variants in one call. */
@@ -1415,15 +1416,17 @@ export async function bulkUpdateVariantStock(
   const normalizedRows = validated.rows;
 
   const originals = new Map<string, number>();
+  const slugsByVariant = new Map<string, string>();
   {
     const ids = normalizedRows.map((row) => row.id).join(',');
-    const { data, error } = await adminApi<{ id: string; stock: number }[]>(
-      `/rest/v1/product_variants?select=id,stock&id=in.(${encodeURIComponent(ids)})`,
+    const { data, error } = await adminApi<{ id: string; stock: number; product: { slug: string } | null }[]>(
+      `/rest/v1/product_variants?select=id,stock,product:products(slug)&id=in.(${encodeURIComponent(ids)})`,
       { headers: { Authorization: `Bearer ${token}` } },
     );
     if (error) throw new Error(error.message ?? 'Failed to load current stock');
     for (const row of data ?? []) {
       originals.set(row.id, row.stock);
+      if (row.product?.slug) slugsByVariant.set(row.id, row.product.slug);
     }
     const missing = normalizedRows.filter((row) => !originals.has(row.id));
     if (missing.length > 0) {
@@ -1472,7 +1475,16 @@ export async function bulkUpdateVariantStock(
     }
     if (succeeded.length > 0) {
       invalidateCatalogueCache();
-      revalidateCataloguePathsBestEffort();
+      if (rollbackFailures.length > 0) {
+        const failedSlugs = new Set(
+          rollbackFailures
+            .map((id) => slugsByVariant.get(id))
+            .filter(Boolean) as string[],
+        );
+        for (const slug of failedSlugs) {
+          revalidateCataloguePathsBestEffort(slug);
+        }
+      }
     }
     throw new Error(
       rollbackFailures.length > 0
@@ -1482,5 +1494,8 @@ export async function bulkUpdateVariantStock(
   }
 
   invalidateCatalogueCache();
-  revalidateCataloguePathsBestEffort();
+  const uniqueSlugs = new Set(succeeded.map((row) => slugsByVariant.get(row.id)).filter(Boolean) as string[]);
+  for (const slug of uniqueSlugs) {
+    revalidateCataloguePathsBestEffort(slug);
+  }
 }
