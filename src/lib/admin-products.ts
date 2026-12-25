@@ -291,7 +291,15 @@ export type ProductVariantInput = {
 
 export type ProductDetailInput = { label: string; value: string };
 export type ProductCareInput = { instruction: string };
-export type ProductImageInput = { src: string; alt: string };
+export type ProductImageInput = {
+  src: string;
+  alt: string;
+  /** When true, the image is a size chart and should render with
+   * object-fit: contain to preserve its full aspect ratio. Persisted
+   * via the `alt` field (set to "Size chart") since product_images
+   * has no dedicated column. */
+  isSizeChart?: boolean;
+};
 
 /* ------------------------------------------------------------------ */
 /* Read operations                                                     */
@@ -531,7 +539,12 @@ export async function createProduct(form: FormData): Promise<{ id: string }> {
           method: 'POST',
           headers: { Authorization: `Bearer ${token}` },
           body: JSON.stringify(
-            images.map((img, i) => ({ product_id: productId, src: img.src, alt: img.alt || name, display_order: i })),
+            images.map((img, i) => ({
+              product_id: productId,
+              src: img.src,
+              alt: img.isSizeChart ? 'Size chart' : (img.alt || name),
+              display_order: i,
+            })),
           ),
         },
       );
@@ -937,7 +950,7 @@ export async function updateProduct(id: string, form: FormData): Promise<void> {
           method: 'POST',
           headers: { Authorization: `Bearer ${token}` },
           body: JSON.stringify(
-            images.map((img, i) => ({ product_id: id, src: img.src, alt: img.alt || name, display_order: i })),
+            images.map((img, i) => ({ product_id: id, src: img.src, alt: img.isSizeChart ? 'Size chart' : (img.alt || name), display_order: i })),
           ),
         },
       );
@@ -1228,7 +1241,7 @@ export async function duplicateProduct(id: string): Promise<{ id: string }> {
   const images = (source.images ?? []).map((img, i) => ({
     product_id: newProductId,
     src: img.src,
-    alt: img.alt,
+    alt: img.alt.toLowerCase().includes('size chart') ? 'Size chart' : img.alt,
     display_order: i,
   }));
   if (images.length > 0) {

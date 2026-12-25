@@ -42,6 +42,7 @@ export default function ProductGallery({
   const [failedSrcs, setFailedSrcs] = useState<Set<string>>(new Set());
   const active = images[index] ?? images[0];
   const total = images.length;
+  const isActiveSizeChart = active.alt?.toLowerCase().includes('size chart') ?? false;
 
   const goTo = (next: number) => setIndex((next + total) % total);
 
@@ -56,6 +57,7 @@ export default function ProductGallery({
       <ul className="flex shrink-0 gap-3 lg:w-20 lg:self-start lg:flex-col" aria-label={`${name} images`}>
         {images.map((image, position) => {
           const isActive = position === index;
+          const isSizeChart = image.alt?.toLowerCase().includes('size chart') ?? false;
 
           return (
             <li key={image.id ?? position} className="w-16 lg:w-full">
@@ -64,7 +66,7 @@ export default function ProductGallery({
                 onClick={() => setIndex(position)}
                 aria-label={`View image ${position + 1} of ${total} of ${name}`}
                 aria-current={isActive ? 'true' : undefined}
-                className={`block aspect-[4/5] w-full overflow-hidden bg-brand-warmWhite transition-[box-shadow,opacity] duration-500 ease-editorial ${
+                className={`block ${isSizeChart ? 'aspect-[2/1]' : 'aspect-[4/5]'} w-full overflow-hidden bg-brand-warmWhite transition-[box-shadow,opacity] duration-500 ease-editorial ${
                   isActive
                     ? 'shadow-[inset_0_0_0_1px_#2d1b15]'
                     : 'opacity-70 hover:opacity-100 hover:shadow-[inset_0_0_0_1px_#c9a86b]'
@@ -74,7 +76,7 @@ export default function ProductGallery({
                   src={image.src}
                   alt=""
                   loading="lazy"
-                  className="h-full w-full object-cover"
+                  className={`h-full w-full ${isSizeChart ? 'object-contain' : 'object-cover'}`}
                   onError={() => handleImageError(image.src)}
                 />
               </button>
@@ -84,7 +86,7 @@ export default function ProductGallery({
       </ul>
 
       <div className="relative flex-1 overflow-hidden bg-brand-warmWhite lg:self-start">
-        <div className="relative aspect-[4/5]">
+        <div className={`relative ${isActiveSizeChart ? 'aspect-[2/1]' : 'aspect-[4/5]'}`}>
           {/* Keying on the image id remounts on every image switch so each image eases in.
               Falls back to position when no database id is available (static images). */}
           <img
@@ -94,7 +96,7 @@ export default function ProductGallery({
             loading="eager"
             fetchPriority="high"
             onError={() => handleImageError(active.src)}
-            className={`h-full w-full animate-fade-in object-cover`}
+            className={`h-full w-full animate-fade-in ${isActiveSizeChart ? 'object-contain' : 'object-cover'}`}
           />
 
           {isNew && (
