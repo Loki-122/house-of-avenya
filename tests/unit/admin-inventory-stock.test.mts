@@ -181,6 +181,34 @@ test('updateVariantStock rejects when not authenticated as admin', async () => {
   }
 });
 
+test('updateVariantStock with product slug revalidates that product page', async () => {
+  fetchCalls.length = 0;
+  revalidatedPaths.length = 0;
+  failOnVariantId = null;
+  signedOut = false;
+
+  const { updateVariantStock } = await import('../../src/lib/admin-products.ts');
+
+  await updateVariantStock(VARIANT_ID, 10, 'product-a');
+
+  const productRevalidations = revalidatedPaths.filter((p) => p.startsWith('/products/'));
+  assert.deepEqual(productRevalidations, ['/products/product-a'], 'should revalidate product-a once');
+});
+
+test('updateVariantStock without product slug does not revalidate any product page', async () => {
+  fetchCalls.length = 0;
+  revalidatedPaths.length = 0;
+  failOnVariantId = null;
+  signedOut = false;
+
+  const { updateVariantStock } = await import('../../src/lib/admin-products.ts');
+
+  await updateVariantStock(VARIANT_ID, 10);
+
+  const productRevalidations = revalidatedPaths.filter((p) => p.startsWith('/products/'));
+  assert.deepEqual(productRevalidations, [], 'should not revalidate any product page without slug');
+});
+
 test('bulkUpdateVariantStock rolls back all changes when a later update fails', async () => {
   fetchCalls.length = 0;
   revalidatedPaths.length = 0;
@@ -190,7 +218,6 @@ test('bulkUpdateVariantStock rolls back all changes when a later update fails', 
   signedOut = false;
 
   const { bulkUpdateVariantStock } = await import('../../src/lib/admin-products.ts');
-
   await assert.rejects(
     bulkUpdateVariantStock([{ id: VARIANT_ID, stock: 10 }, { id: VARIANT_ID_2, stock: 20 }]),
     /Storage unavailable/,

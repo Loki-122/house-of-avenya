@@ -279,10 +279,15 @@ export default function AdminInventoryPage() {
       return;
     }
     const stock = parsed.stock;
+    const variant = inventory.find((v) => v.id === variantId);
+    if (!variant?.product_slug) {
+      setError('Unable to invalidate the product page: missing product slug for this variant.');
+      return;
+    }
     setSavingId(variantId);
     setError(null);
     try {
-      await updateVariantStock(variantId, stock);
+      await updateVariantStock(variantId, stock, variant.product_slug);
       setInventory((prev) =>
         prev.map((v) => (v.id === variantId ? { ...v, stock, updated_at: new Date().toISOString() } : v)),
       );
