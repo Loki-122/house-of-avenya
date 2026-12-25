@@ -1079,6 +1079,76 @@ export async function productHasOrderHistory(id: string): Promise<boolean> {
   return (data?.length ?? 0) > 0;
 }
 
+export async function variantHasOrderHistory(variant: AdminInventoryVariant): Promise<boolean> {
+  const token = await requireAdminToken();
+  // 1. Check by stable variant_id (newer orders — most reliable).
+  const { data: byVariant, error: vErr } = await adminApi<{ id: string }[]>(
+    `/rest/v1/order_items?variant_id=eq.${encodeURIComponent(variant.id)}&select=id&limit=1`,
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+  if (vErr) throw new Error(vErr.message ?? 'Failed to check variant order history');
+  if ((byVariant?.length ?? 0) > 0) return true;
+
+  // 2. Fall back to legacy name matching for orders without variant_id.
+  const params = [`product_id=eq.${encodeURIComponent(variant.product_id)}`, 'variant_id=is.null'];
+  if (variant.size_name) {
+    params.push(`size=eq.${encodeURIComponent(variant.size_name)}`);
+  } else {
+    params.push('size=is.null');
+  }
+  if (variant.color_name) {
+    params.push(`color=eq.${encodeURIComponent(variant.color_name)}`);
+  } else {
+    params.push('color=is.null');
+  }
+  params.push('select=id&limit=1');
+  const { data, error } = await adminApi<{ id: string }[]>(
+    `/rest/v1/order_items?${params.join('&')}`,
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+  if (error) throw new Error(error.message ?? 'Failed to check variant order history');
+  return (data?.length ?? 0) > 0;
+}
+
+export async function deleteVariant(variantId: string): Promise<void> {
+  const token = await requireAdminToken();
+  const validatedId = validateVariantId(variantId);
+  if (!validatedId) throw new Error('A variant id is required');
+  const { data, error } = await adminApi<{ id: string }[]>(
+    `/rest/v1/product_variants?id=eq.${encodeURIComponent(validatedId)}`,
+    {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${token}`, Prefer: 'return=representation' },
+    },
+  );
+  if (error) throw new Error(error.message ?? 'Failed to delete variant');
+  if (!Array.isArray(data) || data.length !== 1) {
+    throw new Error('Variant not found');
+  }
+  invalidateCatalogueCache();
+  revalidateCataloguePathsBestEffort();
+}
+
+export async function archiveVariant(variantId: string): Promise<void> {
+  const token = await requireAdminToken();
+  const validatedId = validateVariantId(variantId);
+  if (!validatedId) throw new Error('A variant id is required');
+  const { data, error } = await adminApi<{ id: string }[]>(
+    `/rest/v1/product_variants?id=eq.${encodeURIComponent(validatedId)}`,
+    {
+      method: 'PATCH',
+      headers: { Authorization: `Bearer ${token}`, Prefer: 'return=representation' },
+      body: JSON.stringify({ is_active: false }),
+    },
+  );
+  if (error) throw new Error(error.message ?? 'Failed to archive variant');
+  if (!Array.isArray(data) || data.length !== 1) {
+    throw new Error('Variant not found');
+  }
+  invalidateCatalogueCache();
+  revalidateCataloguePathsBestEffort();
+}
+
 export async function deleteProduct(id: string): Promise<void> {
   const token = await requireAdminToken();
   const { error } = await adminApi(`/rest/v1/products?id=eq.${id}`, {
