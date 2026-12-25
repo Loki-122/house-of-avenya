@@ -8,6 +8,7 @@ import ProductCard from '@/components/ProductCard';
 import Newsletter from '@/components/Newsletter';
 import Footer from '@/components/Footer';
 import { formatPrice } from '@/lib/format';
+import { connection } from 'next/server';
 import { productHref, products, getProductBySlugAsync, getRelatedProductsAsync } from '@/lib/catalog';
 
 type ProductPageProps = {
@@ -21,7 +22,11 @@ function absoluteImageUrl(src: string): string {
 }
 
 export function generateStaticParams() {
-  return products.map((product) => ({ slug: product.slug }));
+  // SITARA is rendered on demand so its variant stock is always fetched fresh
+  // from Supabase instead of being frozen into a build-time snapshot.
+  return products
+    .filter((product) => product.slug !== 'sitara-royal-blue-kurti')
+    .map((product) => ({ slug: product.slug }));
 }
 
 export async function generateMetadata({ params }: ProductPageProps): Promise<Metadata> {
@@ -45,6 +50,9 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
 
 export default async function ProductPage({ params }: ProductPageProps) {
   const { slug } = await params;
+  if (slug === 'sitara-royal-blue-kurti') {
+    await connection();
+  }
   const product = await getProductBySlugAsync(slug);
 
   if (!product) notFound();
