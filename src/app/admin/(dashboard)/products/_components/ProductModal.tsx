@@ -39,6 +39,9 @@ type PendingUpload = {
   /** Public URL after a successful upload, or undefined until then. */
   uploadedUrl?: string;
   errorMessage?: string;
+  /** When true, the image is a size chart and renders with object-fit: contain
+   * to preserve its full aspect ratio. Persisted via the `alt` field. */
+  isSizeChart?: boolean;
 };
 
 function makeId(): string {
@@ -78,7 +81,11 @@ function getServerReducedMotion(): boolean {
 }
 
 function queueToFormImage(p: PendingUpload): ProductImageInput {
-  return { src: p.uploadedUrl ?? p.previewUrl, alt: '' };
+  return {
+    src: p.uploadedUrl ?? p.previewUrl,
+    alt: p.isSizeChart ? 'Size chart' : '',
+    isSizeChart: p.isSizeChart,
+  };
 }
 
 function formImageToQueue(img: ProductImageInput, index: number): PendingUpload | null {
@@ -89,6 +96,7 @@ function formImageToQueue(img: ProductImageInput, index: number): PendingUpload 
     previewUrl: img.src,
     status: 'done',
     uploadedUrl: img.src,
+    isSizeChart: img.isSizeChart ?? img.alt.toLowerCase().includes('size chart'),
   };
 }
 
@@ -187,7 +195,11 @@ function productToForm(p: AdminProduct): FormState {
     variants,
     details: p.details.map((d) => ({ label: d.label, value: d.value })),
     care: p.care.map((c) => ({ instruction: c.instruction })),
-    images: p.images.map((img) => ({ src: img.src, alt: img.alt })),
+    images: p.images.map((img) => ({
+      src: img.src,
+      alt: img.alt,
+      isSizeChart: img.alt.toLowerCase().includes('size chart'),
+    })),
   };
 }
 
@@ -524,7 +536,19 @@ export default function ProductModal({
     });
   }
 
-  async function uploadPendingImages(): Promise<{ pending: PendingUpload[]; images: { src: string; alt: string }[] }> {
+  function toggleSizeChart(index: number): void {
+    setPendingUploads((prev) =>
+      prev.map((p, i) => (i === index ? { ...p, isSizeChart: !p.isSizeChart } : p)),
+    );
+    setForm((f) => ({
+      ...f,
+      images: f.images.map((img, i) =>
+        i === index ? { ...img, isSizeChart: !img.isSizeChart } : img,
+      ),
+    }));
+  }
+
+  async function uploadPendingImages(): Promise<{ pending: PendingUpload[]; images: { src: string; alt: string; isSizeChart?: boolean }[] }> {
     const pending = pendingUploads.filter((p) => p.status === 'pending');
     if (pending.length === 0) {
       return { pending: pendingUploads, images: form.images };
@@ -584,7 +608,11 @@ export default function ProductModal({
     const nextImages = form.images.map((img, i) => {
       const u = nextPending[i];
       if (u && u.status === 'done' && u.uploadedUrl && u.uploadedUrl !== img.src) {
-        return { src: u.uploadedUrl, alt: img.alt };
+        return {
+          src: u.uploadedUrl,
+          alt: img.alt,
+          isSizeChart: u.isSizeChart ?? img.isSizeChart,
+        };
       }
       return img;
     });
@@ -602,19 +630,23 @@ export default function ProductModal({
     upload,
     index,
     isPrimary,
+    isSizeChart,
     onRemove,
     onMove,
+    onToggleSizeChart,
   }: {
     upload: PendingUpload;
     index: number;
     isPrimary: boolean;
+    isSizeChart: boolean;
     onRemove: (index: number) => void;
     onMove: (from: number, to: number) => void;
+    onToggleSizeChart: (index: number) => void;
   }) {
     const [dragging, setDragging] = useState(false);
     const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
 
-    function onThumbDragStart(e: DragEvent<HTMLButtonElement>): void {
+    function onThumbDragStart(e: DragEvent<HTMLDivElement>): void {
       setDragging(true);
       e.dataTransfer.effectAllowed = 'move';
       e.dataTransfer.setData('text/plain', String(index));
@@ -625,7 +657,7 @@ export default function ProductModal({
       setDragOverIndex(null);
     }
 
-    function onThumbDragOver(e: DragEvent<HTMLButtonElement>): void {
+    function onThumbDragOver(e: DragEvent<HTMLDivElement>): void {
       e.preventDefault();
       e.dataTransfer.dropEffect = 'move';
       setDragOverIndex(index);
@@ -635,7 +667,7 @@ export default function ProductModal({
       setDragOverIndex(null);
     }
 
-    function onThumbDrop(e: DragEvent<HTMLButtonElement>): void {
+    function onThumbDrop(e: DragEvent<HTMLDivElement>): void {
       e.preventDefault();
       const from = Number(e.dataTransfer.getData('text/plain'));
       if (!Number.isNaN(from)) onMove(from, index);
@@ -645,13 +677,14 @@ export default function ProductModal({
     return (
       <div
         className={`group relative rounded-xl border p-2 transition-all duration-200 ${
+          isSizeChart ? 'col-span-2' : ''
+        } ${
           dragOverIndex === index
             ? 'border-brand-antiqueGold bg-brand-antiqueGold/10'
             : 'border-brand-antiqueGold/20 bg-white'
         } ${dragging ? 'opacity-40' : ''}`}
       >
-        <button
-          type="button"
+        <div
           draggable
           onDragStart={onThumbDragStart}
           onDragEnd={onThumbDragEnd}
@@ -659,9 +692,15 @@ export default function ProductModal({
           onDragLeave={onThumbDragLeave}
           onDrop={onThumbDrop}
           className="relative block w-full cursor-grab active:cursor-grabbing"
+          role="button"
+          tabIndex={0}
           aria-label={`Reorder image ${index + 1}`}
         >
-          <div className="relative aspect-square overflow-hidden rounded-lg border border-brand-antiqueGold/15 bg-brand-cream">
+          <div
+            className={`relative overflow-hidden rounded-lg border border-brand-antiqueGold/15 bg-brand-cream ${
+              isSizeChart ? 'aspect-[2/1]' : 'aspect-square'
+            }`}
+          >
             {upload.status === 'error' ? (
               <div className="flex h-full w-full flex-col items-center justify-center gap-1 bg-brand-burgundy/5 px-2 text-center">
                 <AdminIcon name="xCircle" size={18} className="text-brand-burgundy" />
@@ -674,7 +713,7 @@ export default function ProductModal({
                 src={upload.status === 'done' && upload.uploadedUrl ? upload.uploadedUrl : upload.previewUrl}
                 alt=""
                 loading="lazy"
-                className="h-full w-full object-cover"
+                className={`h-full w-full ${isSizeChart ? 'object-contain' : 'object-cover'}`}
                 style={{ animation: reducedMotion ? 'none' : undefined }}
               />
             )}
@@ -692,11 +731,36 @@ export default function ProductModal({
                 Primary
               </span>
             )}
+            {isSizeChart && upload.status !== 'error' && (
+              <span className="absolute right-1.5 top-1.5 rounded bg-brand-antiqueGold/90 px-1.5 py-0.5 text-[0.55rem] font-medium uppercase tracking-wider text-brand-espresso">
+                Size chart
+              </span>
+            )}
           </div>
-          <span className="mt-1.5 block text-center text-[0.55rem] uppercase tracking-wider text-brand-espresso/40">
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggleSizeChart(index);
+            }}
+            onDragStart={(e) => e.stopPropagation()}
+            className={`mt-1.5 block w-full rounded px-1 py-0.5 text-center text-[0.55rem] uppercase tracking-wider transition-colors ${
+              isSizeChart
+                ? 'bg-brand-antiqueGold/20 text-brand-antiqueGoldDark'
+                : 'text-brand-espresso/40 hover:text-brand-espresso/60'
+            }`}
+            aria-pressed={isSizeChart}
+            aria-label={isSizeChart ? 'Unmark as size chart' : 'Mark as size chart'}
+          >
+            <span className="inline-flex items-center gap-1">
+              <AdminIcon name={isSizeChart ? 'check' : 'grid'} size={9} />
+              {isSizeChart ? 'Size chart' : 'Mark size chart'}
+            </span>
+          </button>
+          <span className="mt-0.5 block text-center text-[0.55rem] uppercase tracking-wider text-brand-espresso/40">
             Drag to reorder
           </span>
-        </button>
+        </div>
         <button
           type="button"
           onClick={() => onRemove(index)}
@@ -1035,8 +1099,10 @@ export default function ProductModal({
                         upload={p}
                         index={idx}
                         isPrimary={idx === 0}
+                        isSizeChart={p.isSizeChart ?? false}
                         onRemove={() => removeImage(idx)}
                         onMove={moveImage}
+                        onToggleSizeChart={toggleSizeChart}
                       />
                     ))}
                   </div>
