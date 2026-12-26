@@ -300,3 +300,4 @@ export async function getCategories(): Promise<string[]> {
   }
   return (data ?? []).map((c: any) => c.name);
 }
+
