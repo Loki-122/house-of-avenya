@@ -127,7 +127,6 @@ async function fetchProductContext(
   const { data: products, error: productError } = await supabase
     .from('products')
     .select(`*, category:categories(name, slug), images:product_images(*), details:product_details(*), care:product_care(*)`)
-    .eq('is_active', true)
     .eq(filterColumn, filterValue);
 
   if (productError) {
@@ -136,6 +135,9 @@ async function fetchProductContext(
   }
   const product = products?.[0];
   if (!product) return null;
+  if (!product.is_active) {
+    throw new Error('INACTIVE_PRODUCT');
+  }
 
   const [sizeResult, colourResult, variantResult] = await Promise.all([
     supabase
