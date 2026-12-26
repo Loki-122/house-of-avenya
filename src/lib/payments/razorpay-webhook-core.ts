@@ -425,7 +425,7 @@ async function processWebhookEvent(
       razorpayOrderId,
       effectivePaymentId,
     );
-    const { error } = await rpcWithRetries(async () =>
+    const { data, error } = await rpcWithRetries(async () =>
       await supabaseService.rpc('confirm_order_payment', {
         p_order_id: order.id,
         p_payment_id: effectivePaymentId,
@@ -438,6 +438,15 @@ async function processWebhookEvent(
         code: error.code,
       });
       return 'error';
+    }
+    const rpcStatus = (data as { status?: string } | null)?.status ?? null;
+    if (rpcStatus === 'confirmed_cart_not_cleared') {
+      logWebhook('confirm_cart_not_cleared', {
+        orderId: order.id,
+        reason: (data as { reason?: string } | null)?.reason ?? null,
+      });
+    } else if (rpcStatus === 'already_paid') {
+      logWebhook('confirm_already_paid', { orderId: order.id });
     }
     return 'confirm';
   }

@@ -67,6 +67,16 @@ export function verifyHttpResponse(input: {
             status: 200,
             body: { success: true, orderId, orderNumber: orderNumber ?? null },
           };
+        case 'confirmed_cart_not_cleared':
+          return {
+            status: 200,
+            body: {
+              success: true,
+              orderId,
+              orderNumber: orderNumber ?? null,
+              cartCleanupRequired: true,
+            },
+          };
         case 'refunded_no_change':
           return { status: 409, body: { error: 'This order has been refunded.' } };
         case 'reconciliation_required':

@@ -155,6 +155,12 @@ export async function POST(request: Request) {
       if (rpcStatus === 'reconciliation_required') {
         logVerify('confirm_reconciled', { orderId: order.id });
       }
+      if (rpcStatus === 'confirmed_cart_not_cleared') {
+        logVerify('confirm_cart_not_cleared', {
+          orderId: order.id,
+          reason: (data as { reason?: string } | null)?.reason ?? null,
+        });
+      }
     } else if (action.type === 'fail') {
       const { data, error } = await rpcWithRetries(async () =>
         await supabaseService.rpc('fail_order_payment', {

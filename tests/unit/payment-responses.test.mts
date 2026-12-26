@@ -141,3 +141,17 @@ test('verify confirm with unknown rpc status returns 500', () => {
   });
   assert.equal(res.status, 500);
 });
+
+test('verify confirm with rpc confirmed_cart_not_cleared returns 200 with cartCleanupRequired', () => {
+  const res = verifyHttpResponse({
+    action: { type: 'confirm', paymentId: 'pay_1' },
+    orderId: 'o1',
+    orderNumber: 'ORD-1',
+    rpcStatus: 'confirmed_cart_not_cleared',
+  });
+  assert.equal(res.status, 200);
+  assert.equal(res.body.success, true);
+  assert.equal(res.body.orderId, 'o1');
+  assert.equal(res.body.orderNumber, 'ORD-1');
+  assert.equal(res.body.cartCleanupRequired, true);
+});

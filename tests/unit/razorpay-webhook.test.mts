@@ -787,6 +787,122 @@ test('crash/retry scenario: processing event with expired lease is reclaimed and
   assert.ok(reclaimCall, 'expected attempt_count incremented to 2 during reclaim');
 });
 
+test('confirm_cart_not_cleared is treated as successful (no retry, no second order)', async () => {
+  const body = JSON.stringify({
+    id: EVENT_ID,
+    event: 'payment.captured',
+    payload: {
+      payment: { entity: { id: PAYMENT_ID, order_id: RAZORPAY_ORDER_ID } },
+    },
+  });
+  const { client, calls } = buildMockSupabase({
+    insertResult: { data: [{ id: 'claimed', status: 'processing' }], error: null },
+    orderResult: {
+      data: {
+        id: ORDER_ID,
+        user_id: 'user-1',
+        razorpay_order_id: RAZORPAY_ORDER_ID,
+        payment_status: 'pending',
+        status: 'pending',
+        total: 2500,
+        order_number: 'AVN-001',
+      },
+      error: null,
+    },
+    confirmResult: {
+      data: { status: 'confirmed_cart_not_cleared', reason: 'missing_or_invalid_cart_snapshots' },
+      error: null,
+    },
+  });
+  const sig = computeRazorpayWebhookSignature(WEBHOOK_SECRET, body);
+  const res = await handleWebhookCore(makeRequest(body, sig), buildDeps(client));
+
+  // Treat as successful: result is 'confirm', not 'error'
+  assert.equal(res.status, 200);
+  assert.equal(res.body.result, 'confirm');
+
+  // Only one confirm RPC call — no retry, no second order creation
+  const confirmCalls = calls.filter(
+    (c) => c.op === 'rpc' && c.name === 'confirm_order_payment',
+  );
+  assert.equal(confirmCalls.length, 1);
+
+  // No fail_order_payment RPC should be called
+  const failCalls = calls.filter((c) => c.op === 'rpc' && c.name === 'fail_order_payment');
+  assert.equal(failCalls.length, 0);
+});
+
+test('already_paid via webhook is idempotent and skipped without duplicate RPC', async () => {
+  const body = JSON.stringify({
+    id: EVENT_ID,
+    event: 'order.paid',
+    payload: {
+      order: { entity: { id: RAZORPAY_ORDER_ID, status: 'paid', amount: 2500, currency: 'INR' } },
+    },
+  });
+  const { client, calls } = buildMockSupabase({
+    insertResult: { data: [{ id: 'claimed', status: 'processing' }], error: null },
+    orderResult: {
+      data: {
+        id: ORDER_ID,
+        user_id: 'user-1',
+        razorpay_order_id: RAZORPAY_ORDER_ID,
+        razorpay_payment_id: PAYMENT_ID,
+        payment_status: 'paid',
+        status: 'confirmed',
+        total: 2500,
+        order_number: 'AVN-001',
+      },
+      error: null,
+    },
+  });
+  const sig = computeRazorpayWebhookSignature(WEBHOOK_SECRET, body);
+  const res = await handleWebhookCore(makeRequest(body, sig), buildDeps(client));
+
+  assert.equal(res.status, 200);
+  assert.equal(res.body.result, 'skip');
+
+  // Order already paid locally → no RPC call at all (idempotent)
+  const rpcCalls = calls.filter((c) => c.op === 'rpc');
+  assert.equal(rpcCalls.length, 0);
+});
+
+test('confirmed status from webhook results in confirm with single RPC call', async () => {
+  const body = JSON.stringify({
+    id: EVENT_ID,
+    event: 'payment.captured',
+    payload: {
+      payment: { entity: { id: PAYMENT_ID, order_id: RAZORPAY_ORDER_ID } },
+    },
+  });
+  const { client, calls } = buildMockSupabase({
+    insertResult: { data: [{ id: 'claimed', status: 'processing' }], error: null },
+    orderResult: {
+      data: {
+        id: ORDER_ID,
+        user_id: 'user-1',
+        razorpay_order_id: RAZORPAY_ORDER_ID,
+        payment_status: 'pending',
+        status: 'pending',
+        total: 2500,
+        order_number: 'AVN-001',
+      },
+      error: null,
+    },
+    confirmResult: { data: { status: 'confirmed' }, error: null },
+  });
+  const sig = computeRazorpayWebhookSignature(WEBHOOK_SECRET, body);
+  const res = await handleWebhookCore(makeRequest(body, sig), buildDeps(client));
+
+  assert.equal(res.status, 200);
+  assert.equal(res.body.result, 'confirm');
+
+  const confirmCalls = calls.filter(
+    (c) => c.op === 'rpc' && c.name === 'confirm_order_payment',
+  );
+  assert.equal(confirmCalls.length, 1);
+});
+
 test('duplicate event after completion returns duplicate_completed', async () => {
   const body = JSON.stringify({
     id: EVENT_ID,
