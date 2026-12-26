@@ -219,7 +219,51 @@ export async function getOrCreateRazorpayOrder(input: {
     let existing: ProviderOrderSnapshot;
     try {
       existing = await gateway.fetchById(claim.razorpayOrderId);
-    } catch {
+    } catch (error) {
+      const providerError = (error ?? {}) as Record<string, unknown>;
+      const nestedError = (providerError.error ?? {}) as Record<string, unknown>;
+      const status =
+        typeof providerError.statusCode === 'number'
+          ? providerError.statusCode
+          : typeof providerError.status === 'number'
+            ? providerError.status
+            : undefined;
+      const code =
+        typeof nestedError.code === 'string'
+          ? nestedError.code
+          : typeof providerError.code === 'string'
+            ? providerError.code
+            : undefined;
+      const rawDescription =
+        typeof nestedError.description === 'string'
+          ? nestedError.description
+          : typeof providerError.description === 'string'
+            ? providerError.description
+            : error instanceof Error
+              ? error.message
+              : 'unknown';
+      const description = String(rawDescription)
+        .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '[redacted-email]')
+        .replace(/\+?\d[\d\s\-()]{7,}\d/g, '[redacted-phone]')
+        .replace(/rzp_(live|test)_[A-Za-z0-9]+/g, '[redacted-key]')
+        .replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, '[redacted-uuid]')
+        .slice(0, 200);
+      const isTimeout =
+        code === 'ETIMEDOUT' ||
+        /timeout|ETIMEDOUT|ECONNRESET/i.test(description);
+      const isNetwork =
+        code === 'ENOTFOUND' ||
+        code === 'ECONNREFUSED' ||
+        /ENOTFOUND|ECONNREFUSED|EAI_AGAIN|network/i.test(description);
+      const isAuth = status === 401 || status === 403;
+      console.error('[razorpay][create_order] fetch existing order failed', {
+        status,
+        code,
+        description,
+        isTimeout,
+        isNetwork,
+        isAuth,
+      });
       return { status: 'retryable_error' };
     }
     if (
@@ -266,7 +310,51 @@ export async function getOrCreateRazorpayOrder(input: {
   ): Promise<ProviderOrderSnapshot[] | null> => {
     try {
       return await gateway.findByReceipt(receipt);
-    } catch {
+    } catch (error) {
+      const providerError = (error ?? {}) as Record<string, unknown>;
+      const nestedError = (providerError.error ?? {}) as Record<string, unknown>;
+      const status =
+        typeof providerError.statusCode === 'number'
+          ? providerError.statusCode
+          : typeof providerError.status === 'number'
+            ? providerError.status
+            : undefined;
+      const code =
+        typeof nestedError.code === 'string'
+          ? nestedError.code
+          : typeof providerError.code === 'string'
+            ? providerError.code
+            : undefined;
+      const rawDescription =
+        typeof nestedError.description === 'string'
+          ? nestedError.description
+          : typeof providerError.description === 'string'
+            ? providerError.description
+            : error instanceof Error
+              ? error.message
+              : 'unknown';
+      const description = String(rawDescription)
+        .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '[redacted-email]')
+        .replace(/\+?\d[\d\s\-()]{7,}\d/g, '[redacted-phone]')
+        .replace(/rzp_(live|test)_[A-Za-z0-9]+/g, '[redacted-key]')
+        .replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, '[redacted-uuid]')
+        .slice(0, 200);
+      const isTimeout =
+        code === 'ETIMEDOUT' ||
+        /timeout|ETIMEDOUT|ECONNRESET/i.test(description);
+      const isNetwork =
+        code === 'ENOTFOUND' ||
+        code === 'ECONNREFUSED' ||
+        /ENOTFOUND|ECONNREFUSED|EAI_AGAIN|network/i.test(description);
+      const isAuth = status === 401 || status === 403;
+      console.error('[razorpay][create_order] findByReceipt failed', {
+        status,
+        code,
+        description,
+        isTimeout,
+        isNetwork,
+        isAuth,
+      });
       return null;
     }
   };
@@ -327,10 +415,53 @@ export async function getOrCreateRazorpayOrder(input: {
       orderId,
       orderNumber,
     });
-  } catch {
+  } catch (error) {
     // The provider may have accepted the create request even if its response
     // was lost. A retry may only recover it; the durable claim never authorizes
     // another create request after this dispatch.
+    const providerError = (error ?? {}) as Record<string, unknown>;
+    const nestedError = (providerError.error ?? {}) as Record<string, unknown>;
+    const status =
+      typeof providerError.statusCode === 'number'
+        ? providerError.statusCode
+        : typeof providerError.status === 'number'
+          ? providerError.status
+          : undefined;
+    const code =
+      typeof nestedError.code === 'string'
+        ? nestedError.code
+        : typeof providerError.code === 'string'
+          ? providerError.code
+          : undefined;
+    const rawDescription =
+      typeof nestedError.description === 'string'
+        ? nestedError.description
+        : typeof providerError.description === 'string'
+          ? providerError.description
+          : error instanceof Error
+            ? error.message
+            : 'unknown';
+    const description = String(rawDescription)
+      .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '[redacted-email]')
+      .replace(/\+?\d[\d\s\-()]{7,}\d/g, '[redacted-phone]')
+      .replace(/rzp_(live|test)_[A-Za-z0-9]+/g, '[redacted-key]')
+      .slice(0, 200);
+    const isTimeout =
+      code === 'ETIMEDOUT' ||
+      /timeout|ETIMEDOUT|ECONNRESET/i.test(description);
+    const isNetwork =
+      code === 'ENOTFOUND' ||
+      code === 'ECONNREFUSED' ||
+      /ENOTFOUND|ECONNREFUSED|EAI_AGAIN|network/i.test(description);
+    const isAuth = status === 401 || status === 403;
+    console.error('[razorpay][create_order] provider create failed', {
+      status,
+      code,
+      description,
+      isTimeout,
+      isNetwork,
+      isAuth,
+    });
     const recovered = await findAndAdopt(receipt, false);
     return recovered ?? { status: 'retryable_error' };
   }

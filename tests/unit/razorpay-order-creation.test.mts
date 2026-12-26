@@ -483,3 +483,79 @@ test('provider amount or receipt mismatches require reconciliation, never a new 
   assert.equal(reconciliationCalls, 1);
   assert.equal(createCalls, 0);
 });
+
+test('provider failure does not abandon or release the claim', async () => {
+  let createCalls = 0;
+  let finalizeCalls = 0;
+
+  const result = await getOrCreateRazorpayOrder({
+    orderId,
+    userId,
+    store: makeStore(claim, () => finalizeCalls++),
+    gateway: makeGateway({
+      async findByReceipt() {
+        return [];
+      },
+      async create() {
+        createCalls++;
+        throw new Error('simulated provider timeout');
+      },
+    }),
+  });
+
+  assert.deepEqual(result, { status: 'retryable_error' });
+  assert.equal(createCalls, 1);
+  assert.equal(finalizeCalls, 0);
+});
+
+test('ambiguous provider outcome cannot trigger another create request', async () => {
+  let createCalls = 0;
+  let finalizeCalls = 0;
+
+  const result = await getOrCreateRazorpayOrder({
+    orderId,
+    userId,
+    store: makeStore(claim, () => finalizeCalls++),
+    gateway: makeGateway({
+      async findByReceipt() {
+        return [providerOrder, { ...providerOrder, id: 'order_provider_2' }];
+      },
+      async create() {
+        createCalls++;
+        return providerOrder;
+      },
+    }),
+  });
+
+  assert.deepEqual(result, { status: 'reconciliation_required' });
+  assert.equal(createCalls, 0);
+  assert.equal(finalizeCalls, 0);
+});
+
+test('provider failure with a delayed matching order recovers without a second create', async () => {
+  let createCalls = 0;
+  let finalizeCalls = 0;
+  let lookups = 0;
+
+  const result = await getOrCreateRazorpayOrder({
+    orderId,
+    userId,
+    store: makeStore(claim, () => finalizeCalls++),
+    gateway: makeGateway({
+      async findByReceipt(receipt) {
+        if (receipt !== claim.receipt) return [];
+        lookups++;
+        return lookups === 1 ? [] : [providerOrder];
+      },
+      async create() {
+        createCalls++;
+        throw new Error('simulated lost provider response');
+      },
+    }),
+  });
+
+  assert.equal(result.status, 'ready');
+  assert.equal(createCalls, 1);
+  assert.equal(finalizeCalls, 1);
+  assert.equal(lookups, 2);
+});

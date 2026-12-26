@@ -67,6 +67,16 @@ export function verifyHttpResponse(input: {
             status: 200,
             body: { success: true, orderId, orderNumber: orderNumber ?? null },
           };
+        case 'confirmed_cart_not_cleared':
+          return {
+            status: 200,
+            body: {
+              success: true,
+              orderId,
+              orderNumber: orderNumber ?? null,
+              cartCleanupRequired: true,
+            },
+          };
         case 'refunded_no_change':
           return { status: 409, body: { error: 'This order has been refunded.' } };
         case 'reconciliation_required':
@@ -75,6 +85,33 @@ export function verifyHttpResponse(input: {
           return { status: 500, body: { error: 'Failed to confirm order' } };
       }
   }
+}
+
+export type CartCleanupStatus =
+  | 'cleaned'
+  | 'no_matching_rows'
+  | 'retryable_failure'
+  | 'manual_recovery_required'
+  | 'order_not_paid';
+
+export function classifyCleanupResult(data: unknown, error: unknown): CartCleanupStatus {
+  if (error) {
+    return 'retryable_failure';
+  }
+  const status = (data as { status?: string } | null)?.status ?? null;
+  const reason = (data as { reason?: string } | null)?.reason ?? null;
+  if (status === 'cleanup_completed') {
+    const deleted = (data as { deleted_count?: number } | null)?.deleted_count ?? 0;
+    return deleted > 0 ? 'cleaned' : 'no_matching_rows';
+  }
+  if (status === 'cleanup_not_needed') {
+    if (reason === 'order_not_paid') {
+      return 'order_not_paid';
+    }
+    // missing_or_invalid_cart_snapshots or empty_cart_snapshots
+    return 'manual_recovery_required';
+  }
+  return 'retryable_failure';
 }
 
 export type ExpireRpc =

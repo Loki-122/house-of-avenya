@@ -7,7 +7,7 @@ import {
   planVerifyOutcome,
   reconcileOrderAttempts,
 } from '@/lib/payments/razorpay-reconcile';
-import { verifyHttpResponse } from '@/lib/payments/payment-responses';
+import { verifyHttpResponse, classifyCleanupResult, type CartCleanupStatus } from '@/lib/payments/payment-responses';
 import { computeRazorpaySignature, verifyRazorpaySignature } from '@/lib/payments/payment-security';
 import { rpcWithRetries } from '@/lib/payments/db-retry';
 import { resolveRazorpayConfiguration } from '@/lib/payments/razorpay-config';
@@ -78,7 +78,20 @@ export async function POST(request: Request) {
 
     // Terminal local states: never overwrite.
     if (order.payment_status === 'paid') {
-      return NextResponse.json({ success: true, alreadyPaid: true, orderId: order.id });
+      // Payment already confirmed; attempt idempotent cart cleanup and
+      // surface the result so the caller knows whether the cart was cleared.
+      const { data: cleanupData, error: cleanupError } = await rpcWithRetries(async () =>
+        await supabaseService.rpc('cleanup_cart_for_paid_order', {
+          p_order_id: order.id,
+        }),
+      );
+      const cleanupStatus = classifyCleanupResult(cleanupData, cleanupError);
+      return NextResponse.json({
+        success: true,
+        alreadyPaid: true,
+        orderId: order.id,
+        cartCleanupStatus: cleanupStatus,
+      });
     }
     if (order.payment_status === 'refunded') {
       return NextResponse.json({ error: 'This order has been refunded.' }, { status: 409 });
@@ -128,6 +141,7 @@ export async function POST(request: Request) {
 
     // Execute the terminal RPC (if any) and capture its status for the response.
     let rpcStatus: string | null = null;
+    let cartCleanupStatus: CartCleanupStatus | null = null;
 
     if (action.type === 'confirm') {
       // Signature for the captured payment (server-computed; never trusted
@@ -154,6 +168,41 @@ export async function POST(request: Request) {
       rpcStatus = (data as { status?: string } | null)?.status ?? null;
       if (rpcStatus === 'reconciliation_required') {
         logVerify('confirm_reconciled', { orderId: order.id });
+      }
+      if (rpcStatus === 'confirmed_cart_not_cleared') {
+        logVerify('confirm_cart_not_cleared', {
+          orderId: order.id,
+          reason: (data as { reason?: string } | null)?.reason ?? null,
+        });
+        // Attempt idempotent cart cleanup for the already-paid order.
+        const { data: cleanupData, error: cleanupError } = await rpcWithRetries(async () =>
+          await supabaseService.rpc('cleanup_cart_for_paid_order', {
+            p_order_id: order.id,
+          }),
+        );
+        cartCleanupStatus = classifyCleanupResult(cleanupData, cleanupError);
+        if (cleanupError) {
+          logVerify('cart_cleanup_failed', {
+            orderId: order.id,
+            code: cleanupError.code,
+          });
+        }
+      }
+      if (rpcStatus === 'already_paid') {
+        // Payment was already confirmed; attempt cleanup separately so we
+        // can surface the result to the caller.
+        const { data: cleanupData, error: cleanupError } = await rpcWithRetries(async () =>
+          await supabaseService.rpc('cleanup_cart_for_paid_order', {
+            p_order_id: order.id,
+          }),
+        );
+        cartCleanupStatus = classifyCleanupResult(cleanupData, cleanupError);
+        if (cleanupError) {
+          logVerify('cart_cleanup_failed', {
+            orderId: order.id,
+            code: cleanupError.code,
+          });
+        }
       }
     } else if (action.type === 'fail') {
       const { data, error } = await rpcWithRetries(async () =>
@@ -186,6 +235,10 @@ export async function POST(request: Request) {
       orderNumber: order.order_number,
       rpcStatus,
     });
+    // Surface cart cleanup status when available.
+    if (cartCleanupStatus) {
+      (response.body as Record<string, unknown>).cartCleanupStatus = cartCleanupStatus;
+    }
     return NextResponse.json(response.body, { status: response.status });
   } catch {
     logVerify('unexpected', {});

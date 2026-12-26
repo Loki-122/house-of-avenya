@@ -372,8 +372,47 @@ async function processWebhookEvent(
     return 'skip';
   }
 
-  // Terminal local states: never overwrite.
+  // Terminal local states: never overwrite payment status.
   if (order.payment_status === 'paid') {
+    // Payment already confirmed; ensure cart cleanup is attempted (idempotent)
+    // in case a previous confirmation left the cart uncleared
+    // (confirmed_cart_not_cleared). Cleanup failure is non-fatal for the
+    // payment itself but prevents marking this event as completed so it can
+    // be retried.
+    if (eventType === 'payment.captured' || eventType === 'order.paid') {
+      const { data: cleanupData, error: cleanupError } = await rpcWithRetries(async () =>
+        await supabaseService.rpc('cleanup_cart_for_paid_order', {
+          p_order_id: order.id,
+        }),
+      );
+      if (cleanupError) {
+        logWebhook('cart_cleanup_failed', {
+          orderId: order.id,
+          eventType,
+          code: cleanupError.code,
+        });
+        return 'error';
+      }
+      const cleanupStatus = (cleanupData as { status?: string } | null)?.status ?? null;
+      const cleanupReason = (cleanupData as { reason?: string } | null)?.reason ?? null;
+      if (cleanupStatus === 'cleanup_not_needed' && cleanupReason === 'missing_or_invalid_cart_snapshots') {
+        logWebhook('manual_recovery_required', {
+          orderId: order.id,
+          eventType,
+          reason: cleanupReason,
+        });
+      }
+      if (cleanupStatus === 'cleanup_completed') {
+        const deleted = (cleanupData as { deleted_count?: number } | null)?.deleted_count ?? 0;
+        if (deleted === 0) {
+          logWebhook('no_matching_rows', {
+            orderId: order.id,
+            eventType,
+            reason: 'snapshot_rows_modified_or_missing',
+          });
+        }
+      }
+    }
     logWebhook('already_paid', { orderId: order.id, eventType });
     return 'skip';
   }
@@ -425,7 +464,7 @@ async function processWebhookEvent(
       razorpayOrderId,
       effectivePaymentId,
     );
-    const { error } = await rpcWithRetries(async () =>
+    const { data, error } = await rpcWithRetries(async () =>
       await supabaseService.rpc('confirm_order_payment', {
         p_order_id: order.id,
         p_payment_id: effectivePaymentId,
@@ -438,6 +477,48 @@ async function processWebhookEvent(
         code: error.code,
       });
       return 'error';
+    }
+    const rpcStatus = (data as { status?: string } | null)?.status ?? null;
+    if (rpcStatus === 'confirmed_cart_not_cleared') {
+      logWebhook('confirm_cart_not_cleared', {
+        orderId: order.id,
+        reason: (data as { reason?: string } | null)?.reason ?? null,
+      });
+      // The order is now paid but the cart was not cleared (snapshots missing
+      // or invalid). Attempt idempotent cart cleanup via the dedicated RPC.
+      // If cleanup fails, return 'error' so the webhook event is marked failed
+      // and can be retried — it must NOT be treated as completed.
+      const { data: cleanupData, error: cleanupError } = await rpcWithRetries(async () =>
+        await supabaseService.rpc('cleanup_cart_for_paid_order', {
+          p_order_id: order.id,
+        }),
+      );
+      if (cleanupError) {
+        logWebhook('cart_cleanup_failed', {
+          orderId: order.id,
+          code: cleanupError.code,
+        });
+        return 'error';
+      }
+      const cleanupStatus = (cleanupData as { status?: string } | null)?.status ?? null;
+      const cleanupReason = (cleanupData as { reason?: string } | null)?.reason ?? null;
+      if (cleanupStatus === 'cleanup_not_needed' && cleanupReason === 'missing_or_invalid_cart_snapshots') {
+        logWebhook('manual_recovery_required', {
+          orderId: order.id,
+          reason: cleanupReason,
+        });
+      }
+      if (cleanupStatus === 'cleanup_completed') {
+        const deleted = (cleanupData as { deleted_count?: number } | null)?.deleted_count ?? 0;
+        if (deleted === 0) {
+          logWebhook('no_matching_rows', {
+            orderId: order.id,
+            reason: 'snapshot_rows_modified_or_missing',
+          });
+        }
+      }
+    } else if (rpcStatus === 'already_paid') {
+      logWebhook('confirm_already_paid', { orderId: order.id });
     }
     return 'confirm';
   }

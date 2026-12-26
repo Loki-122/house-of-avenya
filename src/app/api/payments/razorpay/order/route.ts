@@ -226,6 +226,9 @@ export async function POST(request: Request) {
           { status: 409 },
         );
       }
+      if (resolution.status === 'retryable_error') {
+        console.warn('[razorpay][create_order] retryable_error (no recovered provider order)');
+      }
       return NextResponse.json(
         { error: 'Payment service is temporarily unavailable. Please retry shortly.' },
         { status: 503, headers: { 'Retry-After': '120' } },
