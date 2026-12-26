@@ -132,7 +132,7 @@ async function fetchProductContext(
 
   if (productError) {
     console.error('Error fetching product:', productError);
-    return null;
+    throw productError;
   }
   const product = products?.[0];
   if (!product) return null;
@@ -155,7 +155,7 @@ async function fetchProductContext(
       colour: colourResult.error,
       variant: variantResult.error,
     });
-    return null;
+    throw new Error('Failed to fetch product context relations');
   }
 
   const sizes = (sizeResult.data ?? []).map((r: any) => ({
