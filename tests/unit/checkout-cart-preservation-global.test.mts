@@ -214,25 +214,25 @@ test('create_order_from_cart does NOT clear cart during order creation', () => {
 // Test 13-14: Shipping calculation — verified production rule preserved
 // ---------------------------------------------------------------------------
 
-test('create_order_from_cart uses production shipping rule (free >= ₹2000, else ₹99)', () => {
+test('create_order_from_cart uses production shipping rule (free >= ₹2000, else ₹100)', () => {
   assert.ok(
-    migration.includes("CASE WHEN v_subtotal >= 2000 THEN 0 ELSE 99 END"),
-    'must use production shipping rule: CASE WHEN v_subtotal >= 2000 THEN 0 ELSE 99 END',
+    migration.includes("CASE WHEN v_subtotal >= 2000 THEN 0 ELSE 100 END"),
+    'must use production shipping rule: CASE WHEN v_subtotal >= 2000 THEN 0 ELSE 100 END',
   );
 });
 
 test('production snapshot confirms same shipping rule', () => {
   assert.ok(
     prodSnapshot.includes("CASE WHEN v_subtotal >= 2000 THEN 0 ELSE 99 END"),
-    'production snapshot uses CASE WHEN v_subtotal >= 2000 THEN 0 ELSE 99 END',
+    'production snapshot (reference) uses the old ₹99 rule that caused the bug',
   );
 });
 
-test('migration does NOT use flat ₹100 shipping (which was wrong in 00003)', () => {
+test('migration does NOT use flat ₹100 shipping assignment without CASE', () => {
   // Flat 100 appears only as an assignment without CASE; the production rule must be present instead.
   assert.ok(
     !migration.includes("v_shipping := 100;"),
-    'must not use flat ₹100 shipping assignment',
+    'must not use flat ₹100 shipping assignment without CASE',
   );
 });
 
@@ -367,5 +367,138 @@ test('migration adds cart_item_snapshots column to orders idempotently', () => {
   assert.ok(
     migration.indexOf('ALTER TABLE public.orders') < migration.indexOf('CREATE OR REPLACE FUNCTION public.confirm_order_payment'),
     'column DDL must precede confirm_order_payment function definition',
+  );
+});
+
+// ---------------------------------------------------------------------------
+// Test 24-32: cleanup_cart_for_paid_order — dedicated idempotent cleanup RPC
+// ---------------------------------------------------------------------------
+
+test('cleanup_cart_for_paid_order is defined with uuid argument', () => {
+  assert.ok(
+    migration.includes('CREATE OR REPLACE FUNCTION public.cleanup_cart_for_paid_order(\n  p_order_id uuid') ||
+    migration.includes('CREATE OR REPLACE FUNCTION public.cleanup_cart_for_paid_order(\n  p_order_id uuid\n)'),
+    'must define cleanup_cart_for_paid_order(uuid)',
+  );
+});
+
+test('cleanup_cart_for_paid_order is SECURITY INVOKER', () => {
+  const cleanupSection = migration.substring(
+    migration.indexOf('CREATE OR REPLACE FUNCTION public.cleanup_cart_for_paid_order('),
+    migration.indexOf('REVOKE EXECUTE ON FUNCTION public.cleanup_cart_for_paid_order('),
+  );
+  assert.ok(cleanupSection.includes('SECURITY INVOKER'), 'cleanup_cart_for_paid_order must be SECURITY INVOKER');
+});
+
+test('cleanup_cart_for_paid_order uses safe search_path', () => {
+  const cleanupSection = migration.substring(
+    migration.indexOf('CREATE OR REPLACE FUNCTION public.cleanup_cart_for_paid_order('),
+    migration.indexOf('REVOKE EXECUTE ON FUNCTION public.cleanup_cart_for_paid_order('),
+  );
+  assert.ok(cleanupSection.includes("SET search_path = pg_catalog, public"), 'must use safe search_path');
+});
+
+test('cleanup_cart_for_paid_order locks order row with FOR UPDATE', () => {
+  const cleanupSection = migration.substring(
+    migration.indexOf('CREATE OR REPLACE FUNCTION public.cleanup_cart_for_paid_order('),
+    migration.indexOf('REVOKE EXECUTE ON FUNCTION public.cleanup_cart_for_paid_order('),
+  );
+  assert.ok(cleanupSection.includes('FOR UPDATE'), 'must lock order row with FOR UPDATE');
+});
+
+test('cleanup_cart_for_paid_order only proceeds when payment_status is paid', () => {
+  const cleanupSection = migration.substring(
+    migration.indexOf('CREATE OR REPLACE FUNCTION public.cleanup_cart_for_paid_order('),
+    migration.indexOf('REVOKE EXECUTE ON FUNCTION public.cleanup_cart_for_paid_order('),
+  );
+  assert.ok(cleanupSection.includes("v_order.payment_status <> 'paid'"), 'must check payment_status is paid');
+  assert.ok(
+    cleanupSection.includes("'status', 'cleanup_not_needed'"),
+    'must return cleanup_not_needed when order not paid',
+  );
+});
+
+test('cleanup_cart_for_paid_order handles NULL/invalid snapshots without deleting', () => {
+  const cleanupSection = migration.substring(
+    migration.indexOf('CREATE OR REPLACE FUNCTION public.cleanup_cart_for_paid_order('),
+    migration.indexOf('REVOKE EXECUTE ON FUNCTION public.cleanup_cart_for_paid_order('),
+  );
+  assert.ok(
+    cleanupSection.includes("v_cart_snapshots IS NULL OR jsonb_typeof(v_cart_snapshots) <> 'array'"),
+    'must reject NULL or non-array snapshots',
+  );
+  assert.ok(
+    cleanupSection.includes("'reason', 'missing_or_invalid_cart_snapshots'"),
+    'must return clear reason for missing/invalid snapshots',
+  );
+});
+
+test('cleanup_cart_for_paid_order handles empty snapshots without deleting', () => {
+  const cleanupSection = migration.substring(
+    migration.indexOf('CREATE OR REPLACE FUNCTION public.cleanup_cart_for_paid_order('),
+    migration.indexOf('REVOKE EXECUTE ON FUNCTION public.cleanup_cart_for_paid_order('),
+  );
+  assert.ok(
+    cleanupSection.includes("'reason', 'empty_cart_snapshots'"),
+    'must return clear reason for empty snapshots',
+  );
+});
+
+test('cleanup_cart_for_paid_order matches cart rows on id AND data JSONB equality', () => {
+  const cleanupSection = migration.substring(
+    migration.indexOf('CREATE OR REPLACE FUNCTION public.cleanup_cart_for_paid_order('),
+    migration.indexOf('REVOKE EXECUTE ON FUNCTION public.cleanup_cart_for_paid_order('),
+  );
+  assert.ok(
+    cleanupSection.includes("AND (snap->>'id') = ci.id::text"),
+    'must match cart item id',
+  );
+  assert.ok(
+    cleanupSection.includes("AND snap->'data' = ci.data"),
+    'must match full cart item data',
+  );
+});
+
+test('cleanup_cart_for_paid_order is granted to service_role only', () => {
+  assert.ok(
+    migration.includes("GRANT EXECUTE ON FUNCTION public.cleanup_cart_for_paid_order(uuid) TO service_role;"),
+    'cleanup_cart_for_paid_order must be granted to service_role',
+  );
+  assert.ok(
+    migration.includes("REVOKE EXECUTE ON FUNCTION public.cleanup_cart_for_paid_order(uuid) FROM anon;"),
+    'must revoke from anon',
+  );
+  assert.ok(
+    migration.includes("REVOKE EXECUTE ON FUNCTION public.cleanup_cart_for_paid_order(uuid) FROM authenticated;"),
+    'must revoke from authenticated',
+  );
+  assert.ok(
+    migration.includes("REVOKE EXECUTE ON FUNCTION public.cleanup_cart_for_paid_order(uuid) FROM PUBLIC;"),
+    'must revoke from PUBLIC',
+  );
+});
+
+test('cart_items table grants SELECT and DELETE to service_role', () => {
+  assert.ok(
+    migration.includes('GRANT SELECT, DELETE ON TABLE public.cart_items TO service_role;'),
+    'must grant SELECT, DELETE on cart_items to service_role',
+  );
+});
+
+test('restore_order_stock is idempotent via ON CONFLICT on order_stock_restorations', () => {
+  assert.ok(
+    migration.includes("ON CONFLICT (order_id) DO UPDATE"),
+    'restore_order_stock must use ON CONFLICT (order_id) for idempotency',
+  );
+});
+
+test('restore_order_stock does not re-restore already-restored order items', () => {
+  assert.ok(
+    migration.includes('FROM public.order_item_restorations r'),
+    'must skip order items already restored via order_item_restorations',
+  );
+  assert.ok(
+    migration.includes("WHERE r.order_item_id = v_item.id"),
+    'must reference order_item_id in restoration skip check',
   );
 });

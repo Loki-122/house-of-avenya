@@ -47,6 +47,7 @@ function buildMockSupabase(scenario: {
   orderResult?: { data: unknown; error: unknown };
   confirmResult?: { data: unknown; error: unknown };
   failResult?: { data: unknown; error: unknown };
+  cleanupResult?: { data: unknown; error: unknown };
   updateResult?: { error: unknown };
   rpcThrows?: boolean;
   insertThrows?: boolean;
@@ -133,6 +134,9 @@ function buildMockSupabase(scenario: {
       }
       if (name === 'fail_order_payment') {
         return scenario.failResult ?? { data: { status: 'failed' }, error: null };
+      }
+      if (name === 'cleanup_cart_for_paid_order') {
+        return scenario.cleanupResult ?? { data: null, error: null };
       }
       return { data: null, error: null };
     },
@@ -355,7 +359,11 @@ test('order.paid and payment.captured for same payment do not confirm twice', as
   assert.equal(res2.status, 200);
   assert.equal(res2.body.result, 'skip');
   // No confirm RPC should be called because order is already paid
-  assert.equal(calls2.filter((c) => c.op === 'rpc').length, 0);
+  const confirmCalls2 = calls2.filter((c) => c.op === 'rpc' && c.name === 'confirm_order_payment');
+  assert.equal(confirmCalls2.length, 0);
+  // Cleanup RPC is invoked for already-paid confirm-type events (idempotent)
+  const cleanupCalls2 = calls2.filter((c) => c.op === 'rpc' && c.name === 'cleanup_cart_for_paid_order');
+  assert.equal(cleanupCalls2.length, 1);
 });
 
 test('valid payment.failed fails the order and returns 200', async () => {
@@ -441,7 +449,9 @@ test('active processing lease skips concurrent duplicate', async () => {
   const res = await handleWebhookCore(makeRequest(body, sig), buildDeps(client));
   assert.equal(res.status, 200);
   assert.equal(res.body.claim, 'duplicate_processing');
-  assert.equal(calls.find((c) => c.op === 'rpc'), undefined);
+
+  const rpcCall = calls.find((c) => c.op === 'rpc');
+  assert.equal(rpcCall, undefined);
 });
 
 test('expired processing lease is reclaimed for retry', async () => {
@@ -679,7 +689,12 @@ test('already paid order is not regressed and returns 200', async () => {
   const res = await handleWebhookCore(makeRequest(body, sig), buildDeps(client));
   assert.equal(res.status, 200);
   assert.equal(res.body.result, 'skip');
-  assert.equal(calls.find((c) => c.op === 'rpc'), undefined);
+  const cleanupCalls = calls.filter((c) => c.op === 'rpc' && c.name === 'cleanup_cart_for_paid_order');
+  assert.equal(cleanupCalls.length, 1);
+  assert.equal((cleanupCalls[0].params as { p_order_id: string }).p_order_id, ORDER_ID);
+
+  const confirmCalls = calls.filter((c) => c.op === 'rpc' && c.name === 'confirm_order_payment');
+  assert.equal(confirmCalls.length, 0);
 });
 
 test('database RPC error returns 500 and marks event failed', async () => {
@@ -862,9 +877,21 @@ test('already_paid via webhook is idempotent and skipped without duplicate RPC',
   assert.equal(res.status, 200);
   assert.equal(res.body.result, 'skip');
 
-  // Order already paid locally → no RPC call at all (idempotent)
-  const rpcCalls = calls.filter((c) => c.op === 'rpc');
-  assert.equal(rpcCalls.length, 0);
+  // Order already paid locally → no confirm RPC (idempotent)
+  const confirmCalls = calls.filter(
+    (c) => c.op === 'rpc' && c.name === 'confirm_order_payment',
+  );
+  assert.equal(confirmCalls.length, 0);
+
+  // Cleanup RPC is invoked for already-paid confirm-type events
+  const cleanupCalls = calls.filter(
+    (c) => c.op === 'rpc' && c.name === 'cleanup_cart_for_paid_order',
+  );
+  assert.equal(cleanupCalls.length, 1);
+  assert.equal(
+    (cleanupCalls[0].params as { p_order_id: string }).p_order_id,
+    ORDER_ID,
+  );
 });
 
 test('confirmed status from webhook results in confirm with single RPC call', async () => {
@@ -946,4 +973,91 @@ test('duplicate event after completion returns duplicate_completed', async () =>
   assert.equal(res2.status, 200);
   assert.equal(res2.body.claim, 'duplicate_completed');
   assert.equal(calls2.find((c) => c.op === 'rpc'), undefined);
+});
+
+
+test('cleanup_cart_for_paid_order is called for already-paid confirm-type webhook events', async () => {
+  const body = JSON.stringify({
+    id: EVENT_ID,
+    event: 'payment.captured',
+    payload: {
+      payment: { entity: { id: PAYMENT_ID, order_id: RAZORPAY_ORDER_ID } },
+    },
+  });
+  const sig = computeRazorpayWebhookSignature(WEBHOOK_SECRET, body);
+  const { client, calls } = buildMockSupabase({
+    insertResult: { data: [{ id: 'claimed', status: 'processing' }], error: null },
+    orderResult: {
+      data: {
+        id: ORDER_ID,
+        user_id: 'user-1',
+        razorpay_order_id: RAZORPAY_ORDER_ID,
+        payment_status: 'paid',
+        status: 'confirmed',
+        total: 2500,
+        order_number: 'AVN-001',
+      },
+      error: null,
+    },
+  });
+  const res = await handleWebhookCore(makeRequest(body, sig), buildDeps(client));
+
+  assert.equal(res.status, 200);
+  assert.equal(res.body.result, 'skip');
+
+  const cleanupCalls = calls.filter(
+    (c) => c.op === 'rpc' && c.name === 'cleanup_cart_for_paid_order',
+  );
+  assert.equal(cleanupCalls.length, 1);
+  assert.equal(
+    (cleanupCalls[0].params as { p_order_id: string }).p_order_id,
+    ORDER_ID,
+  );
+
+  const confirmCalls = calls.filter(
+    (c) => c.op === 'rpc' && c.name === 'confirm_order_payment',
+  );
+  assert.equal(confirmCalls.length, 0);
+});
+
+test('cleanup failure after confirmed_cart_not_cleared marks event as failed for retry', async () => {
+  const body = JSON.stringify({
+    id: EVENT_ID,
+    event: 'payment.captured',
+    payload: {
+      payment: { entity: { id: PAYMENT_ID, order_id: RAZORPAY_ORDER_ID } },
+    },
+  });
+  const { client, calls } = buildMockSupabase({
+    insertResult: { data: [{ id: 'claimed', status: 'processing' }], error: null },
+    orderResult: {
+      data: {
+        id: ORDER_ID,
+        user_id: 'user-1',
+        razorpay_order_id: RAZORPAY_ORDER_ID,
+        payment_status: 'pending',
+        status: 'pending',
+        total: 2500,
+        order_number: 'AVN-001',
+      },
+      error: null,
+    },
+    confirmResult: {
+      data: { status: 'confirmed_cart_not_cleared', reason: 'missing_or_invalid_cart_snapshots' },
+      error: null,
+    },
+    cleanupResult: { data: null, error: { code: '40P01', message: 'deadlock' } },
+  });
+  const sig = computeRazorpayWebhookSignature(WEBHOOK_SECRET, body);
+  const res = await handleWebhookCore(makeRequest(body, sig), buildDeps(client));
+
+  assert.equal(res.status, 500);
+  assert.equal(res.body.error, 'Webhook processing failed');
+
+  const failedUpdate = calls.find(
+    (c) => c.op === 'update' && c.table === 'razorpay_webhook_events',
+  );
+  assert.ok(failedUpdate, 'expected update marking event failed');
+  const row = failedUpdate.row as { status: string };
+  assert.equal(row.status, 'failed');
 });
