@@ -5,12 +5,17 @@ import { readFileSync } from 'node:fs';
 const migration = readFileSync(
   new URL('../../supabase/migrations/20261226000001_cart_preservation_global_compatible.sql', import.meta.url),
   'utf8',
-);
+).replace(/\r\n/g, '\n');
 
-const zeroThree = readFileSync(
-  new URL('../../supabase/migrations/20261221000003_global_sizes_colours_corrective_rpcs.sql', import.meta.url),
+const migrationDelta = readFileSync(
+  new URL('../../supabase/migrations/20261227000001_record_cart_preservation_production_delta.sql', import.meta.url),
   'utf8',
-);
+).replace(/\r\n/g, '\n');
+
+const migrationShipping = readFileSync(
+  new URL('../../supabase/migrations/20261226000002_fix_shipping_fee_mismatch.sql', import.meta.url),
+  'utf8',
+).replace(/\r\n/g, '\n');
 
 const prodSnapshot = readFileSync(
   new URL('../../PRODUCTION_FUNCTION_SNAPSHOT.sql', import.meta.url),
@@ -216,7 +221,7 @@ test('create_order_from_cart does NOT clear cart during order creation', () => {
 
 test('create_order_from_cart uses production shipping rule (free >= ₹2000, else ₹100)', () => {
   assert.ok(
-    migration.includes("CASE WHEN v_subtotal >= 2000 THEN 0 ELSE 100 END"),
+    migrationShipping.includes("CASE WHEN v_subtotal >= 2000 THEN 0 ELSE 100 END"),
     'must use production shipping rule: CASE WHEN v_subtotal >= 2000 THEN 0 ELSE 100 END',
   );
 });
@@ -376,40 +381,40 @@ test('migration adds cart_item_snapshots column to orders idempotently', () => {
 
 test('cleanup_cart_for_paid_order is defined with uuid argument', () => {
   assert.ok(
-    migration.includes('CREATE OR REPLACE FUNCTION public.cleanup_cart_for_paid_order(\n  p_order_id uuid') ||
-    migration.includes('CREATE OR REPLACE FUNCTION public.cleanup_cart_for_paid_order(\n  p_order_id uuid\n)'),
+    migrationDelta.includes('CREATE OR REPLACE FUNCTION public.cleanup_cart_for_paid_order(\n  p_order_id uuid') ||
+    migrationDelta.includes('CREATE OR REPLACE FUNCTION public.cleanup_cart_for_paid_order(\n  p_order_id uuid\n)'),
     'must define cleanup_cart_for_paid_order(uuid)',
   );
 });
 
 test('cleanup_cart_for_paid_order is SECURITY INVOKER', () => {
-  const cleanupSection = migration.substring(
-    migration.indexOf('CREATE OR REPLACE FUNCTION public.cleanup_cart_for_paid_order('),
-    migration.indexOf('REVOKE EXECUTE ON FUNCTION public.cleanup_cart_for_paid_order('),
+  const cleanupSection = migrationDelta.substring(
+    migrationDelta.indexOf('CREATE OR REPLACE FUNCTION public.cleanup_cart_for_paid_order('),
+    migrationDelta.indexOf('REVOKE EXECUTE ON FUNCTION public.cleanup_cart_for_paid_order('),
   );
   assert.ok(cleanupSection.includes('SECURITY INVOKER'), 'cleanup_cart_for_paid_order must be SECURITY INVOKER');
 });
 
 test('cleanup_cart_for_paid_order uses safe search_path', () => {
-  const cleanupSection = migration.substring(
-    migration.indexOf('CREATE OR REPLACE FUNCTION public.cleanup_cart_for_paid_order('),
-    migration.indexOf('REVOKE EXECUTE ON FUNCTION public.cleanup_cart_for_paid_order('),
+  const cleanupSection = migrationDelta.substring(
+    migrationDelta.indexOf('CREATE OR REPLACE FUNCTION public.cleanup_cart_for_paid_order('),
+    migrationDelta.indexOf('REVOKE EXECUTE ON FUNCTION public.cleanup_cart_for_paid_order('),
   );
   assert.ok(cleanupSection.includes("SET search_path = pg_catalog, public"), 'must use safe search_path');
 });
 
 test('cleanup_cart_for_paid_order locks order row with FOR UPDATE', () => {
-  const cleanupSection = migration.substring(
-    migration.indexOf('CREATE OR REPLACE FUNCTION public.cleanup_cart_for_paid_order('),
-    migration.indexOf('REVOKE EXECUTE ON FUNCTION public.cleanup_cart_for_paid_order('),
+  const cleanupSection = migrationDelta.substring(
+    migrationDelta.indexOf('CREATE OR REPLACE FUNCTION public.cleanup_cart_for_paid_order('),
+    migrationDelta.indexOf('REVOKE EXECUTE ON FUNCTION public.cleanup_cart_for_paid_order('),
   );
   assert.ok(cleanupSection.includes('FOR UPDATE'), 'must lock order row with FOR UPDATE');
 });
 
 test('cleanup_cart_for_paid_order only proceeds when payment_status is paid', () => {
-  const cleanupSection = migration.substring(
-    migration.indexOf('CREATE OR REPLACE FUNCTION public.cleanup_cart_for_paid_order('),
-    migration.indexOf('REVOKE EXECUTE ON FUNCTION public.cleanup_cart_for_paid_order('),
+  const cleanupSection = migrationDelta.substring(
+    migrationDelta.indexOf('CREATE OR REPLACE FUNCTION public.cleanup_cart_for_paid_order('),
+    migrationDelta.indexOf('REVOKE EXECUTE ON FUNCTION public.cleanup_cart_for_paid_order('),
   );
   assert.ok(cleanupSection.includes("v_order.payment_status <> 'paid'"), 'must check payment_status is paid');
   assert.ok(
@@ -419,9 +424,9 @@ test('cleanup_cart_for_paid_order only proceeds when payment_status is paid', ()
 });
 
 test('cleanup_cart_for_paid_order handles NULL/invalid snapshots without deleting', () => {
-  const cleanupSection = migration.substring(
-    migration.indexOf('CREATE OR REPLACE FUNCTION public.cleanup_cart_for_paid_order('),
-    migration.indexOf('REVOKE EXECUTE ON FUNCTION public.cleanup_cart_for_paid_order('),
+  const cleanupSection = migrationDelta.substring(
+    migrationDelta.indexOf('CREATE OR REPLACE FUNCTION public.cleanup_cart_for_paid_order('),
+    migrationDelta.indexOf('REVOKE EXECUTE ON FUNCTION public.cleanup_cart_for_paid_order('),
   );
   assert.ok(
     cleanupSection.includes("v_cart_snapshots IS NULL OR jsonb_typeof(v_cart_snapshots) <> 'array'"),
@@ -434,9 +439,9 @@ test('cleanup_cart_for_paid_order handles NULL/invalid snapshots without deletin
 });
 
 test('cleanup_cart_for_paid_order handles empty snapshots without deleting', () => {
-  const cleanupSection = migration.substring(
-    migration.indexOf('CREATE OR REPLACE FUNCTION public.cleanup_cart_for_paid_order('),
-    migration.indexOf('REVOKE EXECUTE ON FUNCTION public.cleanup_cart_for_paid_order('),
+  const cleanupSection = migrationDelta.substring(
+    migrationDelta.indexOf('CREATE OR REPLACE FUNCTION public.cleanup_cart_for_paid_order('),
+    migrationDelta.indexOf('REVOKE EXECUTE ON FUNCTION public.cleanup_cart_for_paid_order('),
   );
   assert.ok(
     cleanupSection.includes("'reason', 'empty_cart_snapshots'"),
@@ -445,9 +450,9 @@ test('cleanup_cart_for_paid_order handles empty snapshots without deleting', () 
 });
 
 test('cleanup_cart_for_paid_order matches cart rows on id AND data JSONB equality', () => {
-  const cleanupSection = migration.substring(
-    migration.indexOf('CREATE OR REPLACE FUNCTION public.cleanup_cart_for_paid_order('),
-    migration.indexOf('REVOKE EXECUTE ON FUNCTION public.cleanup_cart_for_paid_order('),
+  const cleanupSection = migrationDelta.substring(
+    migrationDelta.indexOf('CREATE OR REPLACE FUNCTION public.cleanup_cart_for_paid_order('),
+    migrationDelta.indexOf('REVOKE EXECUTE ON FUNCTION public.cleanup_cart_for_paid_order('),
   );
   assert.ok(
     cleanupSection.includes("AND (snap->>'id') = ci.id::text"),
@@ -461,26 +466,26 @@ test('cleanup_cart_for_paid_order matches cart rows on id AND data JSONB equalit
 
 test('cleanup_cart_for_paid_order is granted to service_role only', () => {
   assert.ok(
-    migration.includes("GRANT EXECUTE ON FUNCTION public.cleanup_cart_for_paid_order(uuid) TO service_role;"),
+    migrationDelta.includes("GRANT EXECUTE ON FUNCTION public.cleanup_cart_for_paid_order(uuid) TO service_role;"),
     'cleanup_cart_for_paid_order must be granted to service_role',
   );
   assert.ok(
-    migration.includes("REVOKE EXECUTE ON FUNCTION public.cleanup_cart_for_paid_order(uuid) FROM anon;"),
+    migrationDelta.includes("REVOKE EXECUTE ON FUNCTION public.cleanup_cart_for_paid_order(uuid) FROM anon;"),
     'must revoke from anon',
   );
   assert.ok(
-    migration.includes("REVOKE EXECUTE ON FUNCTION public.cleanup_cart_for_paid_order(uuid) FROM authenticated;"),
+    migrationDelta.includes("REVOKE EXECUTE ON FUNCTION public.cleanup_cart_for_paid_order(uuid) FROM authenticated;"),
     'must revoke from authenticated',
   );
   assert.ok(
-    migration.includes("REVOKE EXECUTE ON FUNCTION public.cleanup_cart_for_paid_order(uuid) FROM PUBLIC;"),
+    migrationDelta.includes("REVOKE EXECUTE ON FUNCTION public.cleanup_cart_for_paid_order(uuid) FROM PUBLIC;"),
     'must revoke from PUBLIC',
   );
 });
 
 test('cart_items table grants SELECT and DELETE to service_role', () => {
   assert.ok(
-    migration.includes('GRANT SELECT, DELETE ON TABLE public.cart_items TO service_role;'),
+    migrationDelta.includes('GRANT SELECT, DELETE ON TABLE public.cart_items TO service_role;'),
     'must grant SELECT, DELETE on cart_items to service_role',
   );
 });
