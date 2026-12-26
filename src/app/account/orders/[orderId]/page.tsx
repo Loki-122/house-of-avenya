@@ -8,6 +8,8 @@ import {
 } from '@/lib/customer-orders';
 import { formatPrice } from '@/lib/format';
 import { AdminIcon } from '@/components/admin/AdminIcon';
+import { OrderPaymentActions } from '@/components/account/OrderPaymentActions';
+import { resolvePaymentActionEligibility } from '@/lib/account/order-payment-actions';
 
 export const metadata: Metadata = {
   title: 'Order Details — House of Avenya',
@@ -262,6 +264,19 @@ export default async function OrderDetailsPage({
           </div>
         </div>
       </div>
+
+      <OrderPaymentActions
+        orderId={order!.id}
+        customer={{
+          name: order!.shippingAddress?.name ?? '',
+          email: '',
+          contact: order!.shippingAddress?.phone ?? '',
+        }}
+        {...resolvePaymentActionEligibility({
+          status: order!.status,
+          paymentStatus: order!.paymentStatus,
+        })}
+      />
 
       <p className="mt-6 text-xs text-brand-espresso/40">
         Order reference: {order!.id}
