@@ -90,7 +90,8 @@ export async function getProductBySlugAsync(slug: string): Promise<Product | und
     const product = await getProductBySlug(slug);
     if (product) return product;
   } catch (e) {
-    console.warn('Supabase query failed, using static data:', e);
+    console.warn('Supabase query failed; not falling back to static stock:', e);
+    return undefined;
   }
   const { getProductBySlug: staticGetBySlug } = await import('./products');
   return staticGetBySlug(slug);
@@ -101,7 +102,8 @@ export async function getProductByIdAsync(id: string): Promise<Product | undefin
     const product = await getProductById(id);
     if (product) return product;
   } catch (e) {
-    console.warn('Supabase query failed, using static data:', e);
+    console.warn('Supabase query failed; not falling back to static stock:', e);
+    return undefined;
   }
   const { getProductById: staticGetById } = await import('./products');
   return staticGetById(id);

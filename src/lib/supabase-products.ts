@@ -149,6 +149,15 @@ async function fetchProductContext(
     supabase.from('product_variants').select('*').eq('product_id', product.id),
   ]);
 
+  if (sizeResult.error || colourResult.error || variantResult.error) {
+    console.error('Error fetching product context relations:', {
+      size: sizeResult.error,
+      colour: colourResult.error,
+      variant: variantResult.error,
+    });
+    return null;
+  }
+
   const sizes = (sizeResult.data ?? []).map((r: any) => ({
     product_id: product.id,
     id: r.size.id,
