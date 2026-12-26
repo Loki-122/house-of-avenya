@@ -127,15 +127,17 @@ async function fetchProductContext(
   const { data: products, error: productError } = await supabase
     .from('products')
     .select(`*, category:categories(name, slug), images:product_images(*), details:product_details(*), care:product_care(*)`)
-    .eq('is_active', true)
     .eq(filterColumn, filterValue);
 
   if (productError) {
     console.error('Error fetching product:', productError);
-    return null;
+    throw productError;
   }
   const product = products?.[0];
   if (!product) return null;
+  if (!product.is_active) {
+    throw new Error('INACTIVE_PRODUCT');
+  }
 
   const [sizeResult, colourResult, variantResult] = await Promise.all([
     supabase
@@ -148,6 +150,15 @@ async function fetchProductContext(
       .eq('product_id', product.id),
     supabase.from('product_variants').select('*').eq('product_id', product.id),
   ]);
+
+  if (sizeResult.error || colourResult.error || variantResult.error) {
+    console.error('Error fetching product context relations:', {
+      size: sizeResult.error,
+      colour: colourResult.error,
+      variant: variantResult.error,
+    });
+    throw new Error('Failed to fetch product context relations');
+  }
 
   const sizes = (sizeResult.data ?? []).map((r: any) => ({
     product_id: product.id,
@@ -300,3 +311,4 @@ export async function getCategories(): Promise<string[]> {
   }
   return (data ?? []).map((c: any) => c.name);
 }
+
