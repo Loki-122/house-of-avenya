@@ -520,7 +520,31 @@ async function processWebhookEvent(
     } else if (rpcStatus === 'already_paid') {
       logWebhook('confirm_already_paid', { orderId: order.id });
     }
-    return 'confirm';
+
+    // Terminal / non-confirmable statuses are never reported as confirmation.
+    if (
+      rpcStatus === 'reconciliation_required' ||
+      rpcStatus === 'terminal_order_no_change' ||
+      rpcStatus === 'refunded_no_change'
+    ) {
+      logWebhook('confirm_not_confirmable', {
+        orderId: order.id,
+        eventType,
+        rpcStatus,
+      });
+      return 'skip';
+    }
+
+    // Only confirmed / already_paid / confirmed_cart_not_cleared reach here as
+    // successful confirmations; anything else (incl. unknown) is not confirmed.
+    if (
+      rpcStatus === 'confirmed' ||
+      rpcStatus === 'already_paid' ||
+      rpcStatus === 'confirmed_cart_not_cleared'
+    ) {
+      return 'confirm';
+    }
+    return 'skip';
   }
 
   // Failure path: payment.failed

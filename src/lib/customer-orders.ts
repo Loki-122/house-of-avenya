@@ -47,6 +47,7 @@ export type CustomerOrderDetail = {
   orderNumber: string;
   status: string;
   paymentStatus: string;
+  razorpayOrderId: string | null;
   subtotal: number;
   shippingCost: number;
   discountAmount: number;
@@ -150,7 +151,7 @@ export async function getCustomerOrderById(
   const { data, error } = await supabase
     .from('orders')
     .select(
-      `id, order_number, status, payment_status, subtotal, shipping_cost,
+      `id, order_number, status, payment_status, razorpay_order_id, subtotal, shipping_cost,
        discount_amount, total, created_at, updated_at, shipping_address,
        order_items(
          id, product_id, product_name, product_slug, category,
@@ -169,6 +170,7 @@ export async function getCustomerOrderById(
     orderNumber: data.order_number,
     status: data.status,
     paymentStatus: data.payment_status,
+    razorpayOrderId: (data as { razorpay_order_id?: string | null }).razorpay_order_id ?? null,
     subtotal: data.subtotal,
     shippingCost: data.shipping_cost,
     discountAmount: data.discount_amount,
