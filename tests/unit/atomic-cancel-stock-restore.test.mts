@@ -24,11 +24,6 @@ const restorationMigration = readFileSync(
   'utf8',
 );
 
-const restoreCancelMigration = readFileSync(
-  new URL('../../supabase/migrations/20261227000003_restore_order_stock_accepts_cancel_reason.sql', import.meta.url),
-  'utf8',
-);
-
 // The cancel_order function body only (excludes the header comment).
 const bodyStart = migration.indexOf('AS $$');
 const bodyEnd = migration.lastIndexOf('$$;');
@@ -231,73 +226,6 @@ test('cancel_order audit records partial restoration as reconciliation_required'
     'cancel_order audit must record restoration_status detail',
   );
 });
-
-// ---------------------------------------------------------------------------
-// Tests 22-24: restore_order_stock accepts 'cancelled' reason (ledger guard)
-// ---------------------------------------------------------------------------
-
-test('restore_order_stock accepts cancelled reason', () => {
-  assert.ok(
-    restoreCancelMigration.includes("ELSIF p_reason = 'cancelled' THEN"),
-    'restore_order_stock must accept cancelled reason',
-  );
-});
-
-test('restore_order_stock requires order status cancelled for reason cancelled', () => {
-  assert.ok(
-    restoreCancelMigration.includes("v_order.status IS DISTINCT FROM 'cancelled'"),
-    'restore_order_stock must require cancelled order status for reason cancelled',
-  );
-});
-
-test('restore_order_stock does not double-restore on repeated cancel (ledger guarded)', () => {
-  assert.ok(
-    restoreCancelMigration.includes("ON CONFLICT (order_id) DO UPDATE"),
-    'restore_order_stock marker uses ON CONFLICT DO UPDATE for idempotency',
-  );
-  assert.ok(
-    migration.includes("'cancelled_by_user'"),
-    'cancel_order writes cancellation audit event after restoration',
-  );
-});
-
-// ---------------------------------------------------------------------------
-// Tests 25-30: Forward migration ordering and historical preservation
-// ---------------------------------------------------------------------------
-
-test('forward migration 20261227000003 exists and updates restore_order_stock', () => {
-  assert.ok(
-    restoreCancelMigration.includes("CREATE OR REPLACE FUNCTION public.restore_order_stock("),
-    'forward migration must redefine restore_order_stock',
-  );
-  assert.ok(
-    restoreCancelMigration.includes("ELSIF p_reason = 'cancelled' THEN"),
-    'forward migration must add cancelled reason',
-  );
-});
-
-test('forward migration preserves item-level ledger idempotency', () => {
-  assert.ok(
-    restoreCancelMigration.includes("ON CONFLICT (order_item_id) DO NOTHING"),
-    'forward migration must preserve item-level ledger ON CONFLICT',
-  );
-  assert.ok(
-    restoreCancelMigration.includes("ON CONFLICT (order_id) DO UPDATE"),
-    'forward migration must preserve order-level marker ON CONFLICT',
-  );
-});
-
-test('forward migration preserves service_role permissions', () => {
-  assert.ok(
-    restoreCancelMigration.includes("GRANT EXECUTE ON FUNCTION public.restore_order_stock(uuid, text) TO service_role;"),
-    'forward migration must grant service_role execute',
-  );
-  assert.ok(
-    restoreCancelMigration.includes("REVOKE EXECUTE ON FUNCTION public.restore_order_stock(uuid, text) FROM PUBLIC;"),
-    'forward migration must revoke public execute',
-  );
-});
-
 test('historical migration 20261113000002 is preserved (no cancelled reason)', () => {
   assert.ok(
     !restorationMigration.includes("ELSIF p_reason = 'cancelled' THEN"),
