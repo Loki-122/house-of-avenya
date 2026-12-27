@@ -111,14 +111,40 @@ BEGIN
 
   -- Restore inventory in the SAME transaction as the cancellation.
   -- restore_order_stock('cancelled') requires the order to be 'cancelled'
-  -- (set above) and is ledger-guarded/idempotent per item, so it cannot
+  -- (set by the guarded UPDATE above) and is ledger-guarded/idempotent per item, so it cannot
   -- double-restore. If it raises, the exception propagates and the entire
   -- transaction — including the status UPDATE above — rolls back.
   v_restore := public.restore_order_stock(p_order_id, 'cancelled');
 
-  -- Cancellation audit event, written only after restoration succeeded. There
-  -- is no pre-existing cancellation event in order_payment_events, so this
-  -- follows the existing lowercase snake_case convention and records the
+  -- Partial stock restoration is NOT a successful cancellation. Report it as
+  -- reconciliation_required so the caller knows stock still needs attention.
+  -- Fully restored orders return 'cancelled'; anything else (partially_restored
+  -- / no_items) returns reconciliation_required with the restoration detail.
+  IF COALESCE(v_restore ->> 'status', '') <> 'fully_restored' THEN
+    INSERT INTO public.order_payment_events(order_id, event, actor, detail)
+    VALUES (
+      p_order_id,
+      'cancelled_partial_restoration',
+      'service_role',
+      jsonb_build_object(
+        'order_status', 'cancelled',
+        'restoration_status', v_restore ->> 'status',
+        'restored_items', COALESCE((v_restore ->> 'restored_items')::int, 0),
+        'discrepancy_items', COALESCE((v_restore ->> 'discrepancy_items')::int, 0),
+        'already_restored', COALESCE((v_restore ->> 'already_restored')::boolean, false),
+        'reconciliation_required', true
+      )
+    );
+    RETURN jsonb_build_object(
+      'status', 'reconciliation_required',
+      'reason', 'partial_stock_restoration',
+      'restoration', v_restore
+    );
+  END IF;
+
+  -- Cancellation audit event, written only after full restoration succeeded.
+  -- There is no pre-existing cancellation event in order_payment_events, so
+  -- this follows the existing lowercase snake_case convention and records the
   -- restoration outcome in `detail` (no CHECK constraint restricts `event`).
   INSERT INTO public.order_payment_events(order_id, event, actor, detail)
   VALUES (

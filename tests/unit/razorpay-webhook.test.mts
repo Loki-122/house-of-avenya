@@ -1061,3 +1061,155 @@ test('cleanup failure after confirmed_cart_not_cleared marks event as failed for
   const row = failedUpdate.row as { status: string };
   assert.equal(row.status, 'failed');
 });
+
+test('payment.captured with rpc reconciliation_required is NOT reported as confirm', async () => {
+  const body = JSON.stringify({
+    id: EVENT_ID,
+    event: 'payment.captured',
+    payload: {
+      payment: { entity: { id: PAYMENT_ID, order_id: RAZORPAY_ORDER_ID } },
+    },
+  });
+  const { client, calls } = buildMockSupabase({
+    insertResult: { data: [{ id: 'claimed', status: 'processing' }], error: null },
+    orderResult: {
+      data: {
+        id: ORDER_ID,
+        user_id: 'user-1',
+        razorpay_order_id: RAZORPAY_ORDER_ID,
+        payment_status: 'pending',
+        status: 'pending',
+        total: 2500,
+        order_number: 'AVN-001',
+      },
+      error: null,
+    },
+    confirmResult: { data: { status: 'reconciliation_required' }, error: null },
+  });
+  const sig = computeRazorpayWebhookSignature(WEBHOOK_SECRET, body);
+  const res = await handleWebhookCore(makeRequest(body, sig), buildDeps(client));
+
+  // Never reported as successful payment confirmation
+  assert.equal(res.status, 200);
+  assert.notEqual(res.body.result, 'confirm');
+  assert.equal(res.body.result, 'skip');
+
+  // Event marked completed (no retry) — reconciliation is manual, not retried
+  const completedUpdate = calls.find(
+    (c) => c.op === 'update' && c.table === 'razorpay_webhook_events',
+  );
+  assert.ok(completedUpdate, 'expected update marking event completed');
+  assert.equal((completedUpdate.row as { status?: string }).status, 'completed');
+
+  // Only one confirm RPC call — no retry, no second order
+  const confirmCalls = calls.filter(
+    (c) => c.op === 'rpc' && c.name === 'confirm_order_payment',
+  );
+  assert.equal(confirmCalls.length, 1);
+});
+
+test('payment.captured with rpc refunded_no_change is NOT reported as confirm', async () => {
+  const body = JSON.stringify({
+    id: EVENT_ID,
+    event: 'payment.captured',
+    payload: {
+      payment: { entity: { id: PAYMENT_ID, order_id: RAZORPAY_ORDER_ID } },
+    },
+  });
+  const { client } = buildMockSupabase({
+    insertResult: { data: [{ id: 'claimed', status: 'processing' }], error: null },
+    orderResult: {
+      data: {
+        id: ORDER_ID,
+        user_id: 'user-1',
+        razorpay_order_id: RAZORPAY_ORDER_ID,
+        payment_status: 'pending',
+        status: 'pending',
+        total: 2500,
+        order_number: 'AVN-001',
+      },
+      error: null,
+    },
+    confirmResult: { data: { status: 'refunded_no_change' }, error: null },
+  });
+  const sig = computeRazorpayWebhookSignature(WEBHOOK_SECRET, body);
+  const res = await handleWebhookCore(makeRequest(body, sig), buildDeps(client));
+
+  assert.equal(res.status, 200);
+  assert.notEqual(res.body.result, 'confirm');
+  assert.equal(res.body.result, 'skip');
+});
+
+test('captured payment on a cancelled order requires reconciliation, not confirm', async () => {
+  // Order is already cancelled (terminal). confirm_order_payment returns
+  // reconciliation_required for terminal order status.
+  const body = JSON.stringify({
+    id: EVENT_ID,
+    event: 'payment.captured',
+    payload: {
+      payment: { entity: { id: PAYMENT_ID, order_id: RAZORPAY_ORDER_ID } },
+    },
+  });
+  const { client, calls } = buildMockSupabase({
+    insertResult: { data: [{ id: 'claimed', status: 'processing' }], error: null },
+    orderResult: {
+      data: {
+        id: ORDER_ID,
+        user_id: 'user-1',
+        razorpay_order_id: RAZORPAY_ORDER_ID,
+        payment_status: 'pending',
+        status: 'cancelled',
+        total: 2500,
+        order_number: 'AVN-001',
+      },
+      error: null,
+    },
+    confirmResult: { data: { status: 'reconciliation_required' }, error: null },
+  });
+  const sig = computeRazorpayWebhookSignature(WEBHOOK_SECRET, body);
+  const res = await handleWebhookCore(makeRequest(body, sig), buildDeps(client));
+
+  assert.equal(res.status, 200);
+  assert.notEqual(res.body.result, 'confirm');
+  assert.equal(res.body.result, 'skip');
+
+  const confirmCalls = calls.filter(
+    (c) => c.op === 'rpc' && c.name === 'confirm_order_payment',
+  );
+  assert.equal(confirmCalls.length, 1);
+  const failCalls = calls.filter(
+    (c) => c.op === 'rpc' && c.name === 'fail_order_payment',
+  );
+  assert.equal(failCalls.length, 0);
+});
+
+test('payment.captured with rpc confirmed is still reported as confirm', async () => {
+  const body = JSON.stringify({
+    id: EVENT_ID,
+    event: 'payment.captured',
+    payload: {
+      payment: { entity: { id: PAYMENT_ID, order_id: RAZORPAY_ORDER_ID } },
+    },
+  });
+  const { client } = buildMockSupabase({
+    insertResult: { data: [{ id: 'claimed', status: 'processing' }], error: null },
+    orderResult: {
+      data: {
+        id: ORDER_ID,
+        user_id: 'user-1',
+        razorpay_order_id: RAZORPAY_ORDER_ID,
+        payment_status: 'pending',
+        status: 'pending',
+        total: 2500,
+        order_number: 'AVN-001',
+      },
+      error: null,
+    },
+    confirmResult: { data: { status: 'confirmed' }, error: null },
+  });
+  const sig = computeRazorpayWebhookSignature(WEBHOOK_SECRET, body);
+  const res = await handleWebhookCore(makeRequest(body, sig), buildDeps(client));
+
+  assert.equal(res.status, 200);
+  assert.equal(res.body.result, 'confirm');
+});
