@@ -36,6 +36,7 @@ export type CancelOutcome =
   | { kind: 'not_found' }
   | { kind: 'not_cancellable'; reason?: string }
   | { kind: 'no_change' }
+  | { kind: 'reconciliation_required' }
   | { kind: 'error' };
 
 /**
@@ -53,9 +54,11 @@ export function mapCancelOutcome(
       return { kind: 'not_found' };
     case 'not_cancellable':
       return { kind: 'not_cancellable', reason: outcome.reason };
-    case 'no_change':
-      return { kind: 'no_change' };
-    default:
+     case 'no_change':
+       return { kind: 'no_change' };
+     case 'reconciliation_required':
+       return { kind: 'reconciliation_required' };
+     default:
       return { kind: 'error' };
   }
 }

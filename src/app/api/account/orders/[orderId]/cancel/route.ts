@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { requireCustomer } from '@/lib/auth';
+import { createSupabaseServerClient } from '@/lib/supabase-server';
 import { createSupabaseServiceClient } from '@/lib/supabase-service';
 import { mapCancelOutcome, type CancelRpcOutcome } from '@/lib/account/order-payment-actions';
 
@@ -29,6 +30,20 @@ export async function POST(
     }
 
     const { orderId } = await context.params;
+
+    // Ownership check: the order must belong to the authenticated customer.
+    const userClient = createSupabaseServerClient(session.accessToken);
+    const { data: order, error: orderError } = await userClient
+      .from('orders')
+      .select('id')
+      .eq('id', orderId)
+      .eq('user_id', session.user.id)
+      .single();
+
+    if (orderError || !order) {
+      return jsonError('Order not found', 404, 'not_cancellable');
+    }
+
     const supabase = createSupabaseServiceClient();
 
     const { data, error } = await supabase.rpc('cancel_order', {
@@ -56,6 +71,12 @@ export async function POST(
           'Order could not be cancelled (state changed)',
           409,
           'no_change',
+        );
+      case 'reconciliation_required':
+        return jsonError(
+          'Cancellation needs review and has not been confirmed',
+          409,
+          'reconciliation_required',
         );
       default:
         return jsonError('Something went wrong', 500);
