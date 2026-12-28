@@ -54,8 +54,7 @@ const nextCachePath = path.join(
   'cache.js',
 );
 const nextCache = require(nextCachePath);
-const originalRevalidatePath = nextCache.revalidatePath;
-nextCache.revalidatePath = (pathArg: string, type?: string) => {
+nextCache.revalidatePath = (pathArg: string) => {
   revalidatedPaths.push(pathArg);
 };
 

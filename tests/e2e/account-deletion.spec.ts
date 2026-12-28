@@ -37,7 +37,7 @@ test.describe('Account deletion', () => {
     
     try {
       await page.waitForURL(/\/account/, { timeout: 10000 });
-    } catch (e) {
+    } catch {
       const currentUrl = page.url();
       const errorText = await page.locator('[role="alert"], .error, [data-testid="error"]').allTextContents().catch(() => []);
       const bodyText = await page.locator('body').innerText().catch(() => '');
