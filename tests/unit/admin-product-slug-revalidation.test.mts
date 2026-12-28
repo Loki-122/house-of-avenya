@@ -396,7 +396,6 @@ test('updateProduct SKU check passes when variant SKU belongs to same product wi
     globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = input instanceof Request ? input.url : String(input);
       const method = (init?.method ?? 'GET').toUpperCase();
-      const body = init?.body ? JSON.parse(String(init.body)) : undefined;
 
       if (url === `${SUPABASE_URL}/auth/v1/user`) {
         return new Response(JSON.stringify({ id: USER_ID, email: 'admin@example.invalid' }), {

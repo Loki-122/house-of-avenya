@@ -33,7 +33,7 @@ function signPayload(payload: string): string {
 }
 
 test('admin session has a fixed eight-hour absolute expiry', () => {
-  const value = createAdminSessionCookieValue('initial-token', 'admin-1', NOW);
+  const value = createAdminSessionCookieValue('initial-token', 'refresh-token', 'admin-1', NOW);
   const session = verifyAdminSessionCookieValue(value, NOW);
 
   assert.ok(session);
@@ -42,7 +42,7 @@ test('admin session has a fixed eight-hour absolute expiry', () => {
 });
 
 test('cookie verifier returns safe reason codes for accepted and rejected cookies', () => {
-  const valid = createAdminSessionCookieValue('initial-token', 'admin-1', NOW);
+  const valid = createAdminSessionCookieValue('initial-token', 'refresh-token', 'admin-1', NOW);
   const validResult = verifyAdminSessionCookieValueDetailed(valid, NOW);
   assert.equal(validResult.reason, null);
   assert.equal(validResult.session?.userId, 'admin-1');
@@ -61,6 +61,7 @@ test('cookie verifier returns safe reason codes for accepted and rejected cookie
 
   const expired = createAdminSessionCookieValue(
     'initial-token',
+    'refresh-token',
     'admin-1',
     NOW - ADMIN_SESSION_MAX_AGE_SECONDS,
   );
@@ -81,7 +82,7 @@ test('cookie verifier returns safe reason codes for accepted and rejected cookie
 });
 
 test('token refresh preserves the original admin session expiry', () => {
-  const initial = createAdminSessionCookieValue('initial-token', 'admin-1', NOW);
+  const initial = createAdminSessionCookieValue('initial-token', 'refresh-token', 'admin-1', NOW);
   const refreshed = refreshAdminSessionCookieValue(
     initial,
     'refreshed-token',
@@ -99,7 +100,7 @@ test('token refresh preserves the original admin session expiry', () => {
 });
 
 test('expired, tampered, and different-user admin sessions cannot be refreshed', () => {
-  const initial = createAdminSessionCookieValue('initial-token', 'admin-1', NOW);
+  const initial = createAdminSessionCookieValue('initial-token', 'refresh-token', 'admin-1', NOW);
 
   assert.equal(
     verifyAdminSessionCookieValue(initial, NOW + ADMIN_SESSION_MAX_AGE_SECONDS),

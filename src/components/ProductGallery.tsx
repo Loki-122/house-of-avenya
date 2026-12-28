@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { PLACEHOLDER_IMAGE } from '@/lib/image-utils';
 import type { ProductImage } from '@/lib/products';
 
