@@ -90,19 +90,6 @@ const existingProductRow = {
   updated_at: new Date().toISOString(),
 };
 
-const existingSizes = [
-  { id: EXISTING_SIZE_ID, product_id: PRODUCT_ID, name: 'M', display_order: 0 },
-];
-const existingColours = [
-  {
-    id: EXISTING_COLOUR_ID,
-    product_id: PRODUCT_ID,
-    name: 'Pink',
-    hex: '#ffc0cb',
-    display_order: 0,
-  },
-];
-
 const existingVariants = [
   {
     id: 'variant-existing-1',

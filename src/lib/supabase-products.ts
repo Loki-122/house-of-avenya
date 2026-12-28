@@ -160,22 +160,28 @@ async function fetchProductContext(
     throw new Error('Failed to fetch product context relations');
   }
 
-  const sizes = (sizeResult.data ?? []).map((r: any) => ({
-    product_id: product.id,
-    id: r.size.id,
-    name: r.size.name,
-    display_order: r.size.display_order,
-  })) as DbSize[];
+  const sizes = (sizeResult.data ?? []).map((r) => {
+    const size = Array.isArray(r.size) ? r.size[0] : r.size;
+    return {
+      product_id: product.id,
+      id: size.id,
+      name: size.name,
+      display_order: size.display_order,
+    };
+  }) as DbSize[];
 
-  const colours = (colourResult.data ?? []).map((r: any) => ({
-    product_id: product.id,
-    id: r.colour.id,
-    name: r.colour.name,
-    hex: r.colour.hex,
-    display_order: r.colour.display_order,
-  })) as DbColour[];
+  const colours = (colourResult.data ?? []).map((r) => {
+    const colour = Array.isArray(r.colour) ? r.colour[0] : r.colour;
+    return {
+      product_id: product.id,
+      id: colour.id,
+      name: colour.name,
+      hex: colour.hex,
+      display_order: colour.display_order,
+    };
+  }) as DbColour[];
 
-  const variants = (variantResult.data ?? []).map((v: any) => ({
+  const variants = (variantResult.data ?? []).map((v: DbVariant) => ({
     ...v,
     size_id: v.size_id ?? null,
     color_id: v.color_id ?? null,
@@ -208,7 +214,7 @@ async function fetchProductList(
     return [];
   }
 
-  const productIds = (products ?? []).map((p: any) => p.id);
+  const productIds = (products ?? []).map((p: { id: string }) => p.id);
   if (productIds.length === 0) return [];
 
   const [sizeResult, colourResult, variantResult] = await Promise.all([
@@ -228,37 +234,36 @@ async function fetchProductList(
   const variantsByProduct = new Map<string, DbVariant[]>();
 
   for (const r of sizeResult.data ?? []) {
-    const row = r as any;
-    const list = sizesByProduct.get(row.product_id) ?? [];
+    const size = Array.isArray(r.size) ? r.size[0] : r.size;
+    const list = sizesByProduct.get(r.product_id) ?? [];
     list.push({
-      product_id: row.product_id,
-      id: row.size.id,
-      name: row.size.name,
-      display_order: row.size.display_order,
+      product_id: r.product_id,
+      id: size.id,
+      name: size.name,
+      display_order: size.display_order,
     });
-    sizesByProduct.set(row.product_id, list);
+    sizesByProduct.set(r.product_id, list);
   }
   for (const r of colourResult.data ?? []) {
-    const row = r as any;
-    const list = coloursByProduct.get(row.product_id) ?? [];
+    const colour = Array.isArray(r.colour) ? r.colour[0] : r.colour;
+    const list = coloursByProduct.get(r.product_id) ?? [];
     list.push({
-      product_id: row.product_id,
-      id: row.colour.id,
-      name: row.colour.name,
-      hex: row.colour.hex,
-      display_order: row.colour.display_order,
+      product_id: r.product_id,
+      id: colour.id,
+      name: colour.name,
+      hex: colour.hex,
+      display_order: colour.display_order,
     });
-    coloursByProduct.set(row.product_id, list);
+    coloursByProduct.set(r.product_id, list);
   }
   for (const v of variantResult.data ?? []) {
-    const row = v as any;
-    const list = variantsByProduct.get(row.product_id) ?? [];
-    list.push({ ...row, size_id: row.size_id ?? null, color_id: row.color_id ?? null });
-    variantsByProduct.set(row.product_id, list);
+    const list = variantsByProduct.get(v.product_id) ?? [];
+    list.push({ ...v, size_id: v.size_id ?? null, color_id: v.color_id ?? null });
+    variantsByProduct.set(v.product_id, list);
   }
 
   return (products ?? [])
-    .map((p: any) => {
+    .map((p: { id: string }) => {
       const ctx: ProductContext = {
         product: p as DbProductRow,
         images: (p as DbProductWithRelations).images ?? [],
@@ -309,6 +314,6 @@ export async function getCategories(): Promise<string[]> {
     console.error('Error fetching categories:', error);
     return [];
   }
-  return (data ?? []).map((c: any) => c.name);
+  return (data ?? []).map((c) => c.name);
 }
 

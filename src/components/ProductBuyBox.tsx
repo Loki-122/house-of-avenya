@@ -70,7 +70,8 @@ export default function ProductBuyBox({ product }: { product: Product }) {
   // Keep the selected size valid for the current colour.
   useEffect(() => {
     if (size !== null && !sizeOptions.includes(size)) {
-      setSelection((current) => ({ ...current, size: null }));
+      const timer = setTimeout(() => setSelection((current) => ({ ...current, size: null })), 0);
+      return () => clearTimeout(timer);
     }
   }, [color, size, sizeOptions]);
 

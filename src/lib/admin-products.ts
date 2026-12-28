@@ -120,9 +120,6 @@ async function adminApi<T = unknown>(
 /* Global catalogue helpers (single source of truth)                   */
 /* ------------------------------------------------------------------ */
 
-type AdminSizeRow = { id: string; name: string };
-type AdminColourRow = { id: string; name: string; hex: string };
-
 type AdminProductWithSelections = AdminProduct & {
   size_selections?: {
     size_id: string;
