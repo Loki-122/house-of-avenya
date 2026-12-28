@@ -4,6 +4,7 @@ import { useState, useMemo, useRef, type FormEvent } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useCart, MAX_LINE_QUANTITY } from '@/lib/cart';
+import { useRouter } from 'next/navigation';
 import { formatPrice } from '@/lib/format';
 import { checkoutShippingFor } from '@/lib/checkout-shipping';
 import { supabase } from '@/lib/supabase';
@@ -252,6 +253,7 @@ function clearCheckoutResume(): void {
 
 export default function CheckoutClient({ initialAddresses }: Props) {
   const { items, itemCount, subtotal, isHydrated, setQuantity, removeItem, clearCart } = useCart();
+  const router = useRouter();
   const [addresses, setAddresses] = useState<Address[]>(initialAddresses);
   const [selectedAddressId, setSelectedAddressId] = useState<string | null>(null);
   const [showAddressForm, setShowAddressForm] = useState(false);
@@ -394,12 +396,16 @@ export default function CheckoutClient({ initialAddresses }: Props) {
         const action = resolveExistingOrderAction(
           typeof existingPaymentStatus === 'string' ? existingPaymentStatus : null,
         );
-        if (action === 'show-success') {
-          setPlacedOrder({ orderId, orderNumber });
-          clearCheckoutResume();
-          clearIdempotencyKey();
-          return;
-        }
+if (action === 'show-success') {
+           clearCheckoutResume();
+           clearIdempotencyKey();
+           if (orderId) {
+             router.push(`/order-success/${orderId}`);
+           } else {
+             setPlacedOrder({ orderId, orderNumber });
+           }
+           return;
+         }
         if (action === 'require-new-order') {
           clearCheckoutResume();
           clearIdempotencyKey();
@@ -494,14 +500,19 @@ export default function CheckoutClient({ initialAddresses }: Props) {
                 return;
               }
 
-              setPaymentSuccess(true);
-              setPlacedOrder({
-                orderId: verifyData.orderId,
-                orderNumber: verifyData.orderNumber,
-              });
-              clearCheckoutResume();
-              clearIdempotencyKey();
-              setProcessingPayment(false);
+clearCheckoutResume();
+               clearIdempotencyKey();
+               setProcessingPayment(false);
+               const orderId = typeof verifyData.orderId === 'string' ? verifyData.orderId : null;
+               if (orderId) {
+                 router.push(`/order-success/${orderId}`);
+               } else {
+                 setPaymentSuccess(true);
+                 setPlacedOrder({
+                   orderId: verifyData.orderId,
+                   orderNumber: verifyData.orderNumber,
+                 });
+               }
             } catch {
               setPaymentError('Something went wrong during verification. Please contact support.');
               setProcessingPayment(false);
