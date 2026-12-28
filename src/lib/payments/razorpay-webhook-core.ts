@@ -596,11 +596,15 @@ export async function handleWebhookCore(
     return { status: 400, body: { error: 'Invalid request body' } };
   }
 
-  const { id: eventId, event: eventType } = payload;
-  if (!eventId || typeof eventId !== 'string') {
+  // Razorpay sends the unique event identifier in the x-razorpay-event-id
+  // request header (not in the JSON body). The raw body is still used for
+  // signature verification above; only the dedup key comes from the header.
+  const eventId = request.headers.get('x-razorpay-event-id');
+  if (!eventId || typeof eventId !== 'string' || eventId.length === 0) {
     logWebhook('missing_event_id', {});
     return { status: 400, body: { error: 'Missing event id' } };
   }
+  const { event: eventType } = payload;
   if (!eventType || typeof eventType !== 'string') {
     logWebhook('missing_event_type', {});
     return { status: 400, body: { error: 'Missing event type' } };

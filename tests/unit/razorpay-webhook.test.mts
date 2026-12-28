@@ -14,10 +14,15 @@ const ORDER_ID = 'website-order-uuid';
 const EVENT_ID = 'evt_test_789';
 const REFUND_ID = 'rfund_test_123';
 
-function makeRequest(rawBody: string, signature?: string): Request {
+function makeRequest(rawBody: string, signature?: string, eventId?: string | null): Request {
   const headers: Record<string, string> = {};
   if (signature !== undefined) {
     headers['x-razorpay-signature'] = signature;
+  }
+  if (eventId === undefined) {
+    headers['x-razorpay-event-id'] = EVENT_ID;
+  } else if (eventId !== null) {
+    headers['x-razorpay-event-id'] = eventId;
   }
   return new Request('https://example.com/api/payments/razorpay/webhook', {
     method: 'POST',
@@ -748,7 +753,7 @@ test('missing event id returns 400', async () => {
   const body = JSON.stringify({ event: 'payment.captured' });
   const sig = computeRazorpayWebhookSignature(WEBHOOK_SECRET, body);
   const { client } = buildMockSupabase({});
-  const res = await handleWebhookCore(makeRequest(body, sig), buildDeps(client));
+  const res = await handleWebhookCore(makeRequest(body, sig, null), buildDeps(client));
   assert.equal(res.status, 400);
   assert.equal(res.body.error, 'Missing event id');
 });
@@ -1212,4 +1217,72 @@ test('payment.captured with rpc confirmed is still reported as confirm', async (
 
   assert.equal(res.status, 200);
   assert.equal(res.body.result, 'confirm');
+});
+
+// ---------------------------------------------------------------------------
+// Realistic Razorpay payload tests (no top-level id — event ID from header)
+// ---------------------------------------------------------------------------
+
+test('realistic payload without top-level id processes successfully with header', async () => {
+  const body = JSON.stringify({
+    entity: 'event',
+    account_id: 'acc_test',
+    event: 'payment.captured',
+    contains: ['payment'],
+    payload: {
+      payment: { entity: { id: PAYMENT_ID, order_id: RAZORPAY_ORDER_ID, amount: 84900, currency: 'INR', status: 'captured' } },
+    },
+    created_at: 1700000000,
+  });
+  const sig = computeRazorpayWebhookSignature(WEBHOOK_SECRET, body);
+  const { client } = buildMockSupabase({
+    insertResult: { data: [{ id: 'claimed', status: 'processing' }], error: null },
+    orderResult: {
+      data: { id: ORDER_ID, user_id: 'user-1', razorpay_order_id: RAZORPAY_ORDER_ID, razorpay_payment_id: null, payment_status: 'pending', status: 'pending', total: 849 },
+      error: null,
+    },
+    confirmResult: { data: { status: 'confirmed' }, error: null },
+  });
+  const res = await handleWebhookCore(
+    makeRequest(body, sig, 'evt_realistic_001'),
+    buildDeps(client),
+  );
+  assert.equal(res.status, 200);
+  assert.equal(res.body.status, 'processed');
+  assert.equal(res.body.eventId, 'evt_realistic_001');
+});
+
+test('duplicate delivery with same event ID returns duplicate', async () => {
+  const body = JSON.stringify({
+    entity: 'event',
+    event: 'payment.captured',
+    payload: { payment: { entity: { id: PAYMENT_ID, order_id: RAZORPAY_ORDER_ID } } },
+  });
+  const sig = computeRazorpayWebhookSignature(WEBHOOK_SECRET, body);
+  const { client } = buildMockSupabase({
+    insertResult: { data: [], error: null },
+    selectResult: { data: { status: 'completed', lease_expires_at: null, attempt_count: 1, max_attempts: 3 }, error: null },
+  });
+  const res = await handleWebhookCore(
+    makeRequest(body, sig, 'evt_dup_002'),
+    buildDeps(client),
+  );
+  assert.equal(res.status, 200);
+  assert.equal(res.body.status, 'duplicate');
+});
+
+test('missing x-razorpay-event-id header returns 400 Missing event id', async () => {
+  const body = JSON.stringify({
+    entity: 'event',
+    event: 'payment.captured',
+    payload: { payment: { entity: { id: PAYMENT_ID, order_id: RAZORPAY_ORDER_ID } } },
+  });
+  const sig = computeRazorpayWebhookSignature(WEBHOOK_SECRET, body);
+  const { client } = buildMockSupabase({});
+  const res = await handleWebhookCore(
+    makeRequest(body, sig, null),
+    buildDeps(client),
+  );
+  assert.equal(res.status, 400);
+  assert.equal(res.body.error, 'Missing event id');
 });
