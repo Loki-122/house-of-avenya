@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
+  decideDirectPaymentOutcome,
   decidePaymentOutcome,
   reconcileOrderAttempts,
   planVerifyOutcome,
@@ -353,4 +354,60 @@ test('expire skips restore when attempt reads disagree', () => {
     decision: decide([], 0, 1),
   });
   assert.equal(action.type, 'skip');
+});
+
+// Direct payment lookup fallback: only a matching captured payment can confirm.
+test('directly fetched captured payment confirms when the attempts list is incomplete', () => {
+  const d = decideDirectPaymentOutcome({
+    payment: { id: 'pay_direct', order_id: ORDER, amount: AMOUNT, currency: CURRENCY, status: 'captured' },
+    expectedPaymentId: 'pay_direct',
+    expectedOrderId: ORDER,
+    expectedAmount: AMOUNT,
+    expectedCurrency: CURRENCY,
+  });
+  assert.deepEqual(d, { kind: 'confirm', paymentId: 'pay_direct' });
+});
+
+test('direct payment lookup rejects a payment belonging to another order', () => {
+  const d = decideDirectPaymentOutcome({
+    payment: { id: 'pay_direct', order_id: 'order_OTHER', amount: AMOUNT, currency: CURRENCY, status: 'captured' },
+    expectedPaymentId: 'pay_direct',
+    expectedOrderId: ORDER,
+    expectedAmount: AMOUNT,
+    expectedCurrency: CURRENCY,
+  });
+  assert.deepEqual(d, { kind: 'reconcile_required', reason: 'direct_payment_mismatch' });
+});
+
+test('direct payment lookup rejects an amount or currency mismatch', () => {
+  const d = decideDirectPaymentOutcome({
+    payment: { id: 'pay_direct', order_id: ORDER, amount: AMOUNT - 1, currency: CURRENCY, status: 'captured' },
+    expectedPaymentId: 'pay_direct',
+    expectedOrderId: ORDER,
+    expectedAmount: AMOUNT,
+    expectedCurrency: CURRENCY,
+  });
+  assert.deepEqual(d, { kind: 'reconcile_required', reason: 'amount_or_currency_mismatch' });
+});
+
+test('directly fetched authorized payment is held, not confirmed or failed', () => {
+  const d = decideDirectPaymentOutcome({
+    payment: { id: 'pay_direct', order_id: ORDER, amount: AMOUNT, currency: CURRENCY, status: 'authorized' },
+    expectedPaymentId: 'pay_direct',
+    expectedOrderId: ORDER,
+    expectedAmount: AMOUNT,
+    expectedCurrency: CURRENCY,
+  });
+  assert.deepEqual(d, { kind: 'hold', reason: 'authorized' });
+});
+
+test('a directly fetched failed payment is not enough to fail an order', () => {
+  const d = decideDirectPaymentOutcome({
+    payment: { id: 'pay_direct', order_id: ORDER, amount: AMOUNT, currency: CURRENCY, status: 'failed' },
+    expectedPaymentId: 'pay_direct',
+    expectedOrderId: ORDER,
+    expectedAmount: AMOUNT,
+    expectedCurrency: CURRENCY,
+  });
+  assert.deepEqual(d, { kind: 'reconcile_required', reason: 'direct_payment_not_captured' });
 });
