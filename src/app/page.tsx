@@ -1,4 +1,5 @@
 ﻿import Link from 'next/link'
+import Image from 'next/image'
 import Hero from '@/components/Hero'
 import Footer from '@/components/Footer'
 import Newsletter from '@/components/Newsletter'
@@ -90,9 +91,11 @@ export default async function Home() {
         <div className="mx-auto grid w-full max-w-7xl grid-cols-1 gap-14 px-6 py-24 sm:px-8 md:py-32 lg:grid-cols-[1.08fr_1fr] lg:items-center lg:gap-16 lg:px-10 lg:py-40">
           <Reveal>
             <div className="group relative aspect-[4/5] overflow-hidden bg-brand-cream lg:aspect-[3/4]">
-              <img
+              <Image
+                fill
                 src="/images/client-shoot/shoot3/_TSS1517-full.webp"
                 alt="Skilled artisan working on traditional Indian textile craftsmanship"
+                sizes="(max-width: 1024px) 100vw, 50vw"
                 loading="lazy"
                 className="h-full w-full object-cover transition-transform duration-[1200ms] ease-out group-hover:scale-[1.04]"
               />
@@ -210,9 +213,11 @@ function CollectionCard({ collection, index }: { collection: Collection; index: 
       }`}
       style={{ animationDelay: `${320 + index * 140}ms` }}
     >
-      <img
+      <Image
+        fill
         src={collection.image}
         alt={collection.alt}
+        sizes="(max-width: 1024px) 100vw, 50vw"
         loading="lazy"
         className="h-full w-full object-cover transition-transform duration-[1200ms] ease-out group-hover:scale-[1.04]"
       />
