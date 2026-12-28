@@ -4,6 +4,7 @@ import { createSupabaseServerClient } from '@/lib/supabase-server';
 import { createSupabaseServiceClient } from '@/lib/supabase-service';
 import { createRazorpayGateway } from '@/lib/payments/razorpay-gateway';
 import {
+  decideDirectPaymentOutcome,
   planVerifyOutcome,
   reconcileOrderAttempts,
 } from '@/lib/payments/razorpay-reconcile';
@@ -121,12 +122,40 @@ export async function POST(request: Request) {
 
     // Reconciliation fetches the order (authoritative attempt count) and the
     // payment list, and fails closed if completeness cannot be established.
-    const { decision } = await reconcileOrderAttempts({
+    const reconciliation = await reconcileOrderAttempts({
       gateway,
       razorpayOrderId: razorpay_order_id,
       expectedAmount,
       expectedCurrency: EXPECTED_CURRENCY,
     });
+    let decision = reconciliation.decision;
+
+    // Razorpay's order attempt count and payment-list count can briefly
+    // disagree after capture. In that specific case, independently fetch the
+    // callback's payment ID and accept it only when every payment attribute
+    // matches this order. A single failed/unknown attempt is never enough to
+    // mark an order failed.
+    if (
+      decision.kind === 'reconcile_required' &&
+      decision.reason === 'incomplete_attempts'
+    ) {
+      try {
+        const payment = await gateway.fetchPayment(razorpay_payment_id);
+        decision = decideDirectPaymentOutcome({
+          payment,
+          expectedPaymentId: razorpay_payment_id,
+          expectedOrderId: razorpay_order_id,
+          expectedAmount,
+          expectedCurrency: EXPECTED_CURRENCY,
+        });
+        if (decision.kind === 'confirm') {
+          logVerify('captured_payment_verified_directly', { orderId: order.id });
+        }
+      } catch {
+        // Preserve the fail-closed list reconciliation result if direct lookup
+        // is unavailable; the order remains unchanged for manual reconciliation.
+      }
+    }
 
     const action = planVerifyOutcome({ order, decision, signatureValid });
 

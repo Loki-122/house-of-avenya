@@ -171,6 +171,41 @@ export function decidePaymentOutcome(input: {
   return { kind: 'reconcile_required', reason: 'unclassified' };
 }
 
+/**
+ * Validate the payment ID returned by the authenticated Razorpay checkout
+ * callback independently when the order-payment collection is incomplete.
+ *
+ * This fallback can confirm only an individually fetched, captured payment
+ * whose ID, order, amount and currency all match. It never declares a payment
+ * failed from a single record because other attempts may be missing.
+ */
+export function decideDirectPaymentOutcome(input: {
+  payment: GatewayPayment;
+  expectedPaymentId: string;
+  expectedOrderId: string;
+  expectedAmount: number;
+  expectedCurrency: string;
+}): ReconcileDecision {
+  const { payment, expectedPaymentId, expectedOrderId, expectedAmount, expectedCurrency } = input;
+
+  if (payment.id !== expectedPaymentId || payment.order_id !== expectedOrderId) {
+    return { kind: 'reconcile_required', reason: 'direct_payment_mismatch' };
+  }
+  if (!KNOWN_ATTEMPT_STATUSES.includes(payment.status as RazorpayAttemptStatus)) {
+    return { kind: 'reconcile_required', reason: 'unknown_status' };
+  }
+  if (payment.status === 'captured') {
+    if (payment.amount !== expectedAmount || payment.currency !== expectedCurrency) {
+      return { kind: 'reconcile_required', reason: 'amount_or_currency_mismatch' };
+    }
+    return { kind: 'confirm', paymentId: payment.id };
+  }
+  if (payment.status === 'authorized') {
+    return { kind: 'hold', reason: 'authorized' };
+  }
+  return { kind: 'reconcile_required', reason: 'direct_payment_not_captured' };
+}
+
 export interface ReconcileResult {
   gatewayOrder: GatewayOrder | null;
   attempts: PaymentAttempt[];
