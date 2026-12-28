@@ -158,7 +158,7 @@ export default function CartDrawer() {
                            <button
                              type="button"
                              aria-label={`Decrease quantity of ${item.name}`}
-                             disabled={item.quantity <= 1}
+                             disabled={item.quantity < 1}
                              onClick={async () => {
                                try {
                                  await setQuantity(item.productId, item.size, item.color, item.quantity - 1);
