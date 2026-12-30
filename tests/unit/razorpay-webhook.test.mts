@@ -91,6 +91,29 @@ function buildMockSupabase(scenario: {
             },
           };
         },
+        upsert: (row: unknown, options?: unknown) => {
+          calls.push({ op: 'upsert', table, row, options });
+          if (scenario.insertThrows) {
+            throw new Error('insert boom');
+          }
+          return {
+            select: (columns: string) => {
+              calls.push({ op: 'select', table, column: columns });
+              return scenario.insertResult ?? {
+                data: [
+                  {
+                    id: 'claimed',
+                    status: 'processing',
+                    lease_expires_at: null,
+                    attempt_count: 1,
+                    max_attempts: 3,
+                  },
+                ],
+                error: null,
+              };
+            },
+          };
+        },
         select: (columns?: string) => {
           calls.push({ op: 'select', table, column: columns });
           return {
@@ -252,7 +275,7 @@ test('valid payment.captured confirms the order and returns 200', async () => {
   assert.equal(res.body.status, 'processed');
   assert.equal(res.body.result, 'confirm');
 
-  const insertCall = calls.find((c) => c.op === 'insert' && c.table === 'razorpay_webhook_events');
+  const insertCall = calls.find((c) => c.op === 'upsert' && c.table === 'razorpay_webhook_events');
   assert.ok(insertCall, 'expected insert on razorpay_webhook_events');
   assert.equal((insertCall.row as { event_id: string }).event_id, EVENT_ID);
 
@@ -1213,7 +1236,7 @@ test('payment.captured with rpc confirmed is still reported as confirm', async (
 });
 
 // ---------------------------------------------------------------------------
-// Realistic Razorpay payload tests (no top-level id — event ID from header)
+// Realistic Razorpay payload tests (no top-level id ï¿½ event ID from header)
 // ---------------------------------------------------------------------------
 
 test('realistic payload without top-level id processes successfully with header', async () => {

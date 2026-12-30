@@ -218,7 +218,7 @@ export async function sendCustomerOrderConfirmationEmail(
         orderId: payload.orderId,
       }),
     );
-    return;
+    throw new Error('missing_resend_api_key');
   }
 
   const itemRows = lineItemRows(payload.items);
@@ -281,46 +281,49 @@ export async function sendCustomerOrderConfirmationEmail(
     `Your ${BRAND_NAME} order ${payload.orderNumber} is confirmed`,
   );
 
-  const resendBody = {
-    from: FROM_EMAIL,
-    to: [payload.customerEmail],
-    subject: `Order Confirmed — ${payload.orderNumber}`,
-    html,
-  };
+   const resendBody = {
+     from: FROM_EMAIL,
+     to: [payload.customerEmail],
+     subject: `Order Confirmed — ${payload.orderNumber}`,
+     html,
+   };
 
-  try {
-    const response = await fetch(RESEND_API_URL, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(resendBody),
-    });
+   try {
+     const response = await fetch(RESEND_API_URL, {
+       method: 'POST',
+       headers: {
+         Authorization: `Bearer ${apiKey}`,
+         'Content-Type': 'application/json',
+         'Idempotency-Key': `${payload.orderId}-customer`,
+       },
+       body: JSON.stringify(resendBody),
+     });
 
-    if (!response.ok) {
-      const errorText = await response.text();
-      console.error(
-        JSON.stringify({
-          scope: 'email.customer_order_confirmation',
-          event: 'provider_error',
-          status: response.status,
-          reason: errorText,
-          orderId: payload.orderId,
-        }),
-      );
-    }
-  } catch (err) {
-    console.error(
-      JSON.stringify({
-        scope: 'email.customer_order_confirmation',
-        event: 'send_error',
-        reason: err instanceof Error ? err.message : String(err),
-        orderId: payload.orderId,
-      }),
-    );
-  }
-}
+     if (!response.ok) {
+       const errorText = await response.text();
+       console.error(
+         JSON.stringify({
+           scope: 'email.customer_order_confirmation',
+           event: 'provider_error',
+           status: response.status,
+           reason: errorText,
+           orderId: payload.orderId,
+         }),
+       );
+       throw new Error(`resend_provider_error:${response.status}`);
+     }
+   } catch (err) {
+     console.error(
+       JSON.stringify({
+         scope: 'email.customer_order_confirmation',
+         event: 'send_error',
+         reason: err instanceof Error ? err.message : String(err),
+         orderId: payload.orderId,
+       }),
+     );
+     throw err instanceof Error ? err : new Error(String(err));
+   }
+ }
 
 /**
  * Send new-order notification to the store owner / business email.
@@ -338,7 +341,7 @@ export async function sendAdminNewOrderEmail(payload: AdminOrderEmailPayload): P
         orderId: payload.orderId,
       }),
     );
-    return;
+    throw new Error('missing_resend_api_key');
   }
 
   if (!adminEmail) {
@@ -350,7 +353,7 @@ export async function sendAdminNewOrderEmail(payload: AdminOrderEmailPayload): P
         orderId: payload.orderId,
       }),
     );
-    return;
+    throw new Error('missing_admin_email');
   }
 
   const itemRows = lineItemRows(payload.items);
@@ -416,43 +419,46 @@ export async function sendAdminNewOrderEmail(payload: AdminOrderEmailPayload): P
     `New order ${payload.orderNumber} received at ${BRAND_NAME}`,
   );
 
-  const resendBody = {
-    from: FROM_EMAIL,
-    to: [adminEmail],
-    subject: `New Order Received — ${BRAND_NAME}`,
-    html,
-  };
+   const resendBody = {
+     from: FROM_EMAIL,
+     to: [adminEmail],
+     subject: `New Order Received — ${BRAND_NAME}`,
+     html,
+   };
 
-  try {
-    const response = await fetch(RESEND_API_URL, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(resendBody),
-    });
+   try {
+     const response = await fetch(RESEND_API_URL, {
+       method: 'POST',
+       headers: {
+         Authorization: `Bearer ${apiKey}`,
+         'Content-Type': 'application/json',
+         'Idempotency-Key': `${payload.orderId}-admin`,
+       },
+       body: JSON.stringify(resendBody),
+     });
 
-    if (!response.ok) {
-      const errorText = await response.text();
-      console.error(
-        JSON.stringify({
-          scope: 'email.admin_new_order',
-          event: 'provider_error',
-          status: response.status,
-          reason: errorText,
-          orderId: payload.orderId,
-        }),
-      );
-    }
-  } catch (err) {
-    console.error(
-      JSON.stringify({
-        scope: 'email.admin_new_order',
-        event: 'send_error',
-        reason: err instanceof Error ? err.message : String(err),
-        orderId: payload.orderId,
-      }),
-    );
-  }
-}
+     if (!response.ok) {
+       const errorText = await response.text();
+       console.error(
+         JSON.stringify({
+           scope: 'email.admin_new_order',
+           event: 'provider_error',
+           status: response.status,
+           reason: errorText,
+           orderId: payload.orderId,
+         }),
+       );
+       throw new Error(`resend_provider_error:${response.status}`);
+     }
+   } catch (err) {
+     console.error(
+       JSON.stringify({
+         scope: 'email.admin_new_order',
+         event: 'send_error',
+         reason: err instanceof Error ? err.message : String(err),
+         orderId: payload.orderId,
+       }),
+     );
+     throw err instanceof Error ? err : new Error(String(err));
+   }
+ }

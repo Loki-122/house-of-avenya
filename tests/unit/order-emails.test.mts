@@ -230,6 +230,12 @@ function buildMockSupabase(scenario: {
         error: null,
       }),
     }),
+    upsert: () => ({
+      select: () => ({
+        data: [{ id: 'claimed', status: 'processing' }],
+        error: null,
+      }),
+    }),
     select: () => ({
       data: [{ id: 'claimed', status: 'processing' }],
       error: null,
@@ -281,6 +287,10 @@ function buildMockSupabase(scenario: {
       return {
         insert: () => {
           calls.push(`insert:${table}`);
+          return buildStandardInsert();
+        },
+        upsert: () => {
+          calls.push(`upsert:${table}`);
           return buildStandardInsert();
         },
         select: () => {
@@ -424,7 +434,7 @@ test('sendCustomerOrderConfirmationEmail skips when RESEND_API_KEY missing', asy
       },
       estimatedDeliveryDate: '6 January 2027',
     };
-    await sendCustomerOrderConfirmationEmail(payload);
+    await assert.rejects(() => sendCustomerOrderConfirmationEmail(payload), /missing_resend_api_key/);
   } finally {
     if (originalKey) process.env.RESEND_API_KEY = originalKey;
     else delete process.env.RESEND_API_KEY;
@@ -449,7 +459,7 @@ test('sendCustomerOrderConfirmationEmail handles missing optional fields', async
       shippingAddress: null,
       estimatedDeliveryDate: null,
     };
-    await sendCustomerOrderConfirmationEmail(payload);
+    await assert.rejects(() => sendCustomerOrderConfirmationEmail(payload), /missing_resend_api_key/);
   } finally {
     if (originalKey) process.env.RESEND_API_KEY = originalKey;
     else delete process.env.RESEND_API_KEY;
@@ -462,6 +472,8 @@ test('sendCustomerOrderConfirmationEmail handles missing optional fields', async
 
 test('sendAdminNewOrderEmail skips when ADMIN_EMAIL missing', async () => {
   const originalAdmin = process.env.ADMIN_EMAIL;
+  const originalKey = process.env.RESEND_API_KEY;
+  process.env.RESEND_API_KEY = 'test-key';
   delete process.env.ADMIN_EMAIL;
   try {
     const payload: AdminOrderEmailPayload = {
@@ -478,10 +490,12 @@ test('sendAdminNewOrderEmail skips when ADMIN_EMAIL missing', async () => {
       discountAmount: 0,
       total: 4997,
     };
-    await sendAdminNewOrderEmail(payload);
+    await assert.rejects(() => sendAdminNewOrderEmail(payload), /missing_admin_email/);
   } finally {
     if (originalAdmin) process.env.ADMIN_EMAIL = originalAdmin;
     else delete process.env.ADMIN_EMAIL;
+    if (originalKey) process.env.RESEND_API_KEY = originalKey;
+    else delete process.env.RESEND_API_KEY;
   }
 });
 
