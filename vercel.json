@@ -3,10 +3,6 @@
     {
       "path": "/api/payments/razorpay/restore-expired",
       "schedule": "0 3 * * *"
-    },
-    {
-      "path": "/api/payments/razorpay/process-notifications",
-      "schedule": "*/5 * * * *"
     }
   ]
 }
