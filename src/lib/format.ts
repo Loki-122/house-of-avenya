@@ -23,9 +23,11 @@ export function discountPercent(price: number, compareAtPrice?: number): number 
  * boundary.
  * The order-creation RPC remains authoritative for persisted totals.
  */
-export const FLAT_SHIPPING_RATE = 100;
+export const FLAT_SHIPPING_RATE = 75;
+export const FREE_SHIPPING_THRESHOLD = 2000;
 
 export function shippingFor(subtotal: number): number {
   if (!Number.isFinite(subtotal) || subtotal <= 0) return 0;
+  if (subtotal >= FREE_SHIPPING_THRESHOLD) return 0;
   return FLAT_SHIPPING_RATE;
 }
