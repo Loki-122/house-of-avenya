@@ -14,6 +14,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { syncCustomerSessionCookie } from '@/lib/auth-session-client';
+import { clearRecoveryMarker } from '@/lib/recovery-marker';
 import { PasswordInput } from '@/components/PasswordInput';
 
 const ERROR_MESSAGES: Record<string, string> = {
@@ -92,6 +93,7 @@ export default function LoginForm() {
       const sessionResponse = await syncCustomerSessionCookie(
         data.session.access_token,
       );
+      clearRecoveryMarker();
       if (!sessionResponse.ok) {
         const responseBody = await sessionResponse.json().catch(() => ({}));
         setError(

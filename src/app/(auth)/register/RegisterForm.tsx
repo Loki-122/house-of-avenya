@@ -7,6 +7,7 @@ import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { syncCustomerSessionCookie } from '@/lib/auth-session-client';
+import { clearRecoveryMarker } from '@/lib/recovery-marker';
 import { PasswordInput } from '@/components/PasswordInput';
 
 const ERROR_MESSAGES: Record<string, string> = {
@@ -75,6 +76,8 @@ export default function RegisterForm() {
         setError(friendlyError(signUpError.message));
         return;
       }
+
+      clearRecoveryMarker();
 
       if (data.session) {
         const sessionResponse = await syncCustomerSessionCookie(

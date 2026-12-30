@@ -6,6 +6,7 @@
 import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
+import { getAuthRedirect } from '@/lib/auth-redirect';
 
 const ERROR_MESSAGES: Record<string, string> = {
   'Unable to validate email address: invalid format':
@@ -34,7 +35,7 @@ export default function ForgotPasswordForm() {
 
     try {
       const { error: resetError } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'}/reset-password`,
+        redirectTo: getAuthRedirect('/reset-password'),
       });
 
       if (resetError) {
