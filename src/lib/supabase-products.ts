@@ -200,7 +200,6 @@ async function fetchProductContext(
 
 async function fetchProductList(
   supabase: ReturnType<typeof createSupabaseServerClient>,
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   applyFilters: (q: any) => any,
 ): Promise<Product[]> {
   const { data: products, error } = await applyFilters(
