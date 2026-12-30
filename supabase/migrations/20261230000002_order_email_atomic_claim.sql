@@ -76,7 +76,7 @@ BEGIN
               n.created_at, n.updated_at, n.claimed_by, n.claimed_at,
               n.claim_expires_at
   )
-  SELECT jsonb_agg(to_jsonb(claimed) ORDER BY (claimed->>'created_at')::timestamptz ASC)
+  SELECT jsonb_agg(to_jsonb(claimed) ORDER BY claimed.created_at ASC)
   INTO v_batch
   FROM claimed;
 
