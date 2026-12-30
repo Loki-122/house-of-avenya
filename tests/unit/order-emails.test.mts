@@ -273,6 +273,10 @@ function buildMockSupabase(scenario: {
             calls.push(`insert:${table}`);
             return buildNotificationInsert(rows);
           },
+          upsert: (rows: unknown) => {
+            calls.push(`upsert:${table}`);
+            return buildNotificationInsert(rows);
+          },
           select: () => {
             calls.push(`select:${table}`);
             return buildNotificationSelect();
