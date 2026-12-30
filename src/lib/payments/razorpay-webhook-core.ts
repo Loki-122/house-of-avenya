@@ -156,21 +156,6 @@ function extractRefundAmount(payload: RazorpayWebhookPayload): number | null {
   return null;
 }
 
-interface WebhookEventInsertBuilder {
-  onConflict: (column: string) => {
-    select: (columns: string) => Promise<{
-      data: {
-        id: string;
-        status: string;
-        lease_expires_at: string | null;
-        attempt_count: number;
-        max_attempts: number;
-      }[] | null;
-      error: { code?: string } | null;
-    }>;
-  };
-}
-
 /**
  * Claim a webhook event with a processing lease.
  *
@@ -196,10 +181,13 @@ async function claimWebhookEvent(
   try {
     const leaseExpiresAt = new Date(Date.now() + LEASE_TTL_MS).toISOString();
 
-    const { data: inserted, error: insertError } = await (
-      supabaseService
-        .from('razorpay_webhook_events')
-        .insert({
+    // Atomic insert-if-absent. Supabase's upsert with ignoreDuplicates performs
+    // ON CONFLICT DO NOTHING, so concurrent/retried deliveries do not overwrite
+    // an existing row and do not throw. Only a genuinely new row is returned.
+    const { data: inserted, error: insertError } = await supabaseService
+      .from('razorpay_webhook_events')
+      .upsert(
+        {
           event_id: eventId,
           event_type: eventType,
           order_id: orderId,
@@ -207,10 +195,10 @@ async function claimWebhookEvent(
           lease_expires_at: leaseExpiresAt,
           attempt_count: 1,
           max_attempts: 3,
-        }) as unknown as WebhookEventInsertBuilder
-    ).onConflict('event_id').select(
-      'id, status, lease_expires_at, attempt_count, max_attempts',
-    );
+        },
+        { onConflict: 'event_id', ignoreDuplicates: true },
+      )
+      .select('id, status, lease_expires_at, attempt_count, max_attempts');
 
     if (insertError) {
       logWebhook('claim_insert_error', { eventId, code: insertError.code });
