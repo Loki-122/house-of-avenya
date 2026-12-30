@@ -50,6 +50,7 @@ function buildMockSupabase(scenario: {
   insertResult?: { data: unknown[] | null; error: unknown };
   selectResult?: { data: unknown; error: unknown };
   orderResult?: { data: unknown; error: unknown };
+  itemsResult?: { data: unknown[] | null; error: unknown };
   confirmResult?: { data: unknown; error: unknown };
   failResult?: { data: unknown; error: unknown };
   cleanupResult?: { data: unknown; error: unknown };
@@ -95,24 +96,16 @@ function buildMockSupabase(scenario: {
           return {
             eq: (col: string, val: unknown) => {
               calls.push({ op: 'eq', table, column: col, value: val });
+              const result =
+                table === 'orders'
+                  ? scenario.orderResult
+                  : scenario.itemsResult ?? scenario.selectResult;
               return {
+                data: result?.data ?? null,
+                error: result?.error ?? null,
                 single: () => {
                   calls.push({ op: 'single', table });
-                  if (table === 'orders') {
-                    return scenario.orderResult ?? {
-                      data: null,
-                      error: { code: 'PGRST116' },
-                    };
-                  }
-                  return scenario.selectResult ?? {
-                    data: {
-                      status: 'completed',
-                      lease_expires_at: null,
-                      attempt_count: 0,
-                      max_attempts: 3,
-                    },
-                    error: null,
-                  };
+                  return result ?? { data: null, error: null };
                 },
               };
             },

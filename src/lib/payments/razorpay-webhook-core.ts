@@ -27,6 +27,17 @@
  *   or a future refunds table migration.
  */
 import { createSupabaseServiceClient } from '../supabase-service.ts';
+import type {
+  AdminOrderEmailPayload,
+  CustomerOrderEmailPayload,
+  OrderLineItem,
+} from '../email.ts';
+import { estimatedDeliveryDate } from '../email.ts';
+import {
+  recordPendingNotifications,
+  updateNotificationStatus,
+  nextRetryAt,
+} from './order-email-notifications.ts';
 import {
   computeRazorpaySignature,
   verifyRazorpayWebhookSignature,
@@ -73,6 +84,8 @@ export interface WebhookDeps {
   findCapturedPayment?: (
     razorpayOrderId: string,
   ) => Promise<{ id: string; amount: number; currency: string } | null>;
+  sendAdminOrderEmail?: (payload: AdminOrderEmailPayload) => Promise<void>;
+  sendCustomerOrderEmail?: (payload: CustomerOrderEmailPayload) => Promise<void>;
 }
 
 interface WebhookResult {
@@ -87,6 +100,10 @@ const LEASE_TTL_MS = 5 * 60 * 1000; // 5 minutes
 
 function logWebhook(event: string, detail: Record<string, unknown>): void {
   console.error(JSON.stringify({ scope: 'razorpay.webhook', event, ...detail }));
+}
+
+function safeAddressField(value: unknown): string | undefined {
+  return typeof value === 'string' && value.length > 0 ? value : undefined;
 }
 
 function extractRazorpayOrderId(payload: RazorpayWebhookPayload): string | null {
@@ -299,9 +316,86 @@ async function findOrderByRazorpayOrderId(
 ) {
   return supabaseService
     .from('orders')
-    .select('id, user_id, razorpay_order_id, razorpay_payment_id, payment_status, status, total, order_number')
+    .select('id, user_id, razorpay_order_id, razorpay_payment_id, payment_status, status, total, order_number, email, phone, subtotal, shipping_cost, discount_amount, created_at, profiles(full_name)')
     .eq('razorpay_order_id', razorpayOrderId)
     .single();
+}
+
+interface OrderItemRow {
+  product_name: string;
+  size: string | null;
+  color: string | null;
+  price: number;
+  quantity: number;
+  total: number;
+}
+
+async function fetchOrderItems(
+  supabaseService: WebhookDeps['supabaseService'],
+  orderId: string,
+): Promise<OrderLineItem[]> {
+  const { data, error } = await supabaseService
+    .from('order_items')
+    .select('product_name, size, color, price, quantity, total')
+    .eq('order_id', orderId);
+
+  if (error || !data) return [];
+
+  return (data as OrderItemRow[]).map((item) => ({
+    productName: item.product_name,
+    size: item.size,
+    color: item.color,
+    quantity: item.quantity,
+    price: item.price,
+    itemTotal: item.total,
+  }));
+}
+
+/**
+ * Attempt delivery of a single email notification independently.
+ *
+ * The notification record was already created by recordPendingNotifications().
+ * This function calls the send function and updates the record status:
+ *   - success → status = 'sent'
+ *   - failure → status = 'pending' with attempt_count=1 and next_retry_at
+ *     (bounded backoff handled by processPendingNotifications on retry)
+ *
+ * Never throws: delivery errors are caught and recorded, so one email failure
+ * never prevents the other email from being delivered and never blocks payment
+ * confirmation.
+ */
+async function deliverEmailNotification(
+  supabaseService: WebhookDeps['supabaseService'],
+  notificationId: string | undefined,
+  sendFn: ((payload: unknown) => Promise<void>) | undefined,
+  notificationType: 'customer' | 'admin',
+  payload: unknown,
+): Promise<void> {
+  if (!sendFn || !payload || !notificationId) return;
+
+  try {
+    await sendFn(payload);
+    await updateNotificationStatus({ supabaseService }, notificationId, {
+      status: 'sent',
+      last_error: null,
+      next_retry_at: null,
+    });
+  } catch (err) {
+    const reason = err instanceof Error ? err.message : String(err);
+    logWebhook('email_delivery_failed', {
+      orderId: (payload as { orderId?: string }).orderId,
+      notificationType,
+      reason,
+    });
+    // Mark as pending for retry. processPendingNotifications() will handle
+    // bounded backoff and max_attempts exhaustion on subsequent runs.
+    await updateNotificationStatus({ supabaseService }, notificationId, {
+      status: 'pending',
+      last_error: reason,
+      attempt_count: 1,
+      next_retry_at: nextRetryAt(0),
+    });
+  }
 }
 
 /**
@@ -542,6 +636,96 @@ async function processWebhookEvent(
       rpcStatus === 'already_paid' ||
       rpcStatus === 'confirmed_cart_not_cleared'
     ) {
+      // Send order emails only on a fresh confirmation — never on already_paid
+      // or confirmed_cart_not_cleared (which means the order was already paid).
+      if (rpcStatus === 'confirmed' && order.email && order.order_number) {
+        const customerName = ((order as unknown) as { profiles?: { full_name: string | null } | null }).profiles?.full_name ?? null;
+        const shippingAddress = (order as { shipping_address?: Record<string, unknown> | null }).shipping_address ?? null;
+
+        let items: OrderLineItem[] = [];
+        try {
+          items = await fetchOrderItems(supabaseService, order.id);
+        } catch {
+          // Continue with empty item list — emails still send with order totals.
+        }
+
+        const customerPayload: CustomerOrderEmailPayload = {
+          orderNumber: order.order_number,
+          orderId: order.id,
+          customerEmail: order.email,
+          customerName,
+          paymentStatus: 'PAID',
+          items,
+          subtotal: order.subtotal,
+          shippingCost: order.shipping_cost,
+          discountAmount: order.discount_amount,
+          total: order.total,
+          shippingAddress: shippingAddress
+            ? {
+                name: safeAddressField(shippingAddress.name),
+                line1: safeAddressField(shippingAddress.line1),
+                line2: safeAddressField(shippingAddress.line2),
+                city: safeAddressField(shippingAddress.city),
+                state: safeAddressField(shippingAddress.state),
+                postalCode: safeAddressField(shippingAddress.postal_code),
+                country: safeAddressField(shippingAddress.country),
+                phone: safeAddressField(shippingAddress.phone),
+              }
+            : null,
+          estimatedDeliveryDate: order.created_at ? estimatedDeliveryDate(order.created_at) : null,
+        };
+
+        const adminPayload: AdminOrderEmailPayload = {
+          orderNumber: order.order_number,
+          orderId: order.id,
+          customerName,
+          customerEmail: order.email,
+          customerPhone: order.phone ?? null,
+          paymentStatus: 'PAID',
+          items,
+          shippingAddress: shippingAddress
+            ? {
+                name: safeAddressField(shippingAddress.name),
+                line1: safeAddressField(shippingAddress.line1),
+                line2: safeAddressField(shippingAddress.line2),
+                city: safeAddressField(shippingAddress.city),
+                state: safeAddressField(shippingAddress.state),
+                postalCode: safeAddressField(shippingAddress.postal_code),
+                country: safeAddressField(shippingAddress.country),
+                phone: safeAddressField(shippingAddress.phone),
+              }
+            : null,
+          subtotal: order.subtotal,
+          shippingCost: order.shipping_cost,
+          discountAmount: order.discount_amount,
+          total: order.total,
+        };
+
+        // Record pending notifications for both emails independently, then
+        // attempt delivery. A failure in one never blocks the other, and
+        // payment confirmation never depends on email delivery. Failed
+        // notifications remain retryable via processPendingNotifications().
+        const recorded = await recordPendingNotifications({ supabaseService }, order.id, customerPayload, adminPayload);
+        const customerNotif = recorded.find((n) => n.notification_type === 'customer');
+        const adminNotif = recorded.find((n) => n.notification_type === 'admin');
+
+        await Promise.allSettled([
+          deliverEmailNotification(
+            supabaseService,
+            customerNotif?.id,
+            deps.sendCustomerOrderEmail as (payload: unknown) => Promise<void>,
+            'customer',
+            customerPayload,
+          ),
+          deliverEmailNotification(
+            supabaseService,
+            adminNotif?.id,
+            deps.sendAdminOrderEmail as (payload: unknown) => Promise<void>,
+            'admin',
+            adminPayload,
+          ),
+        ]);
+      }
       return 'confirm';
     }
     return 'skip';

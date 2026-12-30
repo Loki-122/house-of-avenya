@@ -277,7 +277,7 @@ export default function CartView() {
           </dl>
 
           <p className="mt-6 font-sans text-[0.625rem] leading-relaxed text-brand-espresso/55">
-            A flat ₹100 shipping fee applies once per order.
+            Shipping ₹75 per order — free above ₹2,000.
           </p>
 
           <button
@@ -289,16 +289,6 @@ export default function CartView() {
           </button>
         </div>
 
-        <ul className="mt-8 flex flex-col gap-3">
-          {['Flat ₹100 shipping per order', 'Seven-day returns', 'Hand-finished in India'].map((line) => (
-            <li key={line} className="flex items-center gap-2.5">
-              <span aria-hidden="true" className="h-px w-5 bg-brand-terracotta" />
-              <span className="font-sans text-[0.625rem] uppercase tracking-[0.2em] text-brand-espresso/65">
-                {line}
-              </span>
-            </li>
-          ))}
-        </ul>
       </aside>
     </div>
   );

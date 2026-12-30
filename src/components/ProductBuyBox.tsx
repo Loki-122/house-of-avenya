@@ -14,7 +14,7 @@ const STOCK_COPY = {
   'sold-out': { label: 'Sold out — join the waitlist soon', dot: 'bg-brand-burgundy' },
 } as const;
 
-const ASSURANCES = ['Flat ₹100 shipping per order', 'Seven-day returns', 'Hand-finished in India'];
+
 
 type Selection = {
   size: string | null;
@@ -340,17 +340,6 @@ export default function ProductBuyBox({ product }: { product: Product }) {
           View Bag
         </button>
       )}
-
-      <ul className="mt-10 flex flex-col gap-3 border-t border-brand-antiqueGold/25 pt-6 sm:flex-row sm:flex-wrap sm:gap-x-6">
-        {ASSURANCES.map((assurance) => (
-          <li key={assurance} className="flex items-center gap-2.5">
-            <span aria-hidden="true" className="h-px w-5 bg-brand-terracotta" />
-            <span className="font-sans text-[0.625rem] uppercase tracking-[0.2em] text-brand-espresso/65">
-              {assurance}
-            </span>
-          </li>
-        ))}
-      </ul>
 
       <p className="mt-6 font-sans text-[0.625rem] text-brand-espresso/50">
         Need help choosing a size?{' '}

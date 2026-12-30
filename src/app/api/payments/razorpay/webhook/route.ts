@@ -3,6 +3,7 @@ import { createSupabaseServiceClient } from '@/lib/supabase-service';
 import { resolveRazorpayConfiguration } from '@/lib/payments/razorpay-config';
 import { createRazorpayGateway } from '@/lib/payments/razorpay-gateway';
 import { handleWebhookCore, type WebhookDeps } from '@/lib/payments/razorpay-webhook-core';
+import { sendAdminNewOrderEmail, sendCustomerOrderConfirmationEmail } from '@/lib/email';
 
 export async function handleWebhook(request: Request): Promise<NextResponse> {
   const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET?.trim();
@@ -33,6 +34,8 @@ export async function handleWebhook(request: Request): Promise<NextResponse> {
     supabaseService,
     webhookSecret,
     keySecret: configuration.keySecret,
+    sendAdminOrderEmail: sendAdminNewOrderEmail,
+    sendCustomerOrderEmail: sendCustomerOrderConfirmationEmail,
     async findCapturedPayment(razorpayOrderId: string) {
       const { items } = await gateway.fetchOrderPayments(razorpayOrderId);
       const captured = items.find((item) => item.status === 'captured');

@@ -216,7 +216,7 @@ export default function CartDrawer() {
 
             <div className="border-t border-brand-antiqueGold/25 px-6 pb-8 pt-6">
               <p className="font-sans text-[0.625rem] uppercase tracking-[0.2em] text-brand-espresso/60">
-                Flat ₹100 shipping per order
+                Flat ₹75 shipping per order
               </p>
 
               <dl className="mt-5 space-y-2 font-sans text-sm">
