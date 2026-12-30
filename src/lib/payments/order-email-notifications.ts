@@ -148,7 +148,7 @@ export async function recordPendingNotifications(
 
   const { data, error } = await supabaseService
     .from('order_email_notifications')
-    .insert(records)
+    .upsert(records, { onConflict: 'order_id,notification_type', ignoreDuplicates: true })
     .select('id, notification_type');
 
   if (error) {
