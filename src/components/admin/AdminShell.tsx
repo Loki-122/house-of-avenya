@@ -8,7 +8,7 @@
  * Owns the mobile navigation state so the sidebar
  * drawer and the top-bar menu button stay in sync.
  */
-import { useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import AdminSidebar from './AdminSidebar';
 import AdminSessionKeeper from './AdminSessionKeeper';
@@ -40,8 +40,14 @@ export default function AdminShell({
   children: React.ReactNode;
 }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const pathname = usePathname();
   const section = sectionForPath(pathname);
+
+  // Keep these callbacks referentially stable so the sidebar's
+  // route-change effect does not re-fire on every parent render.
+  const openSidebar = useCallback(() => setSidebarOpen(true), []);
+  const closeSidebar = useCallback(() => setSidebarOpen(false), []);
 
   return (
     <div className="min-h-screen bg-brand-ivory text-brand-espresso">
@@ -52,16 +58,20 @@ export default function AdminShell({
       <AdminSidebar
         session={session}
         open={sidebarOpen}
-        onClose={() => setSidebarOpen(false)}
+        onClose={closeSidebar}
+        triggerRef={triggerRef}
       />
 
       <div className="lg:pl-64">
         <header className="sticky top-0 z-30 border-b border-brand-antiqueGold/20 bg-brand-ivory/90 backdrop-blur">
           <div className="flex items-center gap-4 px-4 py-3.5 sm:px-6 lg:px-10">
             <button
+              ref={triggerRef}
               type="button"
-              onClick={() => setSidebarOpen(true)}
+              onClick={openSidebar}
               aria-label="Open navigation"
+              aria-expanded={sidebarOpen}
+              aria-controls="admin-mobile-nav"
               className="rounded-md p-2 -ml-2 text-brand-espresso/70 transition-colors hover:bg-brand-antiqueGold/10 hover:text-brand-espresso lg:hidden"
             >
               <AdminIcon name="menu" />
