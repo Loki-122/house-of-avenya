@@ -178,10 +178,46 @@ test('desktop layout shows the persistent sidebar and navigates', async ({
   await expect(page).toHaveURL(/\/admin\/orders/);
 });
 
-test('closes the drawer when resizing to desktop', async ({ page }) => {
+test('closes the drawer when resizing to desktop and restores focus to desktop navigation', async ({
+  page,
+}) => {
   await openDrawer(page);
+  await expect(page.getByRole('button', { name: 'Close navigation' })).toBeFocused();
+
   await page.setViewportSize({ width: 1280, height: 900 });
 
   await expectDrawerClosed(page);
   await expect(page.locator('#admin-desktop-nav')).toBeVisible();
+
+  // Focus must move into the persistent desktop sidebar instead of
+  // the hidden mobile hamburger trigger.
+  await expect
+    .poll(() =>
+      page
+        .locator('#admin-desktop-nav')
+        .evaluate((el) => el.contains(document.activeElement)),
+    )
+    .toBe(true);
+
+  const focusedLink = await page.evaluate(() => {
+    const active = document.activeElement;
+    if (!(active instanceof HTMLAnchorElement)) return null;
+    return {
+      text: active.textContent?.trim() ?? '',
+      href: active.getAttribute('href'),
+      current: active.getAttribute('aria-current'),
+      insideDesktopNav: active.closest('#admin-desktop-nav') !== null,
+    };
+  });
+
+  expect(focusedLink).not.toBeNull();
+  expect(focusedLink!.insideDesktopNav).toBe(true);
+  expect(focusedLink!.current).toBe('page');
+  expect(focusedLink!.href).toMatch(/^\/admin\//);
+  expect(focusedLink!.text.length).toBeGreaterThan(0);
+
+  // The hidden mobile trigger must not retain focus.
+  const mobileTrigger = page.locator('button[aria-label="Open navigation"]');
+  await expect(mobileTrigger).toBeHidden();
+  await expect(mobileTrigger).not.toBeFocused();
 });

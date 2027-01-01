@@ -58,6 +58,21 @@ function initials(email: string | null): string {
   return (parts[0]?.[0] ?? 'A').toUpperCase();
 }
 
+function isVisible(element: HTMLElement | null | undefined): boolean {
+  if (!element) return false;
+
+  const style = window.getComputedStyle(element);
+  if (
+    style.display === 'none' ||
+    style.visibility === 'hidden' ||
+    style.visibility === 'collapse'
+  ) {
+    return false;
+  }
+
+  return element.getClientRects().length > 0;
+}
+
 export default function AdminSidebar({
   session,
   open,
@@ -70,9 +85,10 @@ export default function AdminSidebar({
   triggerRef?: RefObject<HTMLButtonElement | null>;
 }) {
   const pathname = usePathname();
-  const [signingOut, setSigningOut] = useState(false);
+const [signingOut, setSigningOut] = useState(false);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const drawerRef = useRef<HTMLElement>(null);
+  const desktopNavRef = useRef<HTMLElement>(null);
   const wasOpenRef = useRef(false);
 
   // Close the mobile drawer whenever the route changes.
@@ -91,10 +107,12 @@ export default function AdminSidebar({
     return () => {
       document.body.style.overflow = previous;
     };
-  }, [open]);
+}, [open]);
 
-  // Move focus into the drawer on open and return it to the trigger
-  // on close so keyboard users are never stranded.
+  // Move focus into the drawer on open. On close, prefer the
+  // mobile trigger when it is visible; after switching to desktop
+  // it is hidden, so move focus to the active (or first) link in
+  // the persistent desktop sidebar instead.
   useEffect(() => {
     if (open) {
       wasOpenRef.current = true;
@@ -102,11 +120,24 @@ export default function AdminSidebar({
       return;
     }
 
-    if (wasOpenRef.current) {
-      wasOpenRef.current = false;
-      triggerRef?.current?.focus();
+    if (!wasOpenRef.current) return;
+    wasOpenRef.current = false;
+
+    const trigger = triggerRef?.current;
+    if (trigger && isVisible(trigger)) {
+      trigger.focus();
+      return;
     }
-  }, [open, triggerRef]);
+
+    const desktopNav = desktopNavRef.current;
+    if (!desktopNav || !isVisible(desktopNav)) return;
+
+    const target =
+      desktopNav.querySelector<HTMLAnchorElement>('a[aria-current="page"]') ??
+      desktopNav.querySelector<HTMLAnchorElement>('a[href]');
+
+    target?.focus();
+  }, [open, triggerRef, desktopNavRef]);
 
   // Escape closes the drawer and Tab is trapped inside it while open.
   useEffect(() => {
@@ -258,9 +289,11 @@ export default function AdminSidebar({
 
   return (
     <>
-      {/* Desktop sidebar */}
+{/* Desktop sidebar */}
       <aside
         id="admin-desktop-nav"
+        ref={desktopNavRef}
+        tabIndex={-1}
         aria-label="Admin navigation"
         className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col bg-brand-espresso lg:flex"
       >
